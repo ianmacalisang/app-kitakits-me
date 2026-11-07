@@ -6,17 +6,78 @@ import { createPortal } from 'react-dom'
 import { deleteAccount, exportUserData } from '@/actions/account'
 
 import { DownloadIcon, TrashIcon } from './icons'
+import { SettingsRow } from './SettingsSection'
 import { Spinner } from './Spinner'
 
 const CLOSE_MS = 300
+
+function useDataExport(username: string) {
+  const [error, setError] = useState<string | null>(null)
+  const [downloaded, setDownloaded] = useState(false)
+  const [pending, startDownload] = useTransition()
+
+  const download = () => {
+    setError(null)
+    startDownload(async () => {
+      const result = await exportUserData()
+      if (result.error || !result.data) {
+        setError(result.error ?? 'Could not export your data.')
+        return
+      }
+      const url = URL.createObjectURL(new Blob([result.data], { type: 'application/json' }))
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `kitakits-${username}-data.json`
+      a.click()
+      URL.revokeObjectURL(url)
+      setDownloaded(true)
+    })
+  }
+
+  return { download, pending, downloaded, error }
+}
+
+export function DownloadData({ username }: { username: string }) {
+  const { download, pending, downloaded, error } = useDataExport(username)
+
+  return (
+    <SettingsRow
+      icon={DownloadIcon}
+      title="Download your data"
+      description={
+        error ? (
+          <span className="text-red-600">{error}</span>
+        ) : (
+          'Get a copy of your profile, posts, and connections as a JSON file.'
+        )
+      }
+      action={
+        <button
+          type="button"
+          onClick={download}
+          disabled={pending}
+          className="flex items-center gap-1.5 rounded-full bg-black/5 px-4 py-2 text-sm font-medium text-neutral-700 transition hover:bg-black/10 disabled:opacity-50"
+        >
+          {pending && <Spinner className="h-3.5 w-3.5" />}
+          {pending ? 'Preparing…' : downloaded ? 'Download again' : 'Download'}
+        </button>
+      }
+    />
+  )
+}
 
 export function DeleteAccount({ username }: { username: string }) {
   const [open, setOpen] = useState(false)
   const [closing, setClosing] = useState(false)
   const [confirmation, setConfirmation] = useState('')
-  const [error, setError] = useState<string | null>(null)
-  const [downloaded, setDownloaded] = useState(false)
-  const [downloadPending, startDownload] = useTransition()
+  const [deleteError, setError] = useState<string | null>(null)
+  const {
+    download,
+    pending: downloadPending,
+    downloaded,
+    error: downloadError,
+  } = useDataExport(username)
+  const error = deleteError ?? downloadError
   const [deletePending, startDelete] = useTransition()
 
   const close = useCallback(() => {
@@ -44,24 +105,6 @@ export function DeleteAccount({ username }: { username: string }) {
     }
   }, [open, close])
 
-  const download = () => {
-    setError(null)
-    startDownload(async () => {
-      const result = await exportUserData()
-      if (result.error || !result.data) {
-        setError(result.error ?? 'Could not export your data.')
-        return
-      }
-      const url = URL.createObjectURL(new Blob([result.data], { type: 'application/json' }))
-      const a = document.createElement('a')
-      a.href = url
-      a.download = `kitakits-${username}-data.json`
-      a.click()
-      URL.revokeObjectURL(url)
-      setDownloaded(true)
-    })
-  }
-
   const confirmed = confirmation.trim() === username
   const confirmDelete = () => {
     if (!confirmed) return
@@ -77,21 +120,21 @@ export function DeleteAccount({ username }: { username: string }) {
 
   return (
     <>
-      <div className="glass flex items-center justify-between gap-4 rounded-3xl p-4">
-        <div className="min-w-0">
-          <p className="text-sm font-medium text-red-600">Delete account</p>
-          <p className="mt-0.5 text-xs leading-relaxed text-neutral-500">
-            Permanently remove your profile, posts, photos, and connections.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          className="shrink-0 rounded-full bg-red-500/10 px-4 py-2 text-sm font-medium text-red-600 transition hover:bg-red-500/20"
-        >
-          Delete
-        </button>
-      </div>
+      <SettingsRow
+        icon={TrashIcon}
+        danger
+        title="Delete account"
+        description="Permanently remove your profile, posts, photos, and connections."
+        action={
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            className="rounded-full bg-red-500/10 px-4 py-2 text-sm font-medium text-red-600 transition hover:bg-red-500/20"
+          >
+            Delete
+          </button>
+        }
+      />
 
       {open &&
         createPortal(

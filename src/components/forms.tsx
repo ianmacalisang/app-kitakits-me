@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useActionState, useEffect, useRef, useState } from 'react'
+import { useActionState, useEffect, useState } from 'react'
 
 import {
   changePassword,
@@ -13,11 +13,9 @@ import {
   resetPassword,
 } from '@/actions/auth'
 import { updateProfile } from '@/actions/users'
-import { compressImage } from '@/lib/image'
+import { toast } from '@/lib/events'
 
-import { Avatar } from './Avatar'
-import { BlurImage } from './BlurImage'
-import { CheckIcon, EyeIcon, EyeOffIcon, ImageIcon, XIcon } from './icons'
+import { CheckIcon, EyeIcon, EyeOffIcon } from './icons'
 import { Spinner } from './Spinner'
 
 const inputClass = 'glass-input'
@@ -279,6 +277,43 @@ export const USERNAME_PATTERN = /^[a-zA-Z0-9_]{3,30}$/
 
 type UsernameStatus = 'idle' | 'invalid' | 'checking' | 'available' | 'taken'
 
+// Debounced availability check. `skip` (e.g. the user's current username)
+// reports 'idle' without hitting the server.
+function useUsernameStatus(username: string, skip = false): UsernameStatus {
+  const [checked, setChecked] = useState<{ username: string; available: boolean } | null>(null)
+
+  useEffect(() => {
+    if (skip || !USERNAME_PATTERN.test(username)) return
+    const timer = setTimeout(() => {
+      void checkUsername(username)
+        .then((available) => setChecked({ username, available }))
+        .catch(() => {})
+    }, 400)
+    return () => clearTimeout(timer)
+  }, [username, skip])
+
+  if (skip || !username) return 'idle'
+  if (!USERNAME_PATTERN.test(username)) return 'invalid'
+  if (checked?.username !== username) return 'checking'
+  return checked.available ? 'available' : 'taken'
+}
+
+const usernameHint = (status: UsernameStatus, username: string) =>
+  ({
+    idle: '3–30 characters — letters, numbers, and underscores.',
+    invalid: 'Only letters, numbers, and underscores — 3–30 characters.',
+    checking: 'Checking availability…',
+    available: `@${username} is available.`,
+    taken: `@${username} is already taken.`,
+  })[status]
+
+const usernameHintClass = (status: UsernameStatus) =>
+  status === 'available'
+    ? 'text-accent-600'
+    : status === 'taken' || status === 'invalid'
+      ? 'text-red-600'
+      : 'text-neutral-400'
+
 export function RegisterForm({
   next,
   initialUsername,
@@ -288,45 +323,10 @@ export function RegisterForm({
 }) {
   const [state, formAction, pending] = useActionState(register, {})
   const [username, setUsername] = useState(initialUsername ?? '')
-  const [checked, setChecked] = useState<{ username: string; available: boolean } | null>(null)
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
   const confirmMismatch = confirm.length > 0 && confirm !== password
-
-  useEffect(() => {
-    if (!USERNAME_PATTERN.test(username)) return
-    const timer = setTimeout(() => {
-      void checkUsername(username)
-        .then((available) => setChecked({ username, available }))
-        .catch(() => {})
-    }, 400)
-    return () => clearTimeout(timer)
-  }, [username])
-
-  const usernameStatus: UsernameStatus = !username
-    ? 'idle'
-    : !USERNAME_PATTERN.test(username)
-      ? 'invalid'
-      : checked?.username === username
-        ? checked.available
-          ? 'available'
-          : 'taken'
-        : 'checking'
-
-  const usernameHint = {
-    idle: '3–30 characters — letters, numbers, and underscores.',
-    invalid: 'Only letters, numbers, and underscores — 3–30 characters.',
-    checking: 'Checking availability…',
-    available: `@${username} is available.`,
-    taken: `@${username} is already taken.`,
-  }[usernameStatus]
-
-  const usernameHintClass =
-    usernameStatus === 'available'
-      ? 'text-accent-600'
-      : usernameStatus === 'taken' || usernameStatus === 'invalid'
-        ? 'text-red-600'
-        : 'text-neutral-400'
+  const usernameStatus = useUsernameStatus(username)
 
   return (
     <form
@@ -386,11 +386,11 @@ export function RegisterForm({
         </div>
         <div
           id="username-hint"
-          className={`${hintClass} flex items-center gap-1 ${usernameHintClass}`}
+          className={`${hintClass} flex items-center gap-1 ${usernameHintClass(usernameStatus)}`}
         >
           {usernameStatus === 'checking' && <Spinner className="h-3 w-3" />}
           {usernameStatus === 'available' && <CheckIcon className="h-3.5 w-3.5" />}
-          <span>{usernameHint}</span>
+          <span>{usernameHint(usernameStatus, username)}</span>
         </div>
       </div>
       <div>
@@ -485,171 +485,59 @@ export function RegisterForm({
   )
 }
 
-export function CoverField({ coverUrl }: { coverUrl?: string }) {
-  const inputRef = useRef<HTMLInputElement>(null)
-  const [preview, setPreview] = useState<string | null>(null)
-  const [dragging, setDragging] = useState(false)
-  const src = preview ?? coverUrl
-
-  useEffect(() => {
-    return () => {
-      if (preview) URL.revokeObjectURL(preview)
-    }
-  }, [preview])
-
-  const setFile = (file: File | null | undefined) => {
-    const input = inputRef.current
-    if (!input) return
-    if (!file || !file.type.startsWith('image/')) {
-      input.value = ''
-      setPreview(null)
-      return
-    }
-    void compressImage(file, { maxSize: 1920 }).then((compressed) => {
-      const dt = new DataTransfer()
-      dt.items.add(compressed)
-      input.files = dt.files
-      setPreview(URL.createObjectURL(compressed))
-    })
-  }
-
-  const clear = () => {
-    const input = inputRef.current
-    if (input) input.value = ''
-    setPreview(null)
-  }
-
-  return (
-    <>
-      <div
-        role="button"
-        tabIndex={0}
-        aria-label="Change cover photo"
-        onClick={() => inputRef.current?.click()}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault()
-            inputRef.current?.click()
-          }
-        }}
-        onDragOver={(e) => {
-          e.preventDefault()
-          setDragging(true)
-        }}
-        onDragLeave={() => setDragging(false)}
-        onDrop={(e) => {
-          e.preventDefault()
-          setDragging(false)
-          setFile(e.dataTransfer.files?.[0])
-        }}
-        className={`group relative aspect-[3/1] w-full cursor-pointer overflow-hidden rounded-2xl ring-2 transition ${
-          dragging ? 'ring-accent-400' : 'ring-transparent hover:ring-white/60'
-        }`}
-      >
-        {src ? (
-          <BlurImage src={src} alt="Cover preview" className="h-full w-full object-cover" />
-        ) : (
-          <div className="h-full w-full bg-gradient-to-br from-accent-200/80 via-accent-200/70 to-accent-200/70" />
-        )}
-
-        <div
-          className={`absolute inset-0 flex flex-col items-center justify-center gap-1.5 text-white transition ${
-            dragging
-              ? 'bg-black/40 opacity-100'
-              : 'bg-black/0 opacity-0 group-hover:bg-black/30 group-hover:opacity-100'
-          }`}
-        >
-          <ImageIcon className="h-6 w-6" />
-          <span className="text-xs font-semibold drop-shadow">
-            {dragging ? 'Drop to upload' : src ? 'Change cover' : 'Add cover photo'}
-          </span>
-        </div>
-
-        {preview && !dragging && (
-          <button
-            type="button"
-            aria-label="Remove selected image"
-            onClick={(e) => {
-              e.stopPropagation()
-              clear()
-            }}
-            className="absolute right-2 top-2 z-10 rounded-full bg-black/50 p-1.5 text-white backdrop-blur transition hover:bg-black/70"
-          >
-            <XIcon className="h-3.5 w-3.5" />
-          </button>
-        )}
-      </div>
-      <input
-        ref={inputRef}
-        name="cover"
-        type="file"
-        accept="image/*"
-        className="hidden"
-        onChange={(e) => setFile(e.target.files?.[0])}
-      />
-      <p className="mt-1.5 text-xs text-neutral-400">
-        Click or drag an image — 1200×400 recommended
-      </p>
-    </>
-  )
-}
-
 export function EditProfileForm({
   initial,
-  avatarUrl,
-  coverUrl,
 }: {
   initial: { name: string; username: string; bio: string; website: string }
-  avatarUrl?: string
-  coverUrl?: string
 }) {
   const router = useRouter()
   const [state, formAction, pending] = useActionState(updateProfile, {})
+  const [values, setValues] = useState(initial)
+  // Last-saved values — the baseline for the dirty check and "Discard".
+  const [saved, setSaved] = useState(initial)
+  const [prevState, setPrevState] = useState(state)
+  if (state !== prevState) {
+    setPrevState(state)
+    if (state.success) setSaved(values)
+  }
 
   useEffect(() => {
-    if (state.success) router.refresh()
+    if (!state.success) return
+    toast('Profile updated')
+    router.refresh()
   }, [state, router])
 
+  const set = (key: keyof typeof values) => (e: { target: { value: string } }) =>
+    setValues((v) => ({ ...v, [key]: e.target.value }))
+
+  const unchangedUsername = values.username === saved.username
+  const usernameStatus = useUsernameStatus(values.username, unchangedUsername)
+  const usernameBlocked = usernameStatus === 'taken' || usernameStatus === 'invalid'
+  const dirty = (Object.keys(values) as (keyof typeof values)[]).some(
+    (k) => values[k].trim() !== saved[k].trim(),
+  )
+
   return (
-    <form action={formAction} className="flex flex-col gap-4">
-      <div>
-        <label htmlFor="avatar" className={labelClass}>
-          Avatar
-        </label>
-        <div className="flex items-center gap-3">
-          <Avatar src={avatarUrl} name={initial.name} />
-          <input
-            id="avatar"
-            name="avatar"
-            type="file"
-            accept="image/*"
-            className="block w-full text-sm text-neutral-500 file:mr-3 file:rounded-full file:border-0 file:bg-white/70 file:px-4 file:py-2 file:text-sm file:font-medium file:text-neutral-700 file:shadow-sm hover:file:bg-white dark:file:bg-neutral-700 dark:file:text-neutral-200 dark:hover:file:bg-neutral-600"
-            onChange={async (e) => {
-              const input = e.currentTarget
-              const file = input.files?.[0]
-              if (!file) return
-              const compressed = await compressImage(file, { maxSize: 800 })
-              const dt = new DataTransfer()
-              dt.items.add(compressed)
-              input.files = dt.files
-            }}
-          />
-        </div>
-      </div>
-      <div>
-        <span className={labelClass}>Cover photo</span>
-        <CoverField coverUrl={coverUrl} />
-      </div>
+    <form
+      action={formAction}
+      className="flex flex-col gap-4"
+      onSubmit={(e) => {
+        if (!dirty || usernameBlocked) e.preventDefault()
+      }}
+    >
       <div>
         <label htmlFor="name" className={labelClass}>
-          Name
+          Display name
         </label>
         <input
           id="name"
           name="name"
           type="text"
           required
-          defaultValue={initial.name}
+          maxLength={80}
+          autoComplete="name"
+          value={values.name}
+          onChange={set('name')}
           className={inputClass}
         />
       </div>
@@ -657,25 +545,67 @@ export function EditProfileForm({
         <label htmlFor="username" className={labelClass}>
           Username
         </label>
-        <input
-          id="username"
-          name="username"
-          type="text"
-          required
-          defaultValue={initial.username}
-          className={inputClass}
-        />
+        <div className="relative">
+          <span
+            aria-hidden
+            className="pointer-events-none absolute left-4 top-1/2 z-10 -translate-y-1/2 text-[15px] text-neutral-400"
+          >
+            @
+          </span>
+          <input
+            id="username"
+            name="username"
+            type="text"
+            required
+            autoComplete="username"
+            autoCapitalize="none"
+            spellCheck={false}
+            pattern="[a-zA-Z0-9_]{3,30}"
+            minLength={3}
+            maxLength={30}
+            value={values.username}
+            onChange={set('username')}
+            aria-invalid={usernameBlocked}
+            aria-describedby="username-hint"
+            className={`${inputClass} pl-8`}
+          />
+        </div>
+        <div
+          id="username-hint"
+          className={`${hintClass} flex items-center gap-1 ${
+            unchangedUsername ? 'text-neutral-400' : usernameHintClass(usernameStatus)
+          }`}
+        >
+          {usernameStatus === 'checking' && <Spinner className="h-3 w-3" />}
+          {usernameStatus === 'available' && <CheckIcon className="h-3.5 w-3.5" />}
+          <span>
+            {unchangedUsername
+              ? `Your profile link: /@${saved.username}`
+              : usernameHint(usernameStatus, values.username)}
+          </span>
+        </div>
       </div>
       <div>
-        <label htmlFor="bio" className={labelClass}>
-          Bio
-        </label>
+        <div className="flex items-baseline justify-between">
+          <label htmlFor="bio" className={labelClass}>
+            Bio
+          </label>
+          <span
+            className={`text-[11px] tabular-nums ${
+              values.bio.length >= 280 ? 'text-amber-600' : 'text-neutral-400'
+            }`}
+          >
+            {values.bio.length}/300
+          </span>
+        </div>
         <textarea
           id="bio"
           name="bio"
           rows={3}
           maxLength={300}
-          defaultValue={initial.bio}
+          value={values.bio}
+          onChange={set('bio')}
+          placeholder="A line or two about you"
           className={`${inputClass} resize-none`}
         />
       </div>
@@ -687,54 +617,110 @@ export function EditProfileForm({
           id="website"
           name="website"
           type="text"
-          defaultValue={initial.website}
+          inputMode="url"
+          autoCapitalize="none"
+          spellCheck={false}
+          value={values.website}
+          onChange={set('website')}
           placeholder="https://"
           className={inputClass}
         />
       </div>
-      {state.error && <p className="text-sm text-red-600">{state.error}</p>}
-      {state.success && <p className="text-sm text-accent-600">Profile updated.</p>}
-      <button type="submit" disabled={pending} className={submitClass}>
-        {pending ? 'Saving…' : 'Save profile'}
-      </button>
+      {state.error && (
+        <p role="alert" className={errorClass}>
+          {state.error}
+        </p>
+      )}
+      <div className="flex gap-2">
+        {dirty && (
+          <button
+            type="button"
+            onClick={() => setValues(saved)}
+            disabled={pending}
+            className="rounded-xl border border-black/10 bg-white/60 px-4 py-2.5 text-sm font-medium text-neutral-700 transition hover:bg-white/90 disabled:opacity-50"
+          >
+            Discard
+          </button>
+        )}
+        <button
+          type="submit"
+          disabled={pending || !dirty || usernameBlocked}
+          className={`${submitClass} disabled:opacity-50`}
+        >
+          {pending && <Spinner className="h-4 w-4 text-white" />}
+          {pending ? 'Saving…' : dirty ? 'Save changes' : 'No changes'}
+        </button>
+      </div>
     </form>
   )
 }
 
 export function ChangePasswordForm() {
   const [state, formAction, pending] = useActionState(changePassword, {})
+  const [password, setPassword] = useState('')
+  const [confirm, setConfirm] = useState('')
+  const confirmMismatch = confirm.length > 0 && confirm !== password
+
+  // React resets the uncontrolled inputs after each submit — clear the
+  // mirrored values too so the match hint doesn't go stale.
+  const [prevState, setPrevState] = useState(state)
+  if (state !== prevState) {
+    setPrevState(state)
+    setPassword('')
+    setConfirm('')
+  }
 
   return (
-    <form action={formAction} className="flex flex-col gap-4">
-      <div>
-        <label htmlFor="currentPassword" className={labelClass}>
-          Current password
-        </label>
-        <input
-          id="currentPassword"
-          name="currentPassword"
-          type="password"
-          required
-          className={inputClass}
-        />
-      </div>
-      <div>
-        <label htmlFor="newPassword" className={labelClass}>
-          New password
-        </label>
-        <input
-          id="newPassword"
-          name="newPassword"
-          type="password"
-          required
-          minLength={8}
-          className={inputClass}
-        />
-      </div>
-      {state.error && <p className="text-sm text-red-600">{state.error}</p>}
-      {state.success && <p className="text-sm text-accent-600">Password updated.</p>}
+    <form
+      action={formAction}
+      className="flex flex-col gap-3"
+      onSubmit={(e) => {
+        if (password !== confirm) e.preventDefault()
+      }}
+    >
+      <PasswordField
+        id="currentPassword"
+        name="currentPassword"
+        label="Current password"
+        autoComplete="current-password"
+      />
+      <PasswordField
+        id="newPassword"
+        name="newPassword"
+        label="New password"
+        autoComplete="new-password"
+        minLength={8}
+        onChange={(e) => setPassword(e.target.value)}
+        hint={<p className={`${hintClass} text-neutral-400`}>At least 8 characters.</p>}
+      />
+      <PasswordField
+        id="confirmNewPassword"
+        name="confirmNewPassword"
+        label="Confirm new password"
+        autoComplete="new-password"
+        onChange={(e) => setConfirm(e.target.value)}
+        invalid={confirmMismatch}
+        hint={
+          confirm.length > 0 ? (
+            <p className={`${hintClass} ${confirmMismatch ? 'text-red-600' : 'text-accent-600'}`}>
+              {confirmMismatch ? 'Passwords do not match.' : 'Passwords match.'}
+            </p>
+          ) : undefined
+        }
+      />
+      {state.error && (
+        <p role="alert" className={errorClass}>
+          {state.error}
+        </p>
+      )}
+      {state.success && (
+        <p role="status" className={successClass}>
+          Password updated.
+        </p>
+      )}
       <button type="submit" disabled={pending} className={submitClass}>
-        {pending ? 'Updating…' : 'Change password'}
+        {pending && <Spinner className="h-4 w-4 text-white" />}
+        {pending ? 'Updating…' : 'Update password'}
       </button>
     </form>
   )

@@ -1,9 +1,13 @@
+import Link from 'next/link'
 import { redirect } from 'next/navigation'
 
-import { Avatar } from '@/components/Avatar'
-import { DeleteAccount } from '@/components/DeleteAccount'
-import { ChangePasswordForm, EditProfileForm } from '@/components/forms'
+import { AppearanceSettings, PasswordSettings } from '@/components/AccountSettings'
+import { DeleteAccount, DownloadData } from '@/components/DeleteAccount'
+import { EditProfileForm } from '@/components/forms'
+import { CalendarIcon, MailIcon } from '@/components/icons'
 import { PrivacySettings } from '@/components/PrivacySettings'
+import { ProfileMedia } from '@/components/ProfileMedia'
+import { SettingsRow, SettingsSection } from '@/components/SettingsSection'
 import { SettingsTabs } from '@/components/SettingsTabs'
 import { getCurrentUser } from '@/lib/auth'
 import { getPayloadClient } from '@/lib/payload'
@@ -41,59 +45,100 @@ export default async function SettingsPage({
     month: 'long',
     year: 'numeric',
   })
-  const avatar = avatarUrl(fullUser)
+  const profileHref = `/profile/${fullUser.username}`
 
   return (
-    <div className="flex flex-col gap-6">
-      <h1 className="text-xl font-bold">Settings</h1>
+    <div className="flex flex-col gap-5">
+      <div className="px-1">
+        <h1 className="text-xl font-bold">Settings</h1>
+        <p className="mt-0.5 text-sm text-neutral-500">
+          Manage your profile, privacy, and account.
+        </p>
+      </div>
 
       <SettingsTabs
         initialTab={initialTab}
         profile={
           <>
-            {/* Account summary — iOS profile cell */}
-            <div className="glass flex items-center gap-4 rounded-3xl p-5">
-              <Avatar src={avatar} name={fullUser.name} size="lg" />
-              <div className="min-w-0">
-                <p className="truncate text-[15px] font-semibold">{fullUser.name}</p>
-                <p className="truncate text-sm text-neutral-500">@{fullUser.username}</p>
-                <p className="mt-1 truncate text-xs text-neutral-500">
-                  {fullUser.email} · Member since {memberSince}
-                </p>
+            <div>
+              <div className="relative overflow-hidden rounded-3xl pb-5 ring-1 ring-black/5 sm:pb-6">
+                <ProfileMedia
+                  isSelf
+                  avatarUrl={avatarUrl(fullUser)}
+                  coverUrl={coverUrl(fullUser)}
+                  name={fullUser.name}
+                  username={fullUser.username}
+                >
+                  <Link
+                    href={profileHref}
+                    className="rounded-full bg-white/15 px-3 py-1.5 text-xs font-semibold text-white ring-1 ring-inset ring-white/30 backdrop-blur transition hover:bg-white/25"
+                  >
+                    View profile
+                  </Link>
+                </ProfileMedia>
               </div>
+              <p className="mt-2 px-1 text-xs text-neutral-500">
+                Tap your photo or &ldquo;Edit cover&rdquo; to change them — they save instantly.
+              </p>
             </div>
-            <div className="glass rounded-3xl p-5">
-              <EditProfileForm
-                avatarUrl={avatar}
-                coverUrl={coverUrl(fullUser)}
-                initial={{
-                  name: fullUser.name,
-                  username: fullUser.username,
-                  bio: fullUser.bio ?? '',
-                  website: fullUser.website ?? '',
-                }}
-              />
-            </div>
+
+            <SettingsSection title="Profile details">
+              <div className="p-5">
+                <EditProfileForm
+                  initial={{
+                    name: fullUser.name,
+                    username: fullUser.username,
+                    bio: fullUser.bio ?? '',
+                    website: fullUser.website ?? '',
+                  }}
+                />
+              </div>
+            </SettingsSection>
           </>
+        }
+        privacy={
+          <PrivacySettings
+            username={fullUser.username}
+            initial={{
+              isPrivate: fullUser.isPrivate ?? false,
+              discoverable: fullUser.discoverable ?? true,
+              publicProfile: fullUser.publicProfile ?? false,
+              profileViewTracking: fullUser.profileViewTracking ?? false,
+              commentPermission: fullUser.commentPermission ?? 'everyone',
+              testimonialPermission: fullUser.testimonialPermission ?? 'everyone',
+            }}
+          />
         }
         account={
           <>
-            <div className="glass rounded-3xl p-5">
-              <h3 className="mb-4 text-sm font-semibold text-neutral-700">Change password</h3>
-              <ChangePasswordForm />
-            </div>
-            <PrivacySettings
-              username={fullUser.username}
-              initial={{
-                isPrivate: fullUser.isPrivate ?? false,
-                discoverable: fullUser.discoverable ?? true,
-                publicProfile: fullUser.publicProfile ?? false,
-                profileViewTracking: fullUser.profileViewTracking ?? false,
-                commentPermission: fullUser.commentPermission ?? 'everyone',
-                testimonialPermission: fullUser.testimonialPermission ?? 'everyone',
-              }}
-            />
-            <DeleteAccount username={fullUser.username} />
+            <SettingsSection title="Account">
+              <SettingsRow
+                icon={MailIcon}
+                title="Email"
+                description={<span className="break-all">{fullUser.email}</span>}
+              />
+              <SettingsRow icon={CalendarIcon} title="Member since" description={memberSince} />
+            </SettingsSection>
+
+            <SettingsSection title="Appearance">
+              <AppearanceSettings initial={fullUser.theme ?? 'light'} />
+            </SettingsSection>
+
+            <SettingsSection title="Security">
+              <PasswordSettings />
+            </SettingsSection>
+
+            <SettingsSection title="Your data">
+              <DownloadData username={fullUser.username} />
+            </SettingsSection>
+
+            <SettingsSection
+              title="Danger zone"
+              description="These actions are permanent and can't be undone."
+              danger
+            >
+              <DeleteAccount username={fullUser.username} />
+            </SettingsSection>
           </>
         }
       />

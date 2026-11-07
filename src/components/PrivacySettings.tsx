@@ -3,13 +3,17 @@
 import { useState, useTransition } from 'react'
 
 import { updatePrivacy } from '@/actions/users'
+import { toast } from '@/lib/events'
+
+import { CommentIcon, EyeIcon, LinkIcon, LockIcon, SearchIcon, TestimonialIcon } from './icons'
+import { SegmentedControl, SettingsRow, SettingsSection, Toggle } from './SettingsSection'
 
 type Permission = 'everyone' | 'followers' | 'off'
 
 const PERMISSIONS: { value: Permission; label: string }[] = [
   { value: 'everyone', label: 'Everyone' },
   { value: 'followers', label: 'Followers' },
-  { value: 'off', label: 'Off' },
+  { value: 'off', label: 'No one' },
 ]
 
 export function PrivacySettings({
@@ -52,6 +56,8 @@ export function PrivacySettings({
       if (result.error) {
         rollback()
         setError(result.error)
+      } else {
+        toast('Privacy settings saved')
       }
     })
   }
@@ -78,180 +84,124 @@ export function PrivacySettings({
   }
 
   const choose = (next: Permission) => {
-    if (next === permission) return
     const prev = permission
     setPermission(next)
     save({ commentPermission: next }, () => setPermission(prev))
   }
 
   const chooseTestimonial = (next: Permission) => {
-    if (next === testimonialPermission) return
     const prev = testimonialPermission
     setTestimonialPermission(next)
     save({ testimonialPermission: next }, () => setTestimonialPermission(prev))
   }
 
   return (
-    <div>
-      <div className="glass divide-y divide-black/5 rounded-3xl">
-        <div className="flex items-center justify-between gap-4 p-4">
-          <div className="min-w-0">
-            <p className="text-sm font-medium">Private account</p>
-            <p className="mt-0.5 text-xs leading-relaxed text-neutral-500">
-              Only mutuals — people who follow each other or connected by QR — can see your posts.
-            </p>
-          </div>
-          <Toggle
-            on={isPrivate}
-            disabled={pending}
-            label="Private account"
-            onToggleAction={() => toggle('isPrivate', isPrivate, setIsPrivate)}
-          />
-        </div>
-
-        <div className="flex items-center justify-between gap-4 p-4">
-          <div className="min-w-0">
-            <p className="text-sm font-medium">Show in search</p>
-            <p className="mt-0.5 text-xs leading-relaxed text-neutral-500">
-              Allow others to find you in Explore.
-            </p>
-          </div>
-          <Toggle
-            on={discoverable}
-            disabled={pending}
-            label="Show in search"
-            onToggleAction={() => toggle('discoverable', discoverable, setDiscoverable)}
-          />
-        </div>
-
-        <div className="flex items-center justify-between gap-4 p-4">
-          <div className="min-w-0">
-            <p className="text-sm font-medium">Public profile</p>
-            <p className="mt-0.5 text-xs leading-relaxed text-neutral-500">
-              Anyone with the link can view your profile — no account needed.
-            </p>
-            {publicProfile && (
-              <div className="mt-2 flex items-center gap-2">
-                <code className="truncate rounded-lg bg-accent-500/10 px-2 py-1 text-[11px] font-medium text-accent-700">
-                  /@{username}
-                </code>
-                <button
-                  type="button"
-                  onClick={copyShareLink}
-                  className="shrink-0 rounded-full bg-black/5 px-2.5 py-1 text-[11px] font-medium text-neutral-600 transition-colors hover:bg-black/10"
-                >
-                  {copied ? 'Copied' : 'Copy link'}
-                </button>
-              </div>
-            )}
-          </div>
-          <Toggle
-            on={publicProfile}
-            disabled={pending}
-            label="Public profile"
-            onToggleAction={() => toggle('publicProfile', publicProfile, setPublicProfile)}
-          />
-        </div>
-
-        <div className="flex items-center justify-between gap-4 p-4">
-          <div className="min-w-0">
-            <p className="text-sm font-medium">Who viewed your profile</p>
-            <p className="mt-0.5 text-xs leading-relaxed text-neutral-500">
-              See who viewed your profile in Activities. Members who also turned this on can see
-              when you view theirs.
-            </p>
-          </div>
-          <Toggle
-            on={profileViewTracking}
-            disabled={pending}
-            label="Who viewed your profile"
-            onToggleAction={() =>
-              toggle('profileViewTracking', profileViewTracking, setProfileViewTracking)
-            }
-          />
-        </div>
-
-        <div className="p-4">
-          <p className="text-sm font-medium">Comments</p>
-          <p className="mt-0.5 text-xs leading-relaxed text-neutral-500">
-            Who can comment on your posts.
-          </p>
-          <div className="mt-3 flex rounded-full bg-black/5 p-1">
-            {PERMISSIONS.map(({ value, label }) => (
+    <div className="flex flex-col gap-6">
+      <SettingsSection title="Visibility" description="Control who can find and see you.">
+        <SettingsRow
+          icon={LockIcon}
+          title="Private account"
+          description="Only mutuals — people who follow each other or connected by QR — can see your posts."
+          action={
+            <Toggle
+              on={isPrivate}
+              disabled={pending}
+              label="Private account"
+              onToggleAction={() => toggle('isPrivate', isPrivate, setIsPrivate)}
+            />
+          }
+        />
+        <SettingsRow
+          icon={SearchIcon}
+          title="Show in search"
+          description="Allow others to find you in Explore."
+          action={
+            <Toggle
+              on={discoverable}
+              disabled={pending}
+              label="Show in search"
+              onToggleAction={() => toggle('discoverable', discoverable, setDiscoverable)}
+            />
+          }
+        />
+        <SettingsRow
+          icon={LinkIcon}
+          title="Public profile"
+          description="Anyone with the link can view your profile — no account needed."
+          action={
+            <Toggle
+              on={publicProfile}
+              disabled={pending}
+              label="Public profile"
+              onToggleAction={() => toggle('publicProfile', publicProfile, setPublicProfile)}
+            />
+          }
+        >
+          {publicProfile && (
+            <div className="flex items-center gap-2">
+              <code className="min-w-0 truncate rounded-lg bg-accent-500/10 px-2 py-1 text-[11px] font-medium text-accent-700">
+                /@{username}
+              </code>
               <button
-                key={value}
                 type="button"
-                onClick={() => choose(value)}
-                disabled={pending}
-                className={`flex-1 rounded-full py-1.5 text-xs font-medium transition-all disabled:opacity-50 ${
-                  permission === value
-                    ? 'bg-white text-neutral-900 shadow-sm dark:bg-neutral-700 dark:text-neutral-100 dark:shadow-none'
-                    : 'text-neutral-500 hover:text-neutral-700'
-                }`}
+                onClick={copyShareLink}
+                className="shrink-0 rounded-full bg-black/5 px-2.5 py-1 text-[11px] font-medium text-neutral-600 transition-colors hover:bg-black/10"
               >
-                {label}
+                {copied ? 'Copied' : 'Copy link'}
               </button>
-            ))}
-          </div>
-        </div>
+            </div>
+          )}
+        </SettingsRow>
+      </SettingsSection>
 
-        <div className="p-4">
-          <p className="text-sm font-medium">Testimonials</p>
-          <p className="mt-0.5 text-xs leading-relaxed text-neutral-500">
-            Who can write a testimonial on your profile. You always approve them before they show.
-          </p>
-          <div className="mt-3 flex rounded-full bg-black/5 p-1">
-            {PERMISSIONS.map(({ value, label }) => (
-              <button
-                key={value}
-                type="button"
-                onClick={() => chooseTestimonial(value)}
-                disabled={pending}
-                className={`flex-1 rounded-full py-1.5 text-xs font-medium transition-all disabled:opacity-50 ${
-                  testimonialPermission === value
-                    ? 'bg-white text-neutral-900 shadow-sm dark:bg-neutral-700 dark:text-neutral-100 dark:shadow-none'
-                    : 'text-neutral-500 hover:text-neutral-700'
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-      {error && <p className="mt-2 text-xs text-red-600">{error}</p>}
+      <SettingsSection title="Interactions" description="Choose who can engage with your content.">
+        <SettingsRow icon={CommentIcon} title="Comments" description="Who can comment on your posts.">
+          <SegmentedControl
+            label="Who can comment"
+            value={permission}
+            options={PERMISSIONS}
+            onChangeAction={choose}
+            disabled={pending}
+          />
+        </SettingsRow>
+        <SettingsRow
+          icon={TestimonialIcon}
+          title="Testimonials"
+          description="Who can write a testimonial on your profile. You always approve them before they show."
+        >
+          <SegmentedControl
+            label="Who can write testimonials"
+            value={testimonialPermission}
+            options={PERMISSIONS}
+            onChangeAction={chooseTestimonial}
+            disabled={pending}
+          />
+        </SettingsRow>
+      </SettingsSection>
+
+      <SettingsSection title="Activity">
+        <SettingsRow
+          icon={EyeIcon}
+          title="Who viewed your profile"
+          description="See who viewed your profile in Activities. Members who also turned this on can see when you view theirs."
+          action={
+            <Toggle
+              on={profileViewTracking}
+              disabled={pending}
+              label="Who viewed your profile"
+              onToggleAction={() =>
+                toggle('profileViewTracking', profileViewTracking, setProfileViewTracking)
+              }
+            />
+          }
+        />
+      </SettingsSection>
+
+      {error && (
+        <p role="alert" className="-mt-3 px-1 text-xs text-red-600">
+          {error}
+        </p>
+      )}
     </div>
-  )
-}
-
-function Toggle({
-  on,
-  disabled,
-  label,
-  onToggleAction,
-}: {
-  on: boolean
-  disabled: boolean
-  label: string
-  onToggleAction: () => void
-}) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={on}
-      aria-label={label}
-      onClick={onToggleAction}
-      disabled={disabled}
-      className={`relative h-8 w-[52px] shrink-0 rounded-full transition-colors duration-200 disabled:opacity-50 ${
-        on ? 'bg-accent-500' : 'bg-neutral-300'
-      }`}
-    >
-      <span
-        className={`absolute left-0.5 top-0.5 h-7 w-7 rounded-full bg-white shadow transition-transform duration-200 ${
-          on ? 'translate-x-5' : 'translate-x-0'
-        }`}
-      />
-    </button>
   )
 }

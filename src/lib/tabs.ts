@@ -14,7 +14,7 @@ export const PUBLIC_PROFILE_TABS: readonly ProfileTab[] = PROFILE_TABS.filter(
   (t) => t !== 'connections',
 )
 
-export const SETTINGS_TABS = ['profile', 'account'] as const
+export const SETTINGS_TABS = ['profile', 'privacy', 'account'] as const
 export type SettingsTab = (typeof SETTINGS_TABS)[number]
 
 export const TESTIMONIAL_TABS = ['review', 'profile', 'written'] as const
