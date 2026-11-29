@@ -48,6 +48,13 @@
   <body>
     <h1>Kitakits</h1>
     <p>You&rsquo;re offline. Check your connection and try again.</p>
-    <button onclick="location.reload()">Retry</button>
+    <button onclick="location.href='https://www.kitakits.me/home'">Retry</button>
+    <script>
+      // Jump back to the live app as soon as connectivity returns — a plain
+      // reload() would only re-render this bundled page.
+      window.addEventListener('online', () => {
+        location.href = 'https://www.kitakits.me/home'
+      })
+    </script>
   </body>
 </html>

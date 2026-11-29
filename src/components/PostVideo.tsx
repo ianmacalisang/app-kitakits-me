@@ -1,5 +1,6 @@
 'use client'
 
+import { Capacitor } from '@capacitor/core'
 import { memo, useEffect, useRef, useState } from 'react'
 
 import { getVideoStatus, recordVideoPlay } from '@/actions/videos'
@@ -65,6 +66,7 @@ export const PostVideo = memo(function PostVideo({
   const [duration, setDuration] = useState(video.duration ?? 0)
   const [muted, setMuted] = useState(false)
   const [fullscreen, setFullscreen] = useState(false)
+  const [fsSupported, setFsSupported] = useState(false)
   const [showControls, setShowControls] = useState(true)
   const seekingRef = useRef(false)
 
@@ -198,7 +200,9 @@ export const PostVideo = memo(function PostVideo({
   // Safari has no element-level Fullscreen API — it fires webkit-prefixed
   // events on the <video> for native fullscreen instead.
   useEffect(() => {
-    const el = videoRef.current
+    const el = videoRef.current as
+      | (HTMLVideoElement & { webkitEnterFullscreen?: () => void })
+      | null
     const onFs = () => setFullscreen(Boolean(document.fullscreenElement))
     const onWebkitFs = () =>
       setFullscreen(
@@ -210,6 +214,15 @@ export const PostVideo = memo(function PostVideo({
     document.addEventListener('fullscreenchange', onFs)
     el?.addEventListener('webkitbeginfullscreen', onWebkitFs)
     el?.addEventListener('webkitendfullscreen', onWebkitFs)
+    // Fullscreen is offered only where a real fullscreen path exists: the
+    // native player (iOS/WKWebView) or the DOM API outside the shell. The
+    // Capacitor Android WebView declines fullscreen natively while Blink
+    // still flips fullscreenElement — the container would expand in-page
+    // and stretch the layout.
+    setFsSupported(
+      Boolean(el?.webkitEnterFullscreen) ||
+        (!Capacitor.isNativePlatform() && document.fullscreenEnabled),
+    )
     return () => {
       document.removeEventListener('fullscreenchange', onFs)
       el?.removeEventListener('webkitbeginfullscreen', onWebkitFs)
@@ -260,15 +273,20 @@ export const PostVideo = memo(function PostVideo({
       void document.exitFullscreen()
       return
     }
-    if (containerRef.current?.requestFullscreen) {
-      void containerRef.current.requestFullscreen()
-      return
-    }
-    // iPhone Safari — only the video element itself can go fullscreen.
+    // Native player fullscreen (iOS/WKWebView) — leaves the page layout
+    // untouched, unlike DOM fullscreen which resizes this container.
     const el = videoRef.current as
       | (HTMLVideoElement & { webkitEnterFullscreen?: () => void })
       | null
-    el?.webkitEnterFullscreen?.()
+    if (el?.webkitEnterFullscreen) {
+      el.webkitEnterFullscreen()
+      return
+    }
+    // The Capacitor Android WebView declines fullscreen natively but Blink
+    // still flips fullscreenElement — requesting it would expand this
+    // container in-page and stretch the layout, so it's a no-op.
+    if (Capacitor.isNativePlatform()) return
+    void containerRef.current?.requestFullscreen()
   }
 
   const seek = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -454,18 +472,20 @@ export const PostVideo = memo(function PostVideo({
                 <span className="text-[11px] font-medium tabular-nums text-white/85">
                   {fmtTime(currentTime)} / {fmtTime(duration)}
                 </span>
-                <button
-                  type="button"
-                  onClick={toggleFullscreen}
-                  aria-label={fullscreen ? 'Exit fullscreen' : 'Fullscreen'}
-                  className="ml-auto flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-white/15"
-                >
-                  {fullscreen ? (
-                    <MinimizeIcon className="h-4.5 w-4.5" />
-                  ) : (
-                    <MaximizeIcon className="h-4.5 w-4.5" />
-                  )}
-                </button>
+                {fsSupported && (
+                  <button
+                    type="button"
+                    onClick={toggleFullscreen}
+                    aria-label={fullscreen ? 'Exit fullscreen' : 'Fullscreen'}
+                    className="ml-auto flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-white/15"
+                  >
+                    {fullscreen ? (
+                      <MinimizeIcon className="h-4.5 w-4.5" />
+                    ) : (
+                      <MaximizeIcon className="h-4.5 w-4.5" />
+                    )}
+                  </button>
+                )}
               </div>
             </div>
           )}

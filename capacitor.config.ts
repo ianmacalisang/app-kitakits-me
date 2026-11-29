@@ -14,6 +14,9 @@ const config: CapacitorConfig = {
     // /home matches the PWA manifest start_url — logged-in users land in the
     // app feed; logged-out users are redirected to /login by the app itself.
     url: 'https://www.kitakits.me/home',
+    // When the remote can't be reached (offline, server down) the WebView
+    // falls back to this bundled page instead of a blank screen.
+    errorPath: 'index.html',
     // Domains the WebView may navigate to without kicking out to the system
     // browser: the app itself plus media/live infra (Bunny pull zone,
     // UploadThing uploads) and the LiveKit token/WS endpoints.
@@ -39,6 +42,9 @@ const config: CapacitorConfig = {
       launchAutoHide: true,
       backgroundColor: '#141414',
       androidSplashResourceName: 'splash',
+      // Custom splash layout (logo + spinner) instead of the default image
+      // view; the plugin's own spinner is center-only so it stays off.
+      layoutName: 'splash_screen',
       showSpinner: false,
     },
     Keyboard: {

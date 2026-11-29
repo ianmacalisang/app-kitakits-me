@@ -143,11 +143,15 @@ export function ProfileMedia({
         </p>
       )}
 
-      {/* Avatar + name + action row — pushed down so the cover shows through */}
+      {/* Avatar + name + action row — pushed down so the cover shows through.
+          Below sm the action wraps to its own right-aligned line instead of
+          crushing the name. */}
       <div className="relative px-5 pt-24 sm:px-6 sm:pt-28">
         <div
           className={`flex gap-4 ${
-            centered ? 'flex-col items-center text-center' : 'items-center justify-between'
+            centered
+              ? 'flex-col items-center text-center'
+              : 'flex-wrap items-center justify-between'
           }`}
         >
           <div
@@ -193,7 +197,7 @@ export function ProfileMedia({
               <p className="truncate text-sm text-white/75">@{username}</p>
             </div>
           </div>
-          <span>{children}</span>
+          <span className="ml-auto">{children}</span>
         </div>
       </div>
 

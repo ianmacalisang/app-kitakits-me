@@ -341,6 +341,10 @@ body::after {
     width: auto;
     margin-inline: -0.75rem;
     border-radius: 0;
+    /* Drop the side hairlines too — against the screen edge they read as a
+       stray 1px line. Top/bottom borders stay as separators. */
+    border-left: 0;
+    border-right: 0;
   }
 }
 

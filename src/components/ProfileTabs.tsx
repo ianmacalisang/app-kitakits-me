@@ -137,13 +137,19 @@ export function ProfileTabs({
 
   return (
     <section>
-      {/* Sticks under the floating app nav while scrolling (top-20 = nav
-          bottom + gap); the public page has no nav, so top-3. */}
+      {/* Sticks under the app nav while scrolling — below sm the header is
+          a flush bar (safe-area + 3.5rem row), from sm up it's a floating
+          pill (top-20 = nav bottom + gap); the public page has no nav, so
+          top-3. */}
       <div
         role="tablist"
         aria-label="Profile sections"
         onKeyDown={onTabListKeyDown}
-        className={`sticky z-10 mb-4 ${isPublicPage ? 'top-3' : 'top-20'}`}
+        className={`sticky z-10 mb-4 ${
+          isPublicPage
+            ? 'top-3'
+            : 'top-[calc(env(safe-area-inset-top)+3.5rem)] sm:top-20'
+        }`}
       >
         <div className="glass bleed-x relative flex rounded-full p-1">
           {/* Sliding thumb — equal flex-1 tabs, so each step is 100% of the
