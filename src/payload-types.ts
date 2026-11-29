@@ -75,6 +75,7 @@ export interface Config {
     saves: Save;
     comments: Comment;
     notifications: Notification;
+    'device-tokens': DeviceToken;
     threads: Thread;
     messages: Message;
     'mail-drafts': MailDraft;
@@ -107,6 +108,7 @@ export interface Config {
     saves: SavesSelect<false> | SavesSelect<true>;
     comments: CommentsSelect<false> | CommentsSelect<true>;
     notifications: NotificationsSelect<false> | NotificationsSelect<true>;
+    'device-tokens': DeviceTokensSelect<false> | DeviceTokensSelect<true>;
     threads: ThreadsSelect<false> | ThreadsSelect<true>;
     messages: MessagesSelect<false> | MessagesSelect<true>;
     'mail-drafts': MailDraftsSelect<false> | MailDraftsSelect<true>;
@@ -789,6 +791,18 @@ export interface SpinRoom {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "device-tokens".
+ */
+export interface DeviceToken {
+  id: number;
+  user: number | User;
+  token: string;
+  platform: 'ios' | 'android';
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "threads".
  */
 export interface Thread {
@@ -1031,6 +1045,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'notifications';
         value: number | Notification;
+      } | null)
+    | ({
+        relationTo: 'device-tokens';
+        value: number | DeviceToken;
       } | null)
     | ({
         relationTo: 'threads';
@@ -1393,6 +1411,17 @@ export interface NotificationsSelect<T extends boolean = true> {
   nhieRoom?: T;
   spinRoom?: T;
   read?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "device-tokens_select".
+ */
+export interface DeviceTokensSelect<T extends boolean = true> {
+  user?: T;
+  token?: T;
+  platform?: T;
   updatedAt?: T;
   createdAt?: T;
 }

@@ -5,7 +5,6 @@ import { LoginForm } from '@/components/forms'
 import { ProductionCredit } from '@/components/ProductionCredit'
 import { getCurrentUser } from '@/lib/auth'
 import { safeConnectPath } from '@/lib/connect-path'
-import { getSiteSettings } from '@/lib/settings'
 
 export const metadata = { title: 'Log in' }
 
@@ -20,23 +19,20 @@ export default async function LoginPage({
   const user = await getCurrentUser()
   if (user) redirect(safeNext ?? '/home')
 
-  const settings = await getSiteSettings()
-
   return (
-    <main className="flex min-h-screen items-center justify-center px-4 py-8">
-      <div className="animate-page-in w-full max-w-sm">
-        <div className="mx-auto mb-2 w-fit">
-          <BrandMark size="lg" />
+    <main className="auth-screen flex min-h-dvh flex-col px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-[max(2rem,env(safe-area-inset-top))] sm:py-8">
+      <div className="flex flex-1 items-center justify-center">
+        <div className="animate-page-in w-full max-w-sm">
+          <div className="mx-auto mb-2 w-fit">
+            <BrandMark size="lg" />
+          </div>
+          <h1 className="mt-3 text-center text-lg font-semibold text-neutral-100">Log in</h1>
+          <div className="mt-6">
+            <LoginForm next={safeNext ?? undefined} />
+          </div>
         </div>
-        <p className="mt-0.5 text-center text-xs text-neutral-400">{settings.heroTagline}</p>
-        <div className="glass mt-4 rounded-3xl p-5 sm:p-6">
-          <h2 className="mb-4 text-center text-sm font-semibold text-neutral-700">
-            {settings.loginPrompt}
-          </h2>
-          <LoginForm next={safeNext ?? undefined} />
-        </div>
-        <ProductionCredit className="mt-6" />
       </div>
+      <ProductionCredit className="mt-8" />
     </main>
   )
 }

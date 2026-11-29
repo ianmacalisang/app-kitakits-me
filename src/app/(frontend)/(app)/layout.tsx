@@ -5,7 +5,6 @@ import { AppNav } from '@/components/AppNav'
 import { AcceptedBanner } from '@/components/chat/AcceptedBanner'
 import { ChatProvider } from '@/components/chat/ChatProvider'
 import { InviteBanner } from '@/components/chat/InviteBanner'
-import { InstallPrompt } from '@/components/InstallPrompt'
 import { ToastHost } from '@/components/ToastHost'
 import { getCurrentUser } from '@/lib/auth'
 import { getCachedNavBadgeCounts } from '@/lib/nav-cache'
@@ -46,7 +45,6 @@ export default async function AppLayout(props: { children: React.ReactNode }) {
           </div>
         </main>
         <ToastHost />
-        <InstallPrompt />
         {/* Chat banners share one anchored stack above the dock — same
             position for invites and accepted alerts, stacked when both show. */}
         <div className="pointer-events-none fixed inset-x-0 bottom-[max(6rem,calc(env(safe-area-inset-bottom)+5rem))] z-50 flex flex-col items-center gap-2 px-4">

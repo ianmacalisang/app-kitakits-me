@@ -32,6 +32,21 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  // Universal Links / App Links verification files for the native shell —
+  // the handlers are env-gated (APPLE_TEAM_ID, ANDROID_CERT_SHA256) and 404
+  // until those are set for the production deploy.
+  async rewrites() {
+    return [
+      {
+        source: '/.well-known/apple-app-site-association',
+        destination: '/api/well-known/apple-app-site-association',
+      },
+      {
+        source: '/.well-known/assetlinks.json',
+        destination: '/api/well-known/assetlinks',
+      },
+    ]
+  },
   webpack: (webpackConfig) => {
     webpackConfig.resolve.extensionAlias = {
       '.cjs': ['.cts', '.cjs'],

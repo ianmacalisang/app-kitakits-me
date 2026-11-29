@@ -16,6 +16,7 @@ import { updateProfile } from '@/actions/users'
 import { toast } from '@/lib/events'
 
 import { CheckIcon, EyeIcon, EyeOffIcon } from './icons'
+import { LegalLink } from './LegalLink'
 import { Spinner } from './Spinner'
 
 const inputClass = 'glass-input'
@@ -448,21 +449,13 @@ export function RegisterForm({
         />
         <span>
           I agree to the{' '}
-          <Link
-            href="/terms"
-            target="_blank"
-            className="font-semibold text-accent-700 hover:underline"
-          >
+          <LegalLink href="/terms" className="font-semibold text-accent-700 hover:underline">
             Terms of Service
-          </Link>{' '}
+          </LegalLink>{' '}
           and{' '}
-          <Link
-            href="/privacy"
-            target="_blank"
-            className="font-semibold text-accent-700 hover:underline"
-          >
+          <LegalLink href="/privacy" className="font-semibold text-accent-700 hover:underline">
             Privacy Policy
-          </Link>
+          </LegalLink>
           .
         </span>
       </label>

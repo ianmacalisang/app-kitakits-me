@@ -1,5 +1,7 @@
 import Link from 'next/link'
 
+import { LegalLink } from '@/components/LegalLink'
+
 import { BrandMark } from '@/components/Branding'
 import { PlatformNav } from '@/components/PlatformNav'
 import { PrePaintTheme } from '@/components/PrePaintTheme'
@@ -72,13 +74,13 @@ export default async function PlatformLayout({ children }: { children: React.Rea
         </div>
 
         <p className="mt-10 text-center text-xs text-neutral-400">
-          <Link href="/privacy" className="font-medium text-neutral-500 hover:text-neutral-900">
+          <LegalLink href="/privacy" className="font-medium text-neutral-500 hover:text-neutral-900">
             Privacy
-          </Link>
+          </LegalLink>
           {' · '}
-          <Link href="/terms" className="font-medium text-neutral-500 hover:text-neutral-900">
+          <LegalLink href="/terms" className="font-medium text-neutral-500 hover:text-neutral-900">
             Terms
-          </Link>
+          </LegalLink>
           {' · '}
           <Link href="/" className="font-medium text-neutral-500 hover:text-neutral-900">
             Back to home

@@ -1069,3 +1069,127 @@ html.dark::before {
     visibility: hidden;
   }
 }
+
+/* -------------------------------------------------------------------
+   Auth screens (login / register / forgot / reset password): cardless
+   layout on the logo tile's charcoal gradient, so the shell launch handoff
+   (dark splash → dark login) is seamless. Text and labels flip light;
+   inputs stay the light glass style for contrast.
+------------------------------------------------------------------- */
+.auth-screen {
+  background: linear-gradient(
+    165deg,
+    var(--color-accent-500),
+    var(--color-accent-700) 45%,
+    var(--color-accent-950)
+  );
+  color-scheme: dark;
+}
+
+.auth-screen h2 {
+  color: var(--color-neutral-100);
+  font-size: 1rem;
+  letter-spacing: -0.01em;
+}
+
+.auth-screen label {
+  color: var(--color-neutral-300);
+}
+
+/* Dark glass fields — subtle translucent inputs with a hairline border read
+   modern on the dark page where the light glass style looked boxed-in. */
+.auth-screen .glass-input {
+  background-color: rgb(255 255 255 / 0.06);
+  border-color: rgb(255 255 255 / 0.14);
+  color: var(--color-accent-50);
+  backdrop-filter: none;
+}
+
+.auth-screen .glass-input::placeholder {
+  color: var(--color-neutral-500);
+}
+
+.auth-screen .glass-input:focus {
+  background-color: rgb(255 255 255 / 0.1);
+  border-color: var(--color-neutral-300);
+}
+
+/* Soft glow under the brand mark so it lifts off the gradient. */
+.auth-screen .mx-auto.w-fit > * {
+  filter: drop-shadow(0 10px 24px rgb(0 0 0 / 0.45));
+}
+
+/* The auth forms reuse light-page colors — remap the ones that are invisible
+   on the dark gradient: accent links (charcoal on charcoal), muted body
+   text, error text, and the dark checkbox fill. */
+.auth-screen .text-accent-700,
+.auth-screen .text-accent-600 {
+  color: var(--color-accent-100);
+}
+
+.auth-screen .text-neutral-500,
+.auth-screen .text-neutral-600 {
+  color: var(--color-neutral-300);
+}
+
+.auth-screen .text-red-600 {
+  color: var(--color-red-400);
+}
+
+.auth-screen input[type='checkbox'] {
+  accent-color: var(--color-accent-400);
+}
+
+/* btn-primary is a charcoal gradient — invisible on the charcoal page.
+   Invert it to a light pill with dark text, the monochrome equivalent of
+   a solid accent button. */
+.auth-screen .btn-primary {
+  background: linear-gradient(
+    to bottom right,
+    var(--color-accent-50),
+    var(--color-accent-200)
+  );
+  color: var(--color-accent-950);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.35),
+    0 0 0 1px rgb(255 255 255 / 0.08) inset;
+}
+
+.auth-screen .btn-primary:hover {
+  filter: brightness(1.08);
+}
+
+/* The pending spinner inside the submit button inherits text-white — flip it
+   with the button's text color. */
+.auth-screen .btn-primary .text-white {
+  color: var(--color-accent-950);
+}
+
+/* On phones: larger-than-desktop touch targets but a compact rhythm — the
+   form feels app-native instead of a scaled-down desktop page. */
+@media (max-width: 40rem) {
+  /* Compact inputs — 1rem font is kept on purpose: iOS Safari auto-zooms on
+     focus below 16px, so compactness comes from padding, not smaller text. */
+  .auth-screen .glass-input {
+    padding-block: 0.55rem;
+    font-size: 1rem;
+  }
+
+  .auth-screen form {
+    gap: 0.65rem;
+  }
+
+  .auth-screen label {
+    font-size: 0.875rem;
+  }
+
+  .auth-screen input[type='checkbox'] {
+    height: 1rem;
+    width: 1rem;
+  }
+
+  .auth-screen button[type='submit'] {
+    padding-block: 0.7rem;
+    font-size: 0.9rem;
+  }
+}

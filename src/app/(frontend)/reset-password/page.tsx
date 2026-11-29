@@ -19,38 +19,40 @@ export default async function ResetPasswordPage({
   const { token } = await searchParams
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-4 py-8">
-      <div className="animate-page-in w-full max-w-sm">
-        <div className="mx-auto mb-2 w-fit">
-          <BrandMark size="lg" />
-        </div>
-        <div className="glass mt-4 rounded-3xl p-5 sm:p-6">
-          <h2 className="mb-4 text-center text-sm font-semibold text-neutral-700">
+    <main className="auth-screen flex min-h-dvh flex-col px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-[max(2rem,env(safe-area-inset-top))] sm:py-8">
+      <div className="flex flex-1 items-center justify-center">
+        <div className="animate-page-in w-full max-w-sm">
+          <div className="mx-auto mb-2 w-fit">
+            <BrandMark size="lg" />
+          </div>
+          <h1 className="mt-3 text-center text-lg font-semibold text-neutral-100">
             Choose a new password
-          </h2>
-          {token ? (
-            <ResetPasswordForm token={token} />
-          ) : (
-            <div className="flex flex-col gap-3">
-              <p
-                role="alert"
-                className="rounded-xl border border-red-500/25 bg-red-500/10 px-3 py-2 text-sm text-red-600"
-              >
-                That reset link is invalid. Request a new one.
-              </p>
-              <p className="text-center text-sm text-neutral-500">
-                <Link
-                  href="/forgot-password"
-                  className="font-medium text-accent-700 hover:underline"
+          </h1>
+          <div className="mt-6">
+            {token ? (
+              <ResetPasswordForm token={token} />
+            ) : (
+              <div className="flex flex-col gap-3">
+                <p
+                  role="alert"
+                  className="rounded-xl border border-red-500/25 bg-red-500/10 px-3 py-2 text-sm text-red-600"
                 >
-                  Request a reset link
-                </Link>
-              </p>
-            </div>
-          )}
+                  That reset link is invalid. Request a new one.
+                </p>
+                <p className="text-center text-sm text-neutral-500">
+                  <Link
+                    href="/forgot-password"
+                    className="font-medium text-accent-700 hover:underline"
+                  >
+                    Request a reset link
+                  </Link>
+                </p>
+              </div>
+            )}
+          </div>
         </div>
-        <ProductionCredit className="mt-6" />
       </div>
+      <ProductionCredit className="mt-8" />
     </main>
   )
 }

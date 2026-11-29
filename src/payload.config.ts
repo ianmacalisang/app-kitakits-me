@@ -15,6 +15,7 @@ import { Likes } from './collections/Likes'
 import { Saves } from './collections/Saves'
 import { Comments } from './collections/Comments'
 import { Notifications } from './collections/Notifications'
+import { DeviceTokens } from './collections/DeviceTokens'
 import { Threads } from './collections/Threads'
 import { Messages } from './collections/Messages'
 import { MailDrafts } from './collections/MailDrafts'
@@ -44,7 +45,14 @@ export default buildConfig({
   // Cookie auth is rejected when a request's Origin isn't in this list.
   // Include localhost so local dev works even when NEXT_PUBLIC_APP_URL
   // points at the production domain.
-  csrf: [serverURL, 'http://localhost:3000', 'http://127.0.0.1:3000'],
+  csrf: [
+    serverURL,
+    // The native shell loads https://www.kitakits.me — keep the www host
+    // accepted even when NEXT_PUBLIC_APP_URL is the apex domain.
+    'https://www.kitakits.me',
+    'http://localhost:3000',
+    'http://127.0.0.1:3000',
+  ],
   admin: {
     user: Users.slug,
     importMap: {
@@ -60,6 +68,7 @@ export default buildConfig({
     Saves,
     Comments,
     Notifications,
+    DeviceTokens,
     Threads,
     Messages,
     MailDrafts,

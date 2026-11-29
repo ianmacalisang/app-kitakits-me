@@ -38,6 +38,7 @@ import {
 } from '@/components/icons'
 import { InView } from '@/components/InView'
 import { LandingUserSearch } from '@/components/LandingUserSearch'
+import { LegalLink } from '@/components/LegalLink'
 import { PrePaintTheme } from '@/components/PrePaintTheme'
 import { PublicPageTheme } from '@/components/PublicPageTheme'
 import { RelativeTime } from '@/components/RelativeTime'
@@ -1347,12 +1348,12 @@ export default async function LandingPage() {
             <Link href="/platform" className="transition-colors hover:text-neutral-900">
               Platform
             </Link>
-            <Link href="/privacy" className="transition-colors hover:text-neutral-900">
+            <LegalLink href="/privacy" className="transition-colors hover:text-neutral-900">
               Privacy
-            </Link>
-            <Link href="/terms" className="transition-colors hover:text-neutral-900">
+            </LegalLink>
+            <LegalLink href="/terms" className="transition-colors hover:text-neutral-900">
               Terms
-            </Link>
+            </LegalLink>
           </nav>
           <Link href="/" aria-label={settings.appName}>
             <BrandMark size="sm" />

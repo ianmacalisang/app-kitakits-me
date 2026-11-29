@@ -1,6 +1,7 @@
 import type { Access, CollectionConfig } from 'payload'
 
 import { isAdmin, isAdminField } from '../access'
+import { sendPushForNotification } from '../hooks/sendPushForNotification'
 
 const isRecipientOrAdmin: Access = ({ req }) => {
   const user = req.user
@@ -24,6 +25,9 @@ export const Notifications: CollectionConfig = {
     read: isRecipientOrAdmin,
     update: isRecipientOrAdmin,
     delete: isRecipientOrAdmin,
+  },
+  hooks: {
+    afterChange: [sendPushForNotification],
   },
   fields: [
     {
