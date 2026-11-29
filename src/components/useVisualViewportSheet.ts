@@ -22,10 +22,16 @@ export function useVisualViewportSheet(
       if (!mobile.matches) {
         overlay.style.top = ''
         overlay.style.height = ''
+        overlay.style.paddingTop = ''
         return
       }
+      // Cover the visual viewport exactly (backdrop included) but pad the
+      // flex container by the top safe area so the sheet can't slide under
+      // the status bar — the Capacitor webview runs edge-to-edge behind it.
+      // Bottom stays flush to the screen edge.
       overlay.style.top = `${vv.offsetTop}px`
       overlay.style.height = `${vv.height}px`
+      overlay.style.paddingTop = 'env(safe-area-inset-top)'
     }
     sync()
     vv.addEventListener('resize', sync)
@@ -37,6 +43,7 @@ export function useVisualViewportSheet(
       mobile.removeEventListener('change', sync)
       overlay.style.top = ''
       overlay.style.height = ''
+      overlay.style.paddingTop = ''
     }
   }, [ref, active])
 }
