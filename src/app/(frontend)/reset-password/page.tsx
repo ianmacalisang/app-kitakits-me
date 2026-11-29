@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation'
 
 import { BrandMark } from '@/components/Branding'
 import { ResetPasswordForm } from '@/components/forms'
+import { ProductionCredit } from '@/components/ProductionCredit'
 import { getCurrentUser } from '@/lib/auth'
 
 export const metadata = { title: 'Reset password' }
@@ -48,6 +49,7 @@ export default async function ResetPasswordPage({
             </div>
           )}
         </div>
+        <ProductionCredit className="mt-6" />
       </div>
     </main>
   )

@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useEffect, useRef, useState, useTransition } from 'react'
+import { Fragment, useEffect, useRef, useState, useTransition } from 'react'
 
 import { deleteThread, markThreadRead, replyToThread } from '@/actions/mail'
 import {
@@ -28,6 +28,23 @@ const formatFileSize = (bytes: number) => {
   if (bytes < 1024) return `${bytes} B`
   if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+}
+
+// Day separators between message groups — "Today" / "Yesterday" / full date.
+const dayKey = (iso: string) => new Date(iso).toDateString()
+const dayLabel = (iso: string) => {
+  const date = new Date(iso)
+  const today = new Date()
+  const yesterday = new Date()
+  yesterday.setDate(today.getDate() - 1)
+  const key = dayKey(iso)
+  if (key === today.toDateString()) return 'Today'
+  if (key === yesterday.toDateString()) return 'Yesterday'
+  return date.toLocaleDateString('en-US', {
+    month: 'long',
+    day: 'numeric',
+    year: date.getFullYear() !== today.getFullYear() ? 'numeric' : undefined,
+  })
 }
 
 export function MailThreadView({
@@ -116,8 +133,8 @@ export function MailThreadView({
 
   return (
     <div>
-      {/* Header: back / subject / delete */}
-      <div className="mb-1 flex items-center gap-2">
+      {/* Header card — back / subject + participant / delete */}
+      <div className="glass mb-5 flex items-center gap-3 rounded-3xl p-4">
         <Link
           href="/mailbox"
           aria-label="Back to mailbox"
@@ -126,7 +143,18 @@ export function MailThreadView({
         >
           <ChevronLeftIcon className="h-5 w-5" />
         </Link>
-        <h1 className="min-w-0 flex-1 truncate text-xl font-bold">{thread.subject}</h1>
+        <Avatar src={thread.otherAvatarUrl} name={thread.otherName} />
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-base font-bold leading-tight sm:text-lg">
+            {thread.subject}
+          </h1>
+          <p className="mt-0.5 truncate text-xs text-neutral-500">
+            with {thread.otherName} <BadgeMark badge={thread.otherBadge} />
+            {thread.isGuest
+              ? `${thread.guestContact ? ` · ${thread.guestContact}` : ''} · Guest`
+              : ` · @${thread.otherUsername}`}
+          </p>
+        </div>
         <button
           onClick={remove}
           disabled={deleting}
@@ -137,22 +165,34 @@ export function MailThreadView({
           <TrashIcon className="h-5 w-5" />
         </button>
       </div>
-      <p className="mb-4 ml-11 text-sm text-neutral-500">
-        with {thread.otherName} <BadgeMark badge={thread.otherBadge} />
-        {thread.isGuest
-          ? `${thread.guestContact ? ` · ${thread.guestContact}` : ''} · Guest`
-          : ` · @${thread.otherUsername}`}
-      </p>
 
-      {/* Messages — email cards, oldest first */}
-      <ol className="flex flex-col gap-4">
-        {messages.map((m) => (
-          <li key={m.id} className="glass rounded-3xl p-5">
+      {/* Messages — email cards, oldest first, grouped by day */}
+      <ol className="flex flex-col gap-3">
+        {messages.map((m, i) => (
+          <Fragment key={m.id}>
+            {(i === 0 || dayKey(messages[i - 1].createdAt) !== dayKey(m.createdAt)) && (
+              <li className="flex items-center gap-3 py-1" aria-hidden="true">
+                <span className="h-px flex-1 bg-black/5" />
+                <span className="rounded-full bg-black/5 px-3 py-1 text-[11px] font-semibold text-neutral-500">
+                  {dayLabel(m.createdAt)}
+                </span>
+                <span className="h-px flex-1 bg-black/5" />
+              </li>
+            )}
+            <li
+              className={`glass rounded-3xl p-5 ${
+                m.isMine ? 'border-accent-500/25 bg-accent-500/[0.05]' : ''
+              }`}
+            >
             <div className="flex items-start gap-3">
               <Avatar src={m.senderAvatarUrl} name={m.senderName} />
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline justify-between gap-2">
-                  <p className="truncate text-sm font-semibold">
+                  <p
+                    className={`truncate text-sm font-semibold ${
+                      m.isMine ? 'text-accent-700' : ''
+                    }`}
+                  >
                     {m.isMine ? 'You' : m.senderName}
                     {!m.isMine && <BadgeMark badge={thread.otherBadge} />}{' '}
                     {m.senderUsername ? (
@@ -208,7 +248,8 @@ export function MailThreadView({
                 ))}
               </ul>
             )}
-          </li>
+            </li>
+          </Fragment>
         ))}
       </ol>
 

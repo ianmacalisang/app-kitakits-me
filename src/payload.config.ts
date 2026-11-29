@@ -30,6 +30,8 @@ import { VideokeQueueItems } from './collections/VideokeQueueItems'
 import { VideokeRooms } from './collections/VideokeRooms'
 import { CardRooms } from './collections/CardRooms'
 import { NhieRooms } from './collections/NhieRooms'
+import { SpinRooms } from './collections/SpinRooms'
+import { TeamMembers } from './collections/TeamMembers'
 import { SiteSettings } from './globals/SiteSettings'
 
 const filename = fileURLToPath(import.meta.url)
@@ -72,7 +74,9 @@ export default buildConfig({
     VideokeQueueItems,
     CardRooms,
     NhieRooms,
+    SpinRooms,
     HangoutJoins,
+    TeamMembers,
   ],
   globals: [SiteSettings],
   editor: lexicalEditor(),

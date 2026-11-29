@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation'
 
 import { BrandMark } from '@/components/Branding'
 import { RegisterForm } from '@/components/forms'
+import { ProductionCredit } from '@/components/ProductionCredit'
 import { getCurrentUser } from '@/lib/auth'
 import { safeConnectPath } from '@/lib/connect-path'
 import { getSiteSettings } from '@/lib/settings'
@@ -36,6 +37,7 @@ export default async function RegisterPage({
           </h2>
           <RegisterForm next={safeNext ?? undefined} initialUsername={initialUsername} />
         </div>
+        <ProductionCredit className="mt-6" />
       </div>
     </main>
   )

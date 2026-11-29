@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
 
 import { getThreads } from '@/actions/mail'
+import { MailboxIcon } from '@/components/icons'
 import { MailboxView } from '@/components/MailboxView'
 import { getCurrentUser } from '@/lib/auth'
 import { getTopBadgesForUsers } from '@/lib/gamification'
@@ -14,12 +15,20 @@ export const metadata = { title: 'Mailbox' }
 export default async function MailboxPage({
   searchParams,
 }: {
-  searchParams: Promise<{ to?: string; tab?: string }>
+  searchParams: Promise<{ to?: string; tab?: string; kind?: string; from?: string }>
 }) {
   const user = await getCurrentUser()
   if (!user) redirect('/login')
 
-  const { to, tab: rawTab } = await searchParams
+  const { to, tab: rawTab, kind, from } = await searchParams
+  // ?kind=feedback opens compose in feedback mode — ?from= carries the page
+  // the sender came from (internal paths only).
+  const feedbackFrom =
+    kind === 'feedback'
+      ? from && from.startsWith('/') && !from.startsWith('//')
+        ? from
+        : '/'
+      : null
   // ?tab= persists the Inbox / Sent / Drafts selection across refreshes.
   const initialTab: MailboxTab | undefined = (MAILBOX_TABS as readonly string[]).includes(
     rawTab ?? '',
@@ -70,17 +79,23 @@ export default async function MailboxPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-xl font-bold">Mailbox</h1>
-        <p className="mt-1 text-sm text-neutral-500">
-          Private messages between you and other members.
-        </p>
+      <div className="flex items-center gap-3.5">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-accent-500/10 text-accent-600 ring-1 ring-inset ring-accent-500/15">
+          <MailboxIcon className="h-5 w-5" />
+        </span>
+        <div>
+          <h1 className="text-xl font-bold">Mailbox</h1>
+          <p className="mt-0.5 text-sm text-neutral-500">
+            Private messages between you and other members.
+          </p>
+        </div>
       </div>
       <MailboxView
         threads={threads}
         initialHasMore={result.hasNextPage}
         drafts={draftResult.docs.map((doc) => toDraftData(doc, topBadges))}
         composeTo={to?.trim() || null}
+        feedbackFrom={feedbackFrom}
         initialTab={initialTab}
         sentItems={sent?.items}
         sentHasMore={sent?.hasMore}

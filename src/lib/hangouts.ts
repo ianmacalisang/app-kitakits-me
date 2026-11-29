@@ -1,6 +1,6 @@
 import type { Payload, Where } from 'payload'
 
-export type HangoutKind = 'videoke' | 'cards' | 'nhie'
+export type HangoutKind = 'videoke' | 'cards' | 'nhie' | 'spin'
 
 export interface OpenHangout {
   kind: HangoutKind
@@ -26,15 +26,17 @@ export const openHangoutOf = async (
     and: [{ members: { contains: userId } }, { status: { equals: 'open' } }],
   }
   const read = { where, limit: 10, depth: 0, overrideAccess: true } as const
-  const [videoke, cards, nhie] = await Promise.all([
+  const [videoke, cards, nhie, spin] = await Promise.all([
     payload.find({ collection: 'videoke-rooms', ...read }),
     payload.find({ collection: 'card-rooms', ...read }),
     payload.find({ collection: 'nhie-rooms', ...read }),
+    payload.find({ collection: 'spin-rooms', ...read }),
   ])
   const found =
     firstNonSolo('videoke', videoke.docs) ||
     firstNonSolo('cards', cards.docs) ||
-    firstNonSolo('nhie', nhie.docs)
+    firstNonSolo('nhie', nhie.docs) ||
+    firstNonSolo('spin', spin.docs)
   return found ?? null
 }
 
@@ -84,7 +86,9 @@ export const leaveOpenHangout = async (hangout: OpenHangout, userId: number): Pr
       ? await (await import('@/actions/videoke')).leaveVideokeRoom(hangout.id)
       : hangout.kind === 'cards'
         ? await (await import('@/actions/cards')).leaveCardRoom(hangout.id)
-        : await (await import('@/actions/nhie')).leaveNhieRoom(hangout.id)
+        : hangout.kind === 'spin'
+          ? await (await import('@/actions/spin')).leaveSpinRoom(hangout.id)
+          : await (await import('@/actions/nhie')).leaveNhieRoom(hangout.id)
   return res.ok
 }
 

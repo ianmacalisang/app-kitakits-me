@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation'
 
 import { BrandMark } from '@/components/Branding'
 import { ForgotPasswordForm } from '@/components/forms'
+import { ProductionCredit } from '@/components/ProductionCredit'
 import { getCurrentUser } from '@/lib/auth'
 
 export const metadata = { title: 'Forgot password' }
@@ -25,6 +26,7 @@ export default async function ForgotPasswordPage() {
           </p>
           <ForgotPasswordForm />
         </div>
+        <ProductionCredit className="mt-6" />
       </div>
     </main>
   )

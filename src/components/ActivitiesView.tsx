@@ -116,12 +116,15 @@ const ActivityText = ({ activity }: { activity: ActivityData }) => {
       const roomName =
         activity.cardRoomName ??
         activity.nhieRoomName ??
+        activity.spinRoomName ??
         activity.videokeRoomName ??
         (activity.hangoutKind === 'cards'
           ? 'card game'
           : activity.hangoutKind === 'nhie'
             ? 'Never Have I Ever'
-            : 'videoke')
+            : activity.hangoutKind === 'spin'
+              ? 'Spin the Bottle'
+              : 'videoke')
       return activity.hangoutJoinKind === 'hosted' ? (
         <>
           {actor} started a <span className="font-semibold">{roomName}</span> hangout
@@ -370,9 +373,11 @@ export function ActivitiesView({
               ? `/hangouts/cards/${activity.cardRoomId}`
               : activity.nhieRoomId
                 ? `/hangouts/nhie/${activity.nhieRoomId}`
-                : activity.videokeRoomId
-                  ? `/hangouts/videoke/${activity.videokeRoomId}`
-                  : '/hangouts',
+                : activity.spinRoomId
+                  ? `/hangouts/spin/${activity.spinRoomId}`
+                  : activity.videokeRoomId
+                    ? `/hangouts/videoke/${activity.videokeRoomId}`
+                    : '/hangouts',
           )
         } else {
           router.push(`/profile/${activity.actorUsername}`)
@@ -1013,7 +1018,7 @@ const HangoutActivityStack = memo(function HangoutActivityStack({
   const preview = uniqueHosts.slice(0, 4)
   // One count per room — a rejoin bumps the same row, but dedupe anyway.
   const roomCount = new Set(
-    items.map((a) => a.videokeRoomId ?? a.cardRoomId ?? a.nhieRoomId ?? a.id),
+    items.map((a) => a.videokeRoomId ?? a.cardRoomId ?? a.nhieRoomId ?? a.spinRoomId ?? a.id),
   ).size
   const verb = items.every((a) => a.hangoutJoinKind === 'hosted') ? 'hosted' : 'joined'
 

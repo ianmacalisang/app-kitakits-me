@@ -10,6 +10,7 @@ import type {
   NhieRoom,
   Post,
   ProfileView,
+  SpinRoom,
   Testimonial,
   User,
   UserBadge,
@@ -218,6 +219,7 @@ const toHangoutJoinActivity = (
   rooms: Map<number, VideokeRoom>,
   cardRooms: Map<number, CardRoom>,
   nhieRooms: Map<number, NhieRoom>,
+  spinRooms: Map<number, SpinRoom>,
   badges: BadgeMap | null,
   viewerId: number,
   mutualIds: Set<number>,
@@ -227,7 +229,8 @@ const toHangoutJoinActivity = (
   const videoke = rooms.get(relId(join.room) ?? -1) ?? null
   const cards = cardRooms.get(relId(join.cardRoom) ?? -1) ?? null
   const nhie = nhieRooms.get(relId(join.nhieRoom) ?? -1) ?? null
-  const room = videoke ?? cards ?? nhie
+  const spin = spinRooms.get(relId(join.spinRoom) ?? -1) ?? null
+  const room = videoke ?? cards ?? nhie ?? spin
   if (!actor || !room) return null
   // The member who invited them shows as the activity's target — "hosted by".
   const inviter = heads.get(relId(join.invitedBy) ?? -1) ?? null
@@ -260,8 +263,10 @@ const toHangoutJoinActivity = (
     cardRoomName: cards ? name : undefined,
     nhieRoomId: nhie?.id,
     nhieRoomName: nhie ? name : undefined,
+    spinRoomId: spin?.id,
+    spinRoomName: spin ? name : undefined,
     hangoutJoinKind: join.kind === 'hosted' ? 'hosted' : 'joined',
-    hangoutKind: nhie ? 'nhie' : cards ? 'cards' : 'videoke',
+    hangoutKind: spin ? 'spin' : nhie ? 'nhie' : cards ? 'cards' : 'videoke',
     hangoutAccess,
   }
 }
@@ -557,19 +562,22 @@ export async function getFollowingActivities(
   const joinRoomIds = new Set<number>()
   const joinCardRoomIds = new Set<number>()
   const joinNhieRoomIds = new Set<number>()
+  const joinSpinRoomIds = new Set<number>()
   for (const join of hangoutJoins.docs) {
     const uid = relId(join.user)
     const iid = relId(join.invitedBy)
     const rid = relId(join.room)
     const cid = relId(join.cardRoom)
     const nid = relId(join.nhieRoom)
+    const sid = relId(join.spinRoom)
     if (uid) joinUserIds.add(uid)
     if (iid) joinUserIds.add(iid)
     if (rid) joinRoomIds.add(rid)
     if (cid) joinCardRoomIds.add(cid)
     if (nid) joinNhieRoomIds.add(nid)
+    if (sid) joinSpinRoomIds.add(sid)
   }
-  const [joinHeads, joinRooms, joinCardRooms, joinNhieRooms] = await Promise.all([
+  const [joinHeads, joinRooms, joinCardRooms, joinNhieRooms, joinSpinRooms] = await Promise.all([
     joinUserIds.size
       ? payload.find({
           collection: 'users',
@@ -611,12 +619,23 @@ export async function getFollowingActivities(
           overrideAccess: true,
         })
       : { docs: [] as NhieRoom[] },
+    joinSpinRoomIds.size
+      ? payload.find({
+          collection: 'spin-rooms',
+          where: { id: { in: [...joinSpinRoomIds] } },
+          limit: joinSpinRoomIds.size,
+          depth: 0,
+          pagination: false,
+          overrideAccess: true,
+        })
+      : { docs: [] as SpinRoom[] },
   ])
   mark('join-related')
   const joinUserMap = new Map(joinHeads.docs.map((u) => [u.id, u]))
   const joinRoomMap = new Map(joinRooms.docs.map((r) => [r.id, r]))
   const joinCardRoomMap = new Map(joinCardRooms.docs.map((r) => [r.id, r]))
   const joinNhieRoomMap = new Map(joinNhieRooms.docs.map((r) => [r.id, r]))
+  const joinSpinRoomMap = new Map(joinSpinRooms.docs.map((r) => [r.id, r]))
 
   // One badge lookup for every named user — actors, post authors, and targets.
   const badgeUserIds = new Set<number>()
@@ -668,6 +687,7 @@ export async function getFollowingActivities(
         joinRoomMap,
         joinCardRoomMap,
         joinNhieRoomMap,
+        joinSpinRoomMap,
         topBadges,
         viewer.id,
         mutualSet,

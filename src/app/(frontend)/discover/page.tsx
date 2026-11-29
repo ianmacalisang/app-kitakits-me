@@ -9,6 +9,7 @@ import { ChevronRightIcon, CompassIcon } from '@/components/icons'
 import { LandingUserSearch } from '@/components/LandingUserSearch'
 import { PrePaintTheme } from '@/components/PrePaintTheme'
 import { PublicPageTheme } from '@/components/PublicPageTheme'
+import { ProductionCredit } from '@/components/ProductionCredit'
 import { getCurrentUser } from '@/lib/auth'
 import {
   CATEGORY_TINTS,
@@ -292,6 +293,8 @@ export default async function DiscoverPage({
             </div>
           </section>
         )}
+
+        <ProductionCredit className="mt-10" />
       </div>
     </main>
   )

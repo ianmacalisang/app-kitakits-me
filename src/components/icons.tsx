@@ -654,3 +654,11 @@ export const HandIcon = (props: IconProps) => (
     <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15" />
   </svg>
 )
+
+export const BottleIcon = (props: IconProps) => (
+  <svg viewBox="0 0 24 24" {...base} {...props}>
+    <path d="M10 2h4" />
+    <path d="M10 2v4.2c0 .5-.35.97-.82 1.35A4.5 4.5 0 0 0 7.5 11v9a2 2 0 0 0 2 2h5a2 2 0 0 0 2-2v-9a4.5 4.5 0 0 0-1.68-3.45C14.35 7.17 14 6.7 14 6.2V2" />
+    <path d="M7.5 14.5h9" />
+  </svg>
+)

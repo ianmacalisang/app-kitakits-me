@@ -14,6 +14,7 @@ import { PrePaintTheme } from '@/components/PrePaintTheme'
 import { PublicPageTheme } from '@/components/PublicPageTheme'
 import { PublicProfileHero } from '@/components/PublicProfileHero'
 import { ShareProfileButton } from '@/components/ShareProfileButton'
+import { ProductionCredit } from '@/components/ProductionCredit'
 import { getCurrentUser } from '@/lib/auth'
 import { getBadgeProgressForUser, getUserGamification } from '@/lib/gamification'
 import { getPayloadClient } from '@/lib/payload'
@@ -420,6 +421,7 @@ export default async function PublicProfilePage({
             on {settings.appName}
           </p>
         )}
+        <ProductionCredit className="mt-8" />
       </div>
     </main>
   )

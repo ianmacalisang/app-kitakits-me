@@ -33,6 +33,9 @@ export type LiveEvent =
   | { type: 'nhie:update'; roomId: number }
   | { type: 'nhie:invite'; roomId: number; roomName: string; from: string }
   | { type: 'nhie:request'; roomId: number; roomName: string; from: string }
+  | { type: 'spin:update'; roomId: number }
+  | { type: 'spin:invite'; roomId: number; roomName: string; from: string }
+  | { type: 'spin:request'; roomId: number; roomName: string; from: string }
   | { type: 'mutuals:refresh' }
 
 const emit = async (ids: number[], event: LiveEvent): Promise<void> => {

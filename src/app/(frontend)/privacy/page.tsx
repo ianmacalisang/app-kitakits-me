@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { BrandMark } from '@/components/Branding'
 import { PrePaintTheme } from '@/components/PrePaintTheme'
 import { PublicPageTheme } from '@/components/PublicPageTheme'
+import { ProductionCredit } from '@/components/ProductionCredit'
 import { getCurrentUser } from '@/lib/auth'
 import { getSiteSettings } from '@/lib/settings'
 
@@ -206,6 +207,7 @@ export default async function PrivacyPage() {
             Back to home
           </Link>
         </p>
+        <ProductionCredit className="mt-4" />
       </div>
     </main>
   )

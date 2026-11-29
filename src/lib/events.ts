@@ -56,6 +56,9 @@ export type LiveEventDetail =
   | { type: 'nhie:update'; roomId: number }
   | { type: 'nhie:invite'; roomId: number; roomName: string; from: string }
   | { type: 'nhie:request'; roomId: number; roomName: string; from: string }
+  | { type: 'spin:update'; roomId: number }
+  | { type: 'spin:invite'; roomId: number; roomName: string; from: string }
+  | { type: 'spin:request'; roomId: number; roomName: string; from: string }
 
 // Lightweight toast hints — any client component can fire one and the
 // ToastHost mounted in the app layout renders it.

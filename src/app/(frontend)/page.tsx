@@ -10,6 +10,7 @@ import { HandleClaim } from '@/components/HandleClaim'
 import {
   ActivityIcon,
   BookmarkIcon,
+  BottleIcon,
   CardIcon,
   CheckIcon,
   ChevronRightIcon,
@@ -41,6 +42,7 @@ import { PrePaintTheme } from '@/components/PrePaintTheme'
 import { PublicPageTheme } from '@/components/PublicPageTheme'
 import { RelativeTime } from '@/components/RelativeTime'
 import { EqBars } from '@/components/videoke/EqBars'
+import { ProductionCredit } from '@/components/ProductionCredit'
 import { getCurrentUser } from '@/lib/auth'
 import { CATEGORY_TINTS, POST_CATEGORIES, postCategory } from '@/lib/categories'
 import { toCdnUrl } from '@/lib/cdn'
@@ -422,6 +424,30 @@ const HANGOUT_APPS: {
           <span className="h-1.5 w-1.5 rounded-full bg-white/20" />
           <span className="h-1.5 w-1.5 rounded-full bg-white/10" />
         </span>
+      </>
+    ),
+  },
+  {
+    icon: BottleIcon,
+    title: 'Spin the Bottle',
+    tag: 'Party game',
+    tagClass: 'bg-cyan-500/10 text-cyan-600',
+    blurb: 'Ikutan ng bote — truth or dare, walang ligtas sa circle.',
+    cover: 'from-cyan-400 via-sky-600 to-indigo-950',
+    decor: (
+      <>
+        <span
+          aria-hidden
+          className="absolute -right-5 -top-5 h-16 w-16 rounded-full border-2 border-dashed border-white/20"
+        />
+        <BottleIcon
+          aria-hidden
+          className="absolute right-7 top-4 h-4 w-4 rotate-[30deg] text-white/30"
+        />
+        <BottleIcon
+          aria-hidden
+          className="absolute bottom-3 left-9 h-3.5 w-3.5 -rotate-45 text-white/20"
+        />
       </>
     ),
   },
@@ -1315,9 +1341,12 @@ export default async function LandingPage() {
       <footer className="mx-auto w-full max-w-3xl px-4 pb-10">
         <div className="flex flex-col items-center gap-4 border-t border-black/10 pt-8">
           <nav
-            aria-label="Legal"
+            aria-label="Footer"
             className="flex items-center gap-5 text-xs font-medium text-neutral-500"
           >
+            <Link href="/platform" className="transition-colors hover:text-neutral-900">
+              Platform
+            </Link>
             <Link href="/privacy" className="transition-colors hover:text-neutral-900">
               Privacy
             </Link>
@@ -1328,6 +1357,7 @@ export default async function LandingPage() {
           <Link href="/" aria-label={settings.appName}>
             <BrandMark size="sm" />
           </Link>
+          <ProductionCredit />
         </div>
       </footer>
     </main>

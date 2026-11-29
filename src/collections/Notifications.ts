@@ -119,6 +119,14 @@ export const Notifications: CollectionConfig = {
       },
     },
     {
+      name: 'spinRoom',
+      type: 'relationship',
+      relationTo: 'spin-rooms',
+      access: {
+        update: isAdminField,
+      },
+    },
+    {
       name: 'read',
       type: 'checkbox',
       defaultValue: false,

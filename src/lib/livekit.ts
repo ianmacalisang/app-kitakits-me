@@ -13,8 +13,8 @@ import { relId } from './serialize'
 const TOKEN_TTL_SECONDS = 4 * 60 * 60
 
 // Voice rooms are namespaced per hangout app — `videoke-3`, `cards-3`, and
-// `nhie-3` are distinct SFU rooms even though all flow through mintVoiceToken.
-export type VoiceRoomKind = 'videoke' | 'cards' | 'nhie'
+// `spin-3` are distinct SFU rooms even though all flow through mintVoiceToken.
+export type VoiceRoomKind = 'videoke' | 'cards' | 'nhie' | 'spin'
 
 export const livekitRoomName = (roomId: number, kind: VoiceRoomKind = 'videoke') =>
   `${kind}-${roomId}`

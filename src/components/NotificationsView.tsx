@@ -57,10 +57,10 @@ const notificationText = (n: NotificationData) => {
   if (n.type === 'follow') return 'started following you'
   if (n.type === 'badge') return `earned the “${n.badgeName ?? 'new'}” badge`
   if (n.type === 'hangout_invite') {
-    return `invited you to ${n.cardRoomName ?? n.nhieRoomName ?? n.videokeRoomName ?? 'a'} hangout`
+    return `invited you to ${n.cardRoomName ?? n.nhieRoomName ?? n.spinRoomName ?? n.videokeRoomName ?? 'a'} hangout`
   }
   if (n.type === 'hangout_request') {
-    const name = n.cardRoomName ?? n.nhieRoomName ?? n.videokeRoomName
+    const name = n.cardRoomName ?? n.nhieRoomName ?? n.spinRoomName ?? n.videokeRoomName
     return name ? `asked to join your ${name} hangout` : 'asked to join your hangout'
   }
   return n.testimonialEvent === 'approved' ? 'approved your testimonial' : 'wrote you a testimonial'
@@ -284,9 +284,11 @@ export function NotificationsView({
             ? `/hangouts/cards/${notification.cardRoomId}`
             : notification.nhieRoomId
               ? `/hangouts/nhie/${notification.nhieRoomId}`
-              : notification.videokeRoomId
-                ? `/hangouts/videoke/${notification.videokeRoomId}`
-                : '/hangouts',
+              : notification.spinRoomId
+                ? `/hangouts/spin/${notification.spinRoomId}`
+                : notification.videokeRoomId
+                  ? `/hangouts/videoke/${notification.videokeRoomId}`
+                  : '/hangouts',
         )
       } else if (notification.postId) {
         if (notification.type === 'like') setViewPostId(notification.postId)

@@ -5,17 +5,18 @@ import { isAdmin, isAuthenticated } from '../access'
 // One row per (user, room) pair — createdAt is the first join, updatedAt the
 // most recent. Re-joining a room bumps the row instead of appending, so the
 // activity feed resurfaces it like re-views do for profile-views. The room
-// reference is whichever of `room`/`cardRoom`/`nhieRoom` is set — a join
-// targets exactly one hangout app.
+// reference is whichever of `room`/`cardRoom`/`nhieRoom`/`spinRoom` is set —
+// a join targets exactly one hangout app.
 export const HangoutJoins: CollectionConfig = {
   slug: 'hangout-joins',
   admin: {
-    defaultColumns: ['user', 'room', 'cardRoom', 'nhieRoom', 'invitedBy', 'updatedAt'],
+    defaultColumns: ['user', 'room', 'cardRoom', 'nhieRoom', 'spinRoom', 'invitedBy', 'updatedAt'],
   },
   indexes: [
     { unique: true, fields: ['user', 'room'] },
     { unique: true, fields: ['user', 'cardRoom'] },
     { unique: true, fields: ['user', 'nhieRoom'] },
+    { unique: true, fields: ['user', 'spinRoom'] },
     // Serves the activities feed's user_id IN (...) ORDER BY updated_at.
     { fields: ['user', 'updatedAt'] },
   ],
@@ -61,6 +62,15 @@ export const HangoutJoins: CollectionConfig = {
       name: 'nhieRoom',
       type: 'relationship',
       relationTo: 'nhie-rooms',
+      index: true,
+      access: {
+        update: () => false,
+      },
+    },
+    {
+      name: 'spinRoom',
+      type: 'relationship',
+      relationTo: 'spin-rooms',
       index: true,
       access: {
         update: () => false,

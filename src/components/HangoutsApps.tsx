@@ -4,14 +4,14 @@ import type { ReactNode } from 'react'
 import type { HangoutPresence } from '@/actions/hangouts'
 
 import { Avatar } from './Avatar'
-import { ArrowUpRightIcon, CardIcon, HandIcon, MicIcon, MusicIcon } from './icons'
+import { ArrowUpRightIcon, BottleIcon, CardIcon, HandIcon, MicIcon, MusicIcon } from './icons'
 import { EqBars } from './videoke/EqBars'
 
 // The Hangouts tab's in-app apps list — one card per mini-app, each with its
 // own cover palette, motif, and tag tint. Cards link to the app's route tree.
 const APPS: {
   href: string
-  kind: 'videoke' | 'cards' | 'nhie'
+  kind: 'videoke' | 'cards' | 'nhie' | 'spin'
   title: string
   tag: string
   tagClass: string
@@ -119,6 +119,37 @@ const APPS: {
           <span className="h-1.5 w-1.5 rounded-full bg-white/20" />
           <span className="h-1.5 w-1.5 rounded-full bg-white/10" />
         </span>
+      </>
+    ),
+  },
+  {
+    href: '/hangouts/spin',
+    kind: 'spin',
+    title: 'Spin the Bottle',
+    tag: 'Party game',
+    tagClass: 'bg-cyan-500/10 text-cyan-600 dark:text-cyan-400',
+    blurb: 'Ikutan ng bote — truth or dare, walang ligtas sa circle.',
+    icon: BottleIcon,
+    cover: 'from-cyan-400 via-sky-600 to-indigo-950',
+    decor: (
+      <>
+        {/* Spin arcs sweeping the corner — the bottle mid-twirl */}
+        <span
+          aria-hidden
+          className="absolute -right-6 -top-6 h-20 w-20 rounded-full border-2 border-dashed border-white/20 transition-transform duration-700 group-hover:rotate-45"
+        />
+        <span
+          aria-hidden
+          className="absolute -left-4 bottom-6 h-14 w-14 rounded-full border-2 border-dashed border-white/15"
+        />
+        <BottleIcon
+          aria-hidden
+          className="absolute right-9 top-5 h-5 w-5 rotate-[30deg] text-white/30 transition-transform duration-500 group-hover:rotate-90"
+        />
+        <BottleIcon
+          aria-hidden
+          className="absolute bottom-4 left-10 h-4 w-4 -rotate-45 text-white/20 transition-transform duration-500 group-hover:-rotate-12"
+        />
       </>
     ),
   },

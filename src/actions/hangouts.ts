@@ -22,6 +22,7 @@ const EMPTY: HangoutPresence = {
   videoke: { heads: [], total: 0 },
   cards: { heads: [], total: 0 },
   nhie: { heads: [], total: 0 },
+  spin: { heads: [], total: 0 },
 }
 
 // Mutuals currently inside open rooms, per app — the avatar row under each
@@ -38,10 +39,11 @@ export async function getHangoutPresence(): Promise<HangoutPresence> {
     and: [{ members: { in: mutualIds } }, { status: { equals: 'open' } }],
   }
   const read = { where, limit: 100, depth: 0, overrideAccess: true } as const
-  const [videoke, cards, nhie] = await Promise.all([
+  const [videoke, cards, nhie, spin] = await Promise.all([
     payload.find({ collection: 'videoke-rooms', ...read }),
     payload.find({ collection: 'card-rooms', ...read }),
     payload.find({ collection: 'nhie-rooms', ...read }),
+    payload.find({ collection: 'spin-rooms', ...read }),
   ])
 
   // Ordered dedupe — one entry per mutual even if they're in several rooms.
@@ -64,6 +66,7 @@ export async function getHangoutPresence(): Promise<HangoutPresence> {
   collect('videoke', videoke.docs)
   collect('cards', cards.docs)
   collect('nhie', nhie.docs)
+  collect('spin', spin.docs)
 
   const allIds = [...new Set([...byKind.values()].flat())]
   if (allIds.length === 0) return EMPTY
@@ -95,5 +98,10 @@ export async function getHangoutPresence(): Promise<HangoutPresence> {
       total: ids.length,
     }
   }
-  return { videoke: entry('videoke'), cards: entry('cards'), nhie: entry('nhie') }
+  return {
+    videoke: entry('videoke'),
+    cards: entry('cards'),
+    nhie: entry('nhie'),
+    spin: entry('spin'),
+  }
 }

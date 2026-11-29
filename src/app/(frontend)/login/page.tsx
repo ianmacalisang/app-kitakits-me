@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation'
 
 import { BrandMark } from '@/components/Branding'
 import { LoginForm } from '@/components/forms'
+import { ProductionCredit } from '@/components/ProductionCredit'
 import { getCurrentUser } from '@/lib/auth'
 import { safeConnectPath } from '@/lib/connect-path'
 import { getSiteSettings } from '@/lib/settings'
@@ -34,6 +35,7 @@ export default async function LoginPage({
           </h2>
           <LoginForm next={safeNext ?? undefined} />
         </div>
+        <ProductionCredit className="mt-6" />
       </div>
     </main>
   )

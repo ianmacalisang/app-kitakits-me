@@ -58,6 +58,7 @@ export function MailboxView({
   initialHasMore,
   drafts,
   composeTo,
+  feedbackFrom,
   initialTab,
   sentItems,
   sentHasMore,
@@ -66,6 +67,9 @@ export function MailboxView({
   initialHasMore: boolean
   drafts: DraftData[]
   composeTo: string | null
+  // ?kind=feedback&from=… — enables the feedback variant of the compose
+  // sheet for the ?to= prefill only.
+  feedbackFrom?: string | null
   initialTab?: Box
   // ?tab=sent lands with the sent first page already loaded server-side.
   sentItems?: ThreadData[]
@@ -369,7 +373,9 @@ export function MailboxView({
             message={`Nothing matches “${query.trim()}” in subjects, messages, or people.`}
           />
         ) : (
-          <ul className={`flex flex-col gap-1 transition-opacity ${searching ? 'opacity-60' : ''}`}>
+          <ul
+            className={`glass divide-y divide-black/5 overflow-hidden rounded-3xl transition-opacity ${searching ? 'opacity-60' : ''}`}
+          >
             {searchResults.map((thread) => (
               <MailRow key={thread.id} thread={thread} box="inbox" onOpenAction={open} />
             ))}
@@ -417,7 +423,9 @@ export function MailboxView({
             message="Unfinished mail saves itself when you close the composer."
           />
         ) : (
-          <ul className={`flex flex-col gap-1 transition-opacity ${pending ? 'opacity-60' : ''}`}>
+          <ul
+            className={`glass divide-y divide-black/5 overflow-hidden rounded-3xl transition-opacity ${pending ? 'opacity-60' : ''}`}
+          >
             {draftItems.map((draft) => (
               <DraftRow
                 key={draft.id}
@@ -439,7 +447,9 @@ export function MailboxView({
           }
         />
       ) : (
-        <ul className={`flex flex-col gap-1 transition-opacity ${pending ? 'opacity-60' : ''}`}>
+        <ul
+          className={`glass divide-y divide-black/5 overflow-hidden rounded-3xl transition-opacity ${pending ? 'opacity-60' : ''}`}
+        >
           {items.map(renderItem)}
         </ul>
       )}
@@ -454,6 +464,7 @@ export function MailboxView({
         key={composeDraft ? `draft-${composeDraft.id}` : `new-${composeSession}`}
         open={composeOpen}
         initialTo={prefillTo}
+        feedbackFrom={prefillTo ? (feedbackFrom ?? null) : null}
         draft={composeDraft}
         onCloseAction={() => setComposeOpen(false)}
       />
@@ -474,10 +485,10 @@ const MailRow = memo(function MailRow({
     <li>
       <button
         onClick={() => onOpenAction(thread)}
-        className={`flex w-full items-center gap-3 rounded-2xl border p-3 text-left transition-all ${
+        className={`flex w-full items-center gap-3 border-l-[3px] px-4 py-3.5 text-left transition-colors ${
           thread.unread
-            ? 'glass border-accent-500/25 hover:bg-white'
-            : 'border-transparent hover:bg-white/60'
+            ? 'border-accent-500 bg-accent-500/[0.06] hover:bg-accent-500/10'
+            : 'border-transparent hover:bg-black/[0.04]'
         }`}
       >
         {/* Unread dot rides the avatar corner — same pattern as the type
@@ -557,10 +568,10 @@ const DraftRow = memo(function DraftRow({
   )
 
   return (
-    <li className="flex items-center gap-1 rounded-2xl border border-transparent transition-all hover:bg-white/60">
+    <li className="flex items-center gap-1 pr-2 transition-colors hover:bg-black/[0.04]">
       <button
         onClick={() => onOpenAction(draft)}
-        className="flex min-w-0 flex-1 items-center gap-3 p-3 text-left"
+        className="flex min-w-0 flex-1 items-center gap-3 px-3 py-3.5 text-left"
       >
         {draft.recipient ? (
           <Avatar src={draft.recipient.avatarUrl} name={draft.recipient.name} />
@@ -591,7 +602,7 @@ const DraftRow = memo(function DraftRow({
         aria-label="Delete draft"
         title="Delete draft"
         onClick={() => onDeleteAction(draft.id)}
-        className="mr-2 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-neutral-400 transition-colors hover:bg-red-500/10 hover:text-red-500"
+        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-neutral-400 transition-colors hover:bg-red-500/10 hover:text-red-500"
       >
         <TrashIcon className="h-4 w-4" />
       </button>

@@ -89,7 +89,9 @@ export interface Config {
     'videoke-queue-items': VideokeQueueItem;
     'card-rooms': CardRoom;
     'nhie-rooms': NhieRoom;
+    'spin-rooms': SpinRoom;
     'hangout-joins': HangoutJoin;
+    'team-members': TeamMember;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -119,7 +121,9 @@ export interface Config {
     'videoke-queue-items': VideokeQueueItemsSelect<false> | VideokeQueueItemsSelect<true>;
     'card-rooms': CardRoomsSelect<false> | CardRoomsSelect<true>;
     'nhie-rooms': NhieRoomsSelect<false> | NhieRoomsSelect<true>;
+    'spin-rooms': SpinRoomsSelect<false> | SpinRoomsSelect<true>;
     'hangout-joins': HangoutJoinsSelect<false> | HangoutJoinsSelect<true>;
+    'team-members': TeamMembersSelect<false> | TeamMembersSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -463,6 +467,7 @@ export interface Notification {
   videokeRoom?: (number | null) | VideokeRoom;
   cardRoom?: (number | null) | CardRoom;
   nhieRoom?: (number | null) | NhieRoom;
+  spinRoom?: (number | null) | SpinRoom;
   read?: boolean | null;
   updatedAt: string;
   createdAt: string;
@@ -725,6 +730,65 @@ export interface NhieRoom {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "spin-rooms".
+ */
+export interface SpinRoom {
+  id: number;
+  host: number | User;
+  name?: string | null;
+  members: (number | User)[];
+  /**
+   * Pending invitations — invitee, who invited them, and when.
+   */
+  invites?:
+    | {
+        user: number | User;
+        invitedBy?: (number | null) | User;
+        invitedAt?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  status?: ('open' | 'ended') | null;
+  game?: {
+    state?: ('lobby' | 'playing' | 'finished') | null;
+    round?: number | null;
+    /**
+     * Seat order (turn rotation) — fixed at deal time for the game.
+     */
+    seats?:
+      | {
+          user: number | User;
+          id?: string | null;
+        }[]
+      | null;
+    turnSeat?: number | null;
+    /**
+     * Seat owner the bottle landed on — null while awaiting a spin.
+     */
+    target?: (number | null) | User;
+    choice?: ('truth' | 'dare') | null;
+    prompt?: {
+      text?: string | null;
+      by?: (number | null) | User;
+      source?: ('deck' | 'custom') | null;
+      kind?: ('truth' | 'dare') | null;
+    };
+    outcome?: ('done' | 'pass') | null;
+    usedPrompts?:
+      | {
+          [k: string]: unknown;
+        }
+      | unknown[]
+      | string
+      | number
+      | boolean
+      | null;
+  };
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "threads".
  */
 export interface Thread {
@@ -870,8 +934,45 @@ export interface HangoutJoin {
   room?: (number | null) | VideokeRoom;
   cardRoom?: (number | null) | CardRoom;
   nhieRoom?: (number | null) | NhieRoom;
+  spinRoom?: (number | null) | SpinRoom;
   invitedBy?: (number | null) | User;
   kind: 'joined' | 'hosted';
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "team-members".
+ */
+export interface TeamMember {
+  id: number;
+  name: string;
+  /**
+   * Shown under the name — e.g. "Developer", "Designer".
+   */
+  role?: string | null;
+  /**
+   * Short blurb shown on the card.
+   */
+  bio?: string | null;
+  /**
+   * Optional — falls back to an initial tile.
+   */
+  photo?: (number | null) | Media;
+  /**
+   * Optional links shown as chips on the card.
+   */
+  links?:
+    | {
+        label: string;
+        url: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Lower sorts first on the Team section.
+   */
+  sort?: number | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -988,8 +1089,16 @@ export interface PayloadLockedDocument {
         value: number | NhieRoom;
       } | null)
     | ({
+        relationTo: 'spin-rooms';
+        value: number | SpinRoom;
+      } | null)
+    | ({
         relationTo: 'hangout-joins';
         value: number | HangoutJoin;
+      } | null)
+    | ({
+        relationTo: 'team-members';
+        value: number | TeamMember;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -1282,6 +1391,7 @@ export interface NotificationsSelect<T extends boolean = true> {
   videokeRoom?: T;
   cardRoom?: T;
   nhieRoom?: T;
+  spinRoom?: T;
   read?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -1590,6 +1700,51 @@ export interface NhieRoomsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "spin-rooms_select".
+ */
+export interface SpinRoomsSelect<T extends boolean = true> {
+  host?: T;
+  name?: T;
+  members?: T;
+  invites?:
+    | T
+    | {
+        user?: T;
+        invitedBy?: T;
+        invitedAt?: T;
+        id?: T;
+      };
+  status?: T;
+  game?:
+    | T
+    | {
+        state?: T;
+        round?: T;
+        seats?:
+          | T
+          | {
+              user?: T;
+              id?: T;
+            };
+        turnSeat?: T;
+        target?: T;
+        choice?: T;
+        prompt?:
+          | T
+          | {
+              text?: T;
+              by?: T;
+              source?: T;
+              kind?: T;
+            };
+        outcome?: T;
+        usedPrompts?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "hangout-joins_select".
  */
 export interface HangoutJoinsSelect<T extends boolean = true> {
@@ -1597,8 +1752,29 @@ export interface HangoutJoinsSelect<T extends boolean = true> {
   room?: T;
   cardRoom?: T;
   nhieRoom?: T;
+  spinRoom?: T;
   invitedBy?: T;
   kind?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "team-members_select".
+ */
+export interface TeamMembersSelect<T extends boolean = true> {
+  name?: T;
+  role?: T;
+  bio?: T;
+  photo?: T;
+  links?:
+    | T
+    | {
+        label?: T;
+        url?: T;
+        id?: T;
+      };
+  sort?: T;
   updatedAt?: T;
   createdAt?: T;
 }

@@ -20,10 +20,12 @@ import { NotificationsMenu } from './NotificationsMenu'
 import {
   ChevronDownIcon,
   CompassIcon,
+  ComposeIcon,
   HomeIcon,
   LogoutIcon,
   MailboxIcon,
   MoonIcon,
+  QuestionIcon,
   SearchIcon,
   SettingsIcon,
   SunIcon,
@@ -564,6 +566,24 @@ export function AppNav({
                 })}
               </div>
             </div>
+            <Link
+              href="/platform"
+              onClick={() => setMenuOpen(false)}
+              role="menuitem"
+              className="mt-1 flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-neutral-700 transition-colors hover:bg-white/70"
+            >
+              <QuestionIcon className="h-4 w-4" />
+              About
+            </Link>
+            <Link
+              href={`/mailbox?to=ianmacalisang&kind=feedback&from=${encodeURIComponent(pathname)}`}
+              onClick={() => setMenuOpen(false)}
+              role="menuitem"
+              className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-neutral-700 transition-colors hover:bg-white/70"
+            >
+              <ComposeIcon className="h-4 w-4" />
+              Feedback
+            </Link>
             <div className="mt-1 border-t border-black/5 pt-1">
               <button
                 onClick={handleLogout}

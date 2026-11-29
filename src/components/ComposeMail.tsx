@@ -31,6 +31,32 @@ const bodyIsEmpty = (html: string) => html.replace(/<[^>]+>/g, '').trim() === ''
 
 const CLOSE_MS = 300
 
+// Feedback compose (?kind=feedback) — the picker swaps the subject prefix
+// and the guidance hint under it; `from` is appended to the body on send.
+const FEEDBACK_TYPES = [
+  {
+    id: 'bug',
+    label: 'Bug report',
+    prefix: 'Bug report: ',
+    hint: 'What happened, what you expected, and the steps to reproduce it — isama na ang device at browser mo kung relevant.',
+  },
+  {
+    id: 'suggestion',
+    label: 'Suggestion',
+    prefix: 'Suggestion: ',
+    hint: 'Ano ang gusto mong makita? Describe the feature or change, and why it would help.',
+  },
+  {
+    id: 'other',
+    label: 'Kwentuhan lang',
+    prefix: 'Feedback: ',
+    hint: 'Anything on your mind — questions, ideas, o gusto mo lang magsabi ng something.',
+  },
+] as const
+
+const escapeHtml = (value: string) =>
+  value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+
 // Controlled compose sheet — an email-style "To / Subject / Body" letter form.
 // `draft` restores a saved draft; the parent remounts the sheet per draft via
 // React `key`, so these initializers only run once per compose session.
@@ -38,11 +64,13 @@ export function ComposeMail({
   open,
   onCloseAction,
   initialTo,
+  feedbackFrom = null,
   draft = null,
 }: {
   open: boolean
   onCloseAction: () => void
   initialTo: string | null
+  feedbackFrom?: string | null
   draft?: DraftData | null
 }) {
   const router = useRouter()
@@ -53,7 +81,15 @@ export function ComposeMail({
   const [bodyHtml, setBodyHtml] = useState(draft?.body ?? '')
   const [to, setTo] = useState(draft ? draft.to : (initialTo ?? ''))
   const [recipient, setRecipient] = useState<MailRecipient | null>(draft?.recipient ?? null)
-  const [subject, setSubject] = useState(draft?.subject ?? '')
+  // Feedback mode seeds the subject with the first type's prefix and keeps
+  // auto-prefixing on type switches until the user edits the subject.
+  const [feedbackType, setFeedbackType] = useState<(typeof FEEDBACK_TYPES)[number]['id']>(
+    FEEDBACK_TYPES[0].id,
+  )
+  const [subject, setSubject] = useState(
+    draft?.subject ?? (feedbackFrom ? FEEDBACK_TYPES[0].prefix : ''),
+  )
+  const autoSubject = useRef(feedbackFrom !== null && !draft?.subject)
   const [draftId, setDraftId] = useState<number | null>(draft?.id ?? null)
   const [saving, setSaving] = useState(false)
   const discarded = useRef(false)
@@ -201,17 +237,40 @@ export function ComposeMail({
     setFiles(next)
   }
 
+  const pickFeedbackType = (type: (typeof FEEDBACK_TYPES)[number]) => {
+    setFeedbackType(type.id)
+    if (autoSubject.current) setSubject(type.prefix)
+    subjectRef.current?.focus()
+  }
+
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     const formData = new FormData(e.currentTarget)
-    formData.set('body', bodyHtml)
+    // Feedback mail carries the page the sender came from, appended so the
+    // recipient can trace where the report originated.
+    const sentBody = feedbackFrom
+      ? `${bodyHtml}<p><small><em>— Sent from ${escapeHtml(feedbackFrom)}</em></small></p>`
+      : bodyHtml
+    formData.set('body', sentBody)
     if (draftId) formData.set('draftId', String(draftId))
     for (const file of files) formData.append('attachment', file)
     startTransition(async () => {
       const result = await sendMail({}, formData)
       if (result.error) {
         setError(result.error)
-      } else if (result.threadId) {
+        return
+      }
+      // Feedback goes to the developer; a copy also lands in the official
+      // account's mailbox. Best-effort — the primary send already landed.
+      if (feedbackFrom) {
+        const cc = new FormData()
+        cc.set('to', 'kitakitsofficial')
+        cc.set('subject', String(formData.get('subject') ?? ''))
+        cc.set('body', sentBody)
+        for (const file of files) cc.append('attachment', file)
+        await sendMail({}, cc)
+      }
+      if (result.threadId) {
         setError(null)
         setRecipient(null)
         setTo('')
@@ -263,7 +322,9 @@ export function ComposeMail({
             >
               Close
             </button>
-            <h2 className="text-[15px] font-semibold">New Mail</h2>
+            <h2 className="text-[15px] font-semibold">
+              {feedbackFrom ? 'Send Feedback' : 'New Mail'}
+            </h2>
             <button
               type="submit"
               disabled={
@@ -354,7 +415,10 @@ export function ComposeMail({
               ref={subjectRef}
               name="subject"
               value={subject}
-              onChange={(e) => setSubject(e.target.value)}
+              onChange={(e) => {
+                autoSubject.current = false
+                setSubject(e.target.value)
+              }}
               required
               maxLength={150}
               autoComplete="off"
@@ -367,6 +431,41 @@ export function ComposeMail({
               </span>
             )}
           </div>
+
+          {/* Feedback type picker — swaps the subject prefix (until the
+              user edits it) and the guidance note below. */}
+          {feedbackFrom && (
+            <div className="border-b border-black/5 py-2.5">
+              <div className="flex items-center gap-3">
+                <span className="w-14 shrink-0 text-sm text-neutral-500">Type</span>
+                <div className="flex flex-wrap gap-1" role="group" aria-label="Feedback type">
+                  {FEEDBACK_TYPES.map((type) => (
+                    <button
+                      key={type.id}
+                      type="button"
+                      onClick={() => pickFeedbackType(type)}
+                      aria-pressed={feedbackType === type.id}
+                      className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
+                        feedbackType === type.id
+                          ? 'bg-accent-500/15 text-accent-700 ring-1 ring-inset ring-accent-500/25'
+                          : 'bg-black/5 text-neutral-500 hover:bg-black/10 hover:text-neutral-700'
+                      }`}
+                    >
+                      {type.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <p className="mt-2 text-xs leading-relaxed text-neutral-500">
+                {FEEDBACK_TYPES.find((t) => t.id === feedbackType)?.hint}
+              </p>
+              <p className="mt-1.5 text-[11px] text-neutral-400">
+                From: <span className="font-medium text-neutral-500">{feedbackFrom}</span> —
+                auto-attached to your mail. A copy also goes to{' '}
+                <span className="font-medium text-neutral-500">@kitakitsofficial</span>.
+              </p>
+            </div>
+          )}
 
           {/* Body — WYSIWYG */}
           <MailEditor
