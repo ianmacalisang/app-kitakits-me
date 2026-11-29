@@ -3,6 +3,7 @@ import { Poppins } from 'next/font/google'
 import React from 'react'
 
 import { BrandingProvider, BrandMark } from '@/components/Branding'
+import { StaleBuildGuard } from '@/components/StaleBuildGuard'
 import { getCurrentUser } from '@/lib/auth'
 import { getSiteSettings } from '@/lib/settings'
 
@@ -83,6 +84,7 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
         )}
       </head>
       <body>
+        <StaleBuildGuard />
         <BrandingProvider branding={settings}>
           {children}
           {/* Installed-PWA launch screen — shown only under `html.is-pwa`

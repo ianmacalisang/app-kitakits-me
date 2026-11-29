@@ -33,6 +33,24 @@ COPY . .
 # next.config.ts only emits .next/standalone when BUILD_STANDALONE is set —
 # Vercel builds skip it entirely.
 ENV BUILD_STANDALONE=1
+
+# Server Actions encrypt bound/closure args with a per-build key by default —
+# a fresh key every image build means every deploy permanently breaks actions
+# still referenced by stale clients ("Failed to find Server Action"). Pinning
+# NEXT_SERVER_ACTIONS_ENCRYPTION_KEY at build time keeps bound args decryptable
+# across deploys (and across replicas, if ever scaled). Set it as a Coolify
+# build variable (`openssl rand -base64 32`). The value is baked into the
+# server-actions manifest, so no runtime env is needed.
+ARG NEXT_SERVER_ACTIONS_ENCRYPTION_KEY
+ENV NEXT_SERVER_ACTIONS_ENCRYPTION_KEY=$NEXT_SERVER_ACTIONS_ENCRYPTION_KEY
+
+# Per-deployment ID -> Next.js version-skew protection: `?dpl=` on static
+# assets, deployment-id headers on nav requests/responses, and automatic hard
+# reloads for clients on an old build. Coolify passes SOURCE_COMMIT as a build
+# arg automatically. Empty/unset simply disables the feature.
+ARG SOURCE_COMMIT
+ENV NEXT_DEPLOYMENT_ID=${SOURCE_COMMIT}
+
 RUN \
   if [ -f yarn.lock ]; then yarn run build; \
   elif [ -f package-lock.json ]; then npm run build; \
@@ -47,6 +65,12 @@ WORKDIR /app
 ENV NODE_ENV production
 # Uncomment the following line in case you want to disable telemetry during runtime.
 # ENV NEXT_TELEMETRY_DISABLED 1
+
+# The standalone server reads NEXT_DEPLOYMENT_ID at runtime to stamp
+# deployment-id headers — must match the build-time value so skew detection
+# compares equal IDs. ARG is re-declared per-stage; same Coolify build arg.
+ARG SOURCE_COMMIT
+ENV NEXT_DEPLOYMENT_ID=${SOURCE_COMMIT}
 
 RUN addgroup --system --gid 1001 nodejs
 RUN adduser --system --uid 1001 nextjs

@@ -10,7 +10,13 @@
 // intercepted), /admin, and /api responses (auth-sensitive REST endpoints).
 // Bump VERSION to force a full cache refresh on the next activate.
 
-const VERSION = 'v6'
+const VERSION = 'v7'
+
+// Offline page/RSC fallbacks older than this are never served: they carry
+// server-action IDs from a dead build, and reviving them just makes the
+// client spam "Failed to find Server Action" against the current deploy.
+// /offline.html is a better experience than a broken stale app.
+const PAGES_CACHE_MAX_AGE_MS = 24 * 60 * 60 * 1000
 
 // Dev hosts — `next dev` chunks under /_next aren't content-hashed, so any
 // caching strategy serves stale code after every edit (stale server-action
@@ -64,13 +70,26 @@ const putInCache = async (cacheName, request, response) => {
   await cache.put(request, response.clone())
 }
 
-const networkFirst = async (request, cacheName, fallbackUrl) => {
+// A cache match only counts if it's fresh enough — the `Date` response
+// header approximates when it was fetched. Unparseable/missing dates are
+// treated as too old rather than too new.
+const freshCachedMatch = async (request, maxAgeMs) => {
+  const cached = await caches.match(request)
+  if (!cached) return null
+  const fetchedAt = Date.parse(cached.headers.get('date') ?? '')
+  if (!Number.isFinite(fetchedAt)) return null
+  return Date.now() - fetchedAt < maxAgeMs ? cached : null
+}
+
+const networkFirst = async (request, cacheName, fallbackUrl, maxAgeMs) => {
   try {
     const response = await fetch(request)
     await putInCache(cacheName, request, response)
     return response
   } catch {
-    const cached = await caches.match(request)
+    const cached = maxAgeMs
+      ? await freshCachedMatch(request, maxAgeMs)
+      : await caches.match(request)
     if (cached) return cached
     if (fallbackUrl) {
       const fallback = await caches.match(fallbackUrl)
@@ -132,7 +151,7 @@ self.addEventListener('fetch', (event) => {
     if (url.pathname.startsWith('/admin') || url.pathname.startsWith('/api')) return
 
     if (request.mode === 'navigate') {
-      event.respondWith(networkFirst(request, PAGES_CACHE, OFFLINE_URL))
+      event.respondWith(networkFirst(request, PAGES_CACHE, OFFLINE_URL, PAGES_CACHE_MAX_AGE_MS))
       return
     }
 
@@ -146,7 +165,7 @@ self.addEventListener('fetch', (event) => {
     // cache for next time). Always go to the network first; the cache is the
     // offline fallback.
     if (request.headers.has('rsc') || url.searchParams.has('_rsc')) {
-      event.respondWith(networkFirst(request, PAGES_CACHE, OFFLINE_URL))
+      event.respondWith(networkFirst(request, PAGES_CACHE, OFFLINE_URL, PAGES_CACHE_MAX_AGE_MS))
       return
     }
 

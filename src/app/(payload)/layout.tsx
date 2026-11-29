@@ -7,6 +7,7 @@ import { handleServerFunctions, RootLayout } from '@payloadcms/next/layouts'
 import React from 'react'
 
 import { importMap } from './admin/importMap.js'
+import { StaleBuildGuard } from '@/components/StaleBuildGuard'
 import './custom.scss'
 
 type Args = {
@@ -24,6 +25,9 @@ const serverFunction: ServerFunctionClient = async function (args) {
 
 const Layout = ({ children }: Args) => (
   <RootLayout config={config} importMap={importMap} serverFunction={serverFunction}>
+    {/* Custom: reload stale admin tabs when a server action from a previous
+        deployment 404s — regenerated layouts may drop this on regen. */}
+    <StaleBuildGuard />
     {children}
   </RootLayout>
 )
