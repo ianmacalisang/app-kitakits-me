@@ -55,7 +55,7 @@ export function HomeTabs({
     <section>
       {mutualsRail}
       <div role="tablist" aria-label="Home feed" className="mb-3">
-        <div className="glass relative flex rounded-full p-1">
+        <div className="glass bleed-x relative flex rounded-full p-1">
           {/* Sliding thumb — covers the active tab; with three equal tabs each
               full-width translate lands exactly on the next tab. */}
           <span

@@ -59,7 +59,10 @@ interface AppNavProps {
 
 function Logo() {
   return (
-    <Link href="/home" className="flex shrink-0 items-center">
+    <Link
+      href="/home"
+      className="flex shrink-0 items-center max-sm:group-has-[[role=search]:focus-within]/header:hidden"
+    >
       <BrandMark size="sm" />
     </Link>
   )
@@ -143,7 +146,7 @@ function HeaderSearch() {
     <form
       ref={boxRef}
       role="search"
-      className="relative mx-3 min-w-0 flex-1"
+      className="relative mx-2 min-w-0 flex-1 max-sm:group-has-[[role=search]:focus-within]/header:mx-0"
       onSubmit={(e) => {
         e.preventDefault()
         submit()
@@ -472,21 +475,35 @@ export function AppNav({
 
   return (
     <>
-      {/* Top header — floating pill matching the bottom dock. z-40 (above
-          the dock's z-30) so the full-screen mobile chat room — which lives
-          inside this stacking context — can cover the dock. Portaled
-          sheets/modals are appended to body later, so z-40 still stacks
-          under them. */}
-      <div className="group/header fixed inset-x-4 top-[max(1rem,env(safe-area-inset-top))] z-40 mx-auto flex max-w-3xl items-center gap-2">
-        <header className="glass min-w-0 flex-1 rounded-full">
-          <div className="flex h-14 w-full items-center justify-between px-4">
+      {/* Top header — full-width bar flush to the screen edge on mobile
+          (padding-top covers the notch/status bar; the chat + bell pills
+          overlay its right end); a floating pill matching the bottom dock
+          at sm+. z-40 (above the dock's z-30) so the full-screen mobile
+          chat room — which lives inside this stacking context — can cover
+          the dock. Portaled sheets/modals are appended to body later, so
+          z-40 still stacks under them. */}
+      <div className="group/header fixed inset-x-0 top-0 z-40 mx-auto flex max-w-3xl items-center gap-2 sm:inset-x-4 sm:top-[max(1rem,env(safe-area-inset-top))]">
+        <header
+          data-app-header
+          className="glass min-w-0 flex-1 rounded-none pt-[env(safe-area-inset-top)] sm:rounded-full sm:pt-0"
+        >
+          {/* pr-40 reserves space for the three overlaid pills (account +
+              chat + bell) at the right end; it collapses while the search is
+              focused so the input can stretch to the bar's edge. */}
+          <div className="flex h-14 w-full items-center justify-between px-4 max-sm:pr-40 max-sm:group-has-[[role=search]:focus-within]/header:pr-4">
             <Logo />
             <HeaderSearch />
 
-            <div className="shrink-0" ref={menuRef}>
+            {/* Account pill — pinned to the bar's right end on mobile beside
+                the chat/bell pills (absolute so it doesn't participate in the
+                row's layout); back in normal flow after the search at sm+. */}
+            <div
+              className="shrink-0 max-sm:absolute max-sm:bottom-2 max-sm:right-4 max-sm:group-has-[[role=search]:focus-within]/header:hidden"
+              ref={menuRef}
+            >
               <button
                 onClick={() => setMenuOpen((open) => !open)}
-                className={`flex items-center gap-1 rounded-full p-1 pr-1.5 transition-colors ${
+                className={`flex items-center gap-1 rounded-full transition-colors max-sm:h-10 max-sm:w-10 max-sm:justify-center max-sm:[&>*]:h-9 max-sm:[&>*]:w-9 sm:p-1 sm:pr-1.5 ${
                   menuOpen ? 'bg-black/5' : 'hover:bg-black/5'
                 }`}
                 aria-label="Account menu"
@@ -495,7 +512,7 @@ export function AppNav({
               >
                 <Avatar src={avatarUrl} name={name} size="sm" />
                 <ChevronDownIcon
-                  className={`h-4 w-4 text-neutral-400 transition-transform ${
+                  className={`h-4 w-4 text-neutral-400 transition-transform max-sm:hidden ${
                     menuOpen ? 'rotate-180' : ''
                   }`}
                 />
@@ -507,14 +524,14 @@ export function AppNav({
         {/* Account dropdown — a direct child of the outer fixed bar so it
             positions against the bar: the glass header's backdrop-filter would
             otherwise be its containing block and `right-0` would pin to the
-            pill's edge. Centered under the bar on small screens; on sm+ the
-            right edge matches the bell — 1rem in from the screen. */}
+            pill's edge. On mobile the right edge aligns with the account pill
+            (1rem in); on sm+ it matches the bell at the container's right edge. */}
         {menuOpen && (
           <div
             ref={menuPopRef}
             role="menu"
             aria-label="Account"
-            className="glass-pop motion-safe:animate-menu-pop absolute left-1/2 top-full z-20 mt-2 max-h-[calc(100dvh-11rem)] w-64 max-w-[calc(100vw-2rem)] origin-top -translate-x-1/2 overflow-y-auto rounded-2xl p-1.5 sm:left-auto sm:right-0 sm:translate-x-0 sm:origin-top-right"
+            className="glass-pop motion-safe:animate-menu-pop absolute right-4 top-full z-20 mt-2 max-h-[calc(100dvh-11rem)] w-64 max-w-[calc(100vw-2rem)] origin-top-right overflow-y-auto rounded-2xl p-1.5 sm:right-0"
           >
             <Link
               href={`/profile/${username}`}
@@ -598,21 +615,25 @@ export function AppNav({
           </div>
         )}
 
-        {/* Chat + notification pills — on small screens these collapse while
-            the search input is focused, letting the header span full width.
-            Scoped to role=search: a bare `form:focus-within` would also match
-            the chat composer and hide the panel (blurring its input) the
-            moment it's tapped. */}
-        <div className="flex shrink-0 items-center gap-2 max-sm:group-has-[[role=search]:focus-within]/header:hidden">
+        {/* Chat + notification pills — on small screens they overlay the bar
+            just left of the account pill, and collapse (with the logo and
+            account pill) while the search input is focused, letting the input
+            expand across the full-width bar. Scoped to role=search: a bare
+            `form:focus-within` would also match the chat composer and hide
+            the panel (blurring its input) the moment it's tapped. */}
+        <div className="flex shrink-0 items-center gap-2 max-sm:absolute max-sm:bottom-2 max-sm:right-16 max-sm:group-has-[[role=search]:focus-within]/header:hidden">
           <ChatMenu />
           <NotificationsMenu unreadCount={badges.unread} />
         </div>
       </div>
 
-      {/* Floating bottom dock — matches the content column width */}
+      {/* Bottom dock — full-width bar flush to the screen edge on mobile
+          (padding-bottom covers the home indicator); a floating pill
+          matching the content column at sm+. */}
       <nav
         ref={dockRef}
-        className="glass fixed inset-x-4 bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-30 mx-auto flex max-w-3xl items-center rounded-full px-3 py-1.5"
+        data-app-dock
+        className="glass fixed inset-x-0 bottom-0 z-30 mx-auto flex max-w-3xl items-center px-3 py-1.5 max-sm:rounded-none max-sm:pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:inset-x-4 sm:bottom-[max(1.25rem,env(safe-area-inset-bottom))] sm:rounded-full"
       >
         {/* Sliding pill — fills the active item's slot, glides on navigation */}
         <span

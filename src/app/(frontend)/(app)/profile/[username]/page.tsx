@@ -352,7 +352,7 @@ export default async function ProfilePage({
               />
             </>
           ) : (
-            <div className="glass flex flex-col items-center gap-2 rounded-3xl p-10 text-center">
+            <div className="glass bleed-x flex flex-col items-center gap-2 rounded-3xl p-10 text-center">
               <LockIcon className="h-6 w-6 text-neutral-400" />
               <p className="text-sm font-semibold">This account is private</p>
               <p className="text-xs text-neutral-500">

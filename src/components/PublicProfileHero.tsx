@@ -101,7 +101,7 @@ export function PublicProfileHero({
     // behind the centered identity, so the photo always shows through.
     const onCover = Boolean(cover)
     return (
-      <header className="glass relative flex flex-col items-center gap-2 overflow-hidden rounded-3xl px-5 py-8 text-center sm:px-6">
+      <header className="glass bleed-x relative flex flex-col items-center gap-2 overflow-hidden rounded-3xl px-5 py-8 text-center sm:px-6">
         {onCover && (
           <div aria-hidden className="absolute inset-0">
             <BlurImage src={cover} alt="" className="h-full w-full object-cover" />
@@ -148,7 +148,7 @@ export function PublicProfileHero({
 
   if (layout === 'hero') {
     return (
-      <header className="glass relative overflow-hidden rounded-3xl">
+      <header className="glass bleed-x relative overflow-hidden rounded-3xl">
         {/* Cover fills the whole card behind the overlaid identity */}
         <div className="absolute inset-0">
           {cover ? (
@@ -193,7 +193,7 @@ export function PublicProfileHero({
   // classic — banner cover, avatar overlapping the edge, then identity,
   // meta chips, and the CTA on the card body.
   return (
-    <header className="glass overflow-hidden rounded-3xl">
+    <header className="glass bleed-x overflow-hidden rounded-3xl">
       <div className="relative h-52 sm:h-60">
         {cover ? (
           <BlurImage src={cover} alt="" className="h-full w-full object-cover" />

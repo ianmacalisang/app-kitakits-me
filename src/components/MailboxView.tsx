@@ -374,7 +374,7 @@ export function MailboxView({
           />
         ) : (
           <ul
-            className={`glass divide-y divide-black/5 overflow-hidden rounded-3xl transition-opacity ${searching ? 'opacity-60' : ''}`}
+            className={`glass bleed-x divide-y divide-black/5 overflow-hidden rounded-3xl transition-opacity ${searching ? 'opacity-60' : ''}`}
           >
             {searchResults.map((thread) => (
               <MailRow key={thread.id} thread={thread} box="inbox" onOpenAction={open} />
@@ -384,7 +384,7 @@ export function MailboxView({
       ) : (
         <>
           {/* Inbox / Sent / Drafts filter */}
-          <div className="glass relative mb-3 flex rounded-full p-1">
+          <div className="glass bleed-x relative mb-3 flex rounded-full p-1">
             {/* Sliding gradient thumb — same pattern as HomeTabs */}
             <span
               aria-hidden
@@ -424,7 +424,7 @@ export function MailboxView({
           />
         ) : (
           <ul
-            className={`glass divide-y divide-black/5 overflow-hidden rounded-3xl transition-opacity ${pending ? 'opacity-60' : ''}`}
+            className={`glass bleed-x divide-y divide-black/5 overflow-hidden rounded-3xl transition-opacity ${pending ? 'opacity-60' : ''}`}
           >
             {draftItems.map((draft) => (
               <DraftRow
@@ -448,7 +448,7 @@ export function MailboxView({
         />
       ) : (
         <ul
-          className={`glass divide-y divide-black/5 overflow-hidden rounded-3xl transition-opacity ${pending ? 'opacity-60' : ''}`}
+          className={`glass bleed-x divide-y divide-black/5 overflow-hidden rounded-3xl transition-opacity ${pending ? 'opacity-60' : ''}`}
         >
           {items.map(renderItem)}
         </ul>

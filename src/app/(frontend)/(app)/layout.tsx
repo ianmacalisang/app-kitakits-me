@@ -38,7 +38,10 @@ export default async function AppLayout(props: { children: React.ReactNode }) {
           defaultPostVisibility={fullUser.defaultPostVisibility ?? 'public'}
         />
         <main>
-          <div className="mx-auto w-full max-w-3xl px-4 pb-[max(7rem,calc(env(safe-area-inset-bottom)+6rem))] pt-[max(6rem,calc(env(safe-area-inset-top)+5rem))]">
+          <div
+            data-app-column
+            className="mx-auto w-full max-w-3xl px-3 pb-[calc(4.5rem+env(safe-area-inset-bottom))] pt-[calc(env(safe-area-inset-top)+4.5rem)] sm:px-4 sm:pb-[max(7rem,calc(env(safe-area-inset-bottom)+6rem))] sm:pt-[max(6rem,calc(env(safe-area-inset-top)+5rem))]"
+          >
             {props.children}
           </div>
         </main>

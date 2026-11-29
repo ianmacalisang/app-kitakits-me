@@ -43,7 +43,7 @@ export const ExplorePostCard = memo(function ExplorePostCard({ post }: { post: P
 
   return (
     <article
-      className={`glass group flex flex-col rounded-3xl p-3.5 transition-transform duration-300 hover:-translate-y-0.5 ${
+      className={`glass bleed-x group flex flex-col rounded-3xl p-3.5 transition-transform duration-300 hover:-translate-y-0.5 ${
         categoryEntry ? CATEGORY_TINTS[categoryEntry.tint].card : ''
       }`}
     >

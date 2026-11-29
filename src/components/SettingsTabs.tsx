@@ -38,7 +38,7 @@ export function SettingsTabs({
 
   return (
     <div>
-      <div className="glass relative flex rounded-full p-1" role="tablist" aria-label="Settings">
+      <div className="glass bleed-x relative flex rounded-full p-1" role="tablist" aria-label="Settings">
         {/* Sliding gradient thumb — same pattern as HomeTabs / ProfileTabs */}
         <span
           aria-hidden

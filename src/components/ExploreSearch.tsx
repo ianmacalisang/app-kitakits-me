@@ -164,7 +164,7 @@ export function ExploreSearch({
 
   return (
     <div>
-      <header className="glass relative mb-4 overflow-hidden rounded-3xl p-4 sm:p-5">
+      <header className="glass bleed-x relative mb-4 overflow-hidden rounded-3xl p-4 sm:p-5">
         {/* Graph-paper grid fading toward the bottom-right */}
         <span
           aria-hidden
@@ -204,7 +204,7 @@ export function ExploreSearch({
           HomeTabs. Both panels stay mounted so the For You rails keep their
           scroll position and follow-replacement state. */}
       <div role="tablist" aria-label="Explore" className="mb-3">
-        <div className="glass relative flex rounded-full p-1">
+        <div className="glass bleed-x relative flex rounded-full p-1">
           <span
             aria-hidden
             className={`absolute inset-y-1 left-1 w-[calc((100%-0.5rem)/2)] rounded-full bg-gradient-to-br from-accent-500 to-accent-600 shadow-md shadow-accent-600/30 motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-out ${THUMB_POSITION[tab]}`}

@@ -28,7 +28,7 @@ export function SettingsSection({
         {description && <p className="mt-0.5 text-xs text-neutral-500">{description}</p>}
       </div>
       <div
-        className={`glass divide-y divide-black/5 overflow-hidden rounded-3xl ${
+        className={`glass bleed-x divide-y divide-black/5 overflow-hidden rounded-3xl ${
           danger ? 'ring-1 ring-inset ring-red-500/20' : ''
         }`}
       >

@@ -45,7 +45,7 @@ export const PhotoPost = memo(function PhotoPost({ post }: { post: PostCardData 
 
   return (
     <article
-      className={`glass overflow-hidden rounded-3xl transition-transform duration-300 hover:-translate-y-0.5 ${
+      className={`glass bleed-x overflow-hidden rounded-3xl transition-transform duration-300 hover:-translate-y-0.5 ${
         categoryEntry ? CATEGORY_TINTS[categoryEntry.tint].card : ''
       }`}
     >

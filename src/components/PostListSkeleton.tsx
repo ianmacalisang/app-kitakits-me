@@ -5,7 +5,7 @@ export function PostListSkeleton() {
   return (
     <div className="space-y-4">
       {Array.from({ length: 3 }, (_, i) => (
-        <div key={i} className="glass animate-pulse rounded-3xl p-4">
+        <div key={i} className="glass bleed-x animate-pulse rounded-3xl p-4">
           <div className="flex items-center gap-3">
             <div className="h-10 w-10 shrink-0 rounded-full bg-accent-900/10" />
             <div className="space-y-2">

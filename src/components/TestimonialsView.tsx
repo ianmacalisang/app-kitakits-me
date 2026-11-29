@@ -127,7 +127,7 @@ export function TestimonialsView({
 
   return (
     <div>
-      <div className="glass mb-4 flex rounded-full p-1">
+      <div className="glass bleed-x mb-4 flex rounded-full p-1">
         {tabs.map(({ value, label, count }) => (
           <button
             key={value}
@@ -156,7 +156,7 @@ export function TestimonialsView({
         ) : (
           <ul className="flex flex-col gap-3">
             {review.items.map((t) => (
-              <li key={t.id} className="glass rounded-3xl p-4">
+              <li key={t.id} className="glass bleed-x rounded-3xl p-4">
                 <div className="flex items-center gap-2.5">
                   <Link href={`/profile/${t.authorUsername}`} className="shrink-0">
                     <Avatar src={t.authorAvatarUrl} name={t.authorName} size="sm" />
@@ -211,7 +211,7 @@ export function TestimonialsView({
         ) : (
           <ul className="flex flex-col gap-3">
             {mine.items.map((t) => (
-              <li key={t.id} className="glass rounded-3xl p-4">
+              <li key={t.id} className="glass bleed-x rounded-3xl p-4">
                 <div className="flex items-center gap-2.5">
                   <Link href={`/profile/${t.authorUsername}`} className="shrink-0">
                     <Avatar src={t.authorAvatarUrl} name={t.authorName} size="sm" />
@@ -273,7 +273,7 @@ export function TestimonialsView({
         ) : (
           <ul className="flex flex-col gap-3">
             {mineWritten.items.map((t) => (
-              <li key={t.id} className="glass rounded-3xl p-4">
+              <li key={t.id} className="glass bleed-x rounded-3xl p-4">
                 <div className="flex items-center gap-2.5">
                   <Link href={`/profile/${t.recipientUsername}`} className="shrink-0">
                     <Avatar src={t.recipientAvatarUrl} name={t.recipientName} size="sm" />

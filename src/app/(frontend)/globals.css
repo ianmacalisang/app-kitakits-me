@@ -323,6 +323,27 @@ body::after {
   }
 }
 
+/* Mobile full-bleed — page-level cards and tab pills stretch to the
+   viewport edges, offsetting the content column's px-3 gutter. Scoped to
+   the app column so shared components keep their margins on public pages.
+   Unlayered so it wins over the rounded-* utilities. */
+@media (max-width: 639px) {
+  /* Negative-margin bleeds would otherwise count as scrollable overflow and
+     let the page scroll sideways. clip (not hidden) so position:sticky
+     descendants still stick to the viewport. */
+  [data-app-column] {
+    overflow-x: clip;
+  }
+
+  [data-app-column] .bleed-x {
+    /* width:auto overrides w-full — a fixed 100% width + negative margins
+       would only bleed the left edge and leave a gutter on the right. */
+    width: auto;
+    margin-inline: -0.75rem;
+    border-radius: 0;
+  }
+}
+
 /* Popover glass — lighter and more translucent than cards, for dropdowns/menus */
 @utility glass-pop {
   @apply border border-white/50 bg-white backdrop-blur-2xl backdrop-saturate-150;

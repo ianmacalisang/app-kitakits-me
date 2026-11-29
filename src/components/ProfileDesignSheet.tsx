@@ -71,18 +71,20 @@ export function ProfileDesignSheet({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="glass group flex w-full items-center gap-3.5 rounded-3xl p-4 text-left transition hover:shadow-md"
+        className="glass bleed-x group flex items-center gap-3.5 rounded-3xl p-4 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-accent-300/60 hover:shadow-lg hover:shadow-accent-600/10"
       >
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-accent-500/10 text-accent-600 transition group-hover:bg-accent-500/15">
+        <span className="btn-accent-soft flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl">
           <PaletteIcon className="h-5 w-5" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-sm font-semibold">Change your profile design</span>
-          <span className="block truncate text-xs text-neutral-500">
+          <span className="block text-sm font-semibold text-neutral-800">
+            Change your profile design
+          </span>
+          <span className="block text-xs text-neutral-500">
             Layout, theme, fonts &amp; colors for /@{username}
           </span>
         </span>
-        <ChevronRightIcon className="h-4 w-4 shrink-0 text-neutral-400 transition group-hover:translate-x-0.5" />
+        <ChevronRightIcon className="h-4 w-4 shrink-0 text-neutral-400 transition-transform group-hover:translate-x-0.5" />
       </button>
 
       {/* Sheet — portaled so glass card backdrop-filters can't trap it */}

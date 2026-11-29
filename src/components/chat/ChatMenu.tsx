@@ -105,10 +105,21 @@ export function ChatMenu() {
         panel.style.top = `${vv.offsetTop}px`
         panel.style.maxHeight = `${vv.height}px`
       } else {
-        // Roster dropdown — anchored 5rem from the top; 176px clearance
-        // keeps it above the dock, 96px when the keyboard hides it.
-        panel.style.top = `${vv.offsetTop + 80}px`
-        panel.style.maxHeight = `${vv.height - (vv.height < window.innerHeight ? 96 : 176)}px`
+        // Roster — pinned between the actual header bar and bottom dock
+        // (their rects include the safe-area padding), clamped into the
+        // visual viewport when the keyboard shrinks or the page pans.
+        const header = document.querySelector('[data-app-header]')
+        const dock = document.querySelector('[data-app-dock]')
+        const top = Math.max(
+          vv.offsetTop,
+          header?.getBoundingClientRect().bottom ?? vv.offsetTop + 60,
+        )
+        const bottom = Math.min(
+          vv.offsetTop + vv.height,
+          dock?.getBoundingClientRect().top ?? vv.offsetTop + vv.height - 46,
+        )
+        panel.style.top = `${top}px`
+        panel.style.maxHeight = `${Math.max(0, bottom - top)}px`
       }
     }
     sync()
@@ -141,7 +152,7 @@ export function ChatMenu() {
         aria-label="Chat"
         title="Chat"
         aria-expanded={open}
-        className={`glass relative flex h-14 w-14 items-center justify-center rounded-full transition-colors ${
+        className={`glass relative flex h-10 w-10 items-center justify-center rounded-full border-[0.5px] transition-colors sm:h-14 sm:w-14 sm:border ${
           open ? 'text-accent-600' : 'text-neutral-700 hover:text-accent-600'
         }`}
       >
@@ -157,17 +168,19 @@ export function ChatMenu() {
 
       {/* Below sm an open room is a full-screen sheet (the visualViewport
           sync keeps it glued above the software keyboard) while the roster
-          stays a viewport-anchored dropdown. From sm up it's always a
-          dropdown hugging the pill's right edge — the roster sizes to its
-          content like the notifications dropdown; an open room takes the
-          full capped height so the composer stays pinned. */}
+          fills the viewport edge-to-edge between the flush header bar
+          (safe-area + 3.5rem row) and the bottom dock (2.875rem base +
+          safe-area). From sm up it's always a dropdown hugging the pill's
+          right edge — the roster sizes to its content like the
+          notifications dropdown; an open room takes the full capped height
+          so the composer stays pinned. */}
       {open && (
         <div
           ref={panelRef}
-          className={`glass-pop motion-safe:animate-menu-pop fixed z-20 flex flex-col overflow-hidden sm:absolute sm:bottom-auto sm:left-auto sm:right-0 sm:top-full sm:z-20 sm:mt-2 sm:w-[30rem] sm:max-w-[calc(100vw-2rem)] sm:rounded-2xl sm:origin-top-right ${
+          className={`glass-pop motion-safe:animate-menu-pop fixed z-20 flex flex-col overflow-hidden max-sm:shadow-none sm:absolute sm:bottom-auto sm:left-auto sm:right-0 sm:top-full sm:z-20 sm:mt-2 sm:w-[30rem] sm:max-w-[calc(100vw-2rem)] sm:rounded-2xl sm:origin-top-right ${
             active
               ? 'inset-0 z-50 sm:h-[min(70vh,calc(100dvh-11rem))]'
-              : 'inset-x-4 top-20 origin-top rounded-2xl max-h-[min(70vh,calc(100dvh-11rem))]'
+              : 'inset-x-0 bottom-[calc(2.875rem+max(0.75rem,env(safe-area-inset-bottom)))] top-[calc(env(safe-area-inset-top)+3.5rem)] origin-top rounded-none sm:max-h-[min(70vh,calc(100dvh-11rem))]'
           }`}
         >
           {active ? (

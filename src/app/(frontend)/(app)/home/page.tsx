@@ -57,7 +57,7 @@ export default function HomePage({
       <h1 className="sr-only">Home</h1>
       <Link
         href="/invite"
-        className="glass group flex items-center gap-3.5 rounded-3xl p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-accent-300/60 hover:shadow-lg hover:shadow-accent-600/10"
+        className="glass bleed-x group flex items-center gap-3.5 rounded-3xl p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-accent-300/60 hover:shadow-lg hover:shadow-accent-600/10"
       >
         <span className="btn-accent-soft flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl">
           <QrCodeIcon className="h-5 w-5" />
@@ -81,7 +81,7 @@ export default function HomePage({
 // glass card's shape so the pill doesn't jump when the real rail lands.
 function MutualsRailSkeleton() {
   return (
-    <div aria-hidden className="glass mb-3 rounded-3xl p-4">
+    <div aria-hidden className="glass bleed-x mb-3 rounded-3xl p-4">
       <div className="mb-3 h-3 w-24 animate-pulse rounded-full bg-neutral-200/70" />
       <div className="flex gap-4 overflow-hidden pb-1">
         {Array.from({ length: 6 }).map((_, i) => (
@@ -177,7 +177,7 @@ function HomeFeedFallback() {
     <section aria-busy="true" aria-label="Loading home feed">
       <MutualsRailSkeleton />
       <div className="mb-3">
-        <div className="glass relative flex rounded-full p-1">
+        <div className="glass bleed-x relative flex rounded-full p-1">
           <span
             aria-hidden
             className="absolute inset-y-1 left-1 w-[calc((100%-0.5rem)/3)] rounded-full bg-gradient-to-br from-accent-500 to-accent-600 shadow-md shadow-accent-600/30"

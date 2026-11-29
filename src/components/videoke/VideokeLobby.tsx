@@ -122,7 +122,7 @@ export function VideokeLobby({ initial }: { initial: Lobby }) {
 
   return (
     <div>
-      <header className="relative mb-4 overflow-hidden rounded-3xl bg-gradient-to-br from-accent-500 via-accent-700 to-accent-950 p-4 text-white shadow-lg shadow-accent-900/25 sm:p-5">
+      <header className="bleed-x relative mb-4 overflow-hidden rounded-3xl bg-gradient-to-br from-accent-500 via-accent-700 to-accent-950 p-4 text-white shadow-lg shadow-accent-900/25 sm:p-5">
         <span
           aria-hidden
           className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.07)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.07)_1px,transparent_1px)] bg-[size:22px_22px] [mask-image:radial-gradient(ellipse_at_top_left,black_30%,transparent_80%)]"
@@ -150,7 +150,7 @@ export function VideokeLobby({ initial }: { initial: Lobby }) {
       </header>
 
       {/* New room */}
-      <section className="glass mb-4 rounded-3xl p-4">
+      <section className="glass bleed-x mb-4 rounded-3xl p-4">
         <p className="mb-3 text-sm font-semibold">Start a room</p>
         <div className="flex gap-2">
           <input

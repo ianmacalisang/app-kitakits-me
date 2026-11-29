@@ -288,14 +288,14 @@ export const CreatePost = memo(function CreatePost({
         onClick={() => setOpen(true)}
         aria-label="Create post"
         title="Create"
-        className="-my-6 relative flex items-center justify-center rounded-full transition-transform hover:scale-105 active:scale-95"
+        className="relative flex items-center justify-center rounded-full transition-transform hover:scale-105 active:scale-95 sm:-my-6"
       >
         <span
           aria-hidden
-          className="absolute inset-0 rounded-full opacity-0 ring-2 ring-emerald-400/70 motion-safe:animate-mail-ring"
+          className="absolute inset-0 rounded-full opacity-0 ring-2 ring-emerald-400/70 max-sm:hidden motion-safe:animate-mail-ring"
         />
-        <span className="relative flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-emerald-400 via-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-500/40 ring-4 ring-white/60">
-          <PlusIcon className="h-7 w-7" />
+        <span className="relative flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-emerald-400 via-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-500/40 ring-2 ring-white/60 sm:h-16 sm:w-16 sm:ring-4">
+          <PlusIcon className="h-6 w-6 sm:h-7 sm:w-7" />
         </span>
       </button>
 

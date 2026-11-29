@@ -145,7 +145,7 @@ export function ProfileTabs({
         onKeyDown={onTabListKeyDown}
         className={`sticky z-10 mb-4 ${isPublicPage ? 'top-3' : 'top-20'}`}
       >
-        <div className="glass relative flex rounded-full p-1">
+        <div className="glass bleed-x relative flex rounded-full p-1">
           {/* Sliding thumb — equal flex-1 tabs, so each step is 100% of the
               thumb's own width (width set inline since tab count varies). */}
           <span
@@ -218,7 +218,7 @@ export function ProfileTabs({
                   )}
                 </h2>
                 {pinnedPosts.length === 1 ? (
-                  <PostCard post={pinnedPosts[0]} />
+                  <PostCard post={pinnedPosts[0]} bleed={false} />
                 ) : (
                   /* Horizontal snap carousel — 85% cards peek the next one into
                      view, the mask fades the right edge, chevrons navigate. */
@@ -233,7 +233,7 @@ export function ProfileTabs({
                           key={post.id}
                           className="w-[85%] max-w-sm shrink-0 snap-start rounded-3xl ring-1 ring-accent-500/20 [&>article]:h-full"
                         >
-                          <PostCard post={post} />
+                          <PostCard post={post} bleed={false} />
                         </div>
                       ))}
                     </div>

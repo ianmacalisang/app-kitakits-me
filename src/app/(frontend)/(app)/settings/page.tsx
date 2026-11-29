@@ -61,7 +61,7 @@ export default async function SettingsPage({
         profile={
           <>
             <div>
-              <div className="relative overflow-hidden rounded-3xl pb-5 ring-1 ring-black/5 sm:pb-6">
+              <div className="bleed-x relative overflow-hidden rounded-3xl pb-5 ring-1 ring-black/5 sm:pb-6">
                 <ProfileMedia
                   isSelf
                   avatarUrl={avatarUrl(fullUser)}

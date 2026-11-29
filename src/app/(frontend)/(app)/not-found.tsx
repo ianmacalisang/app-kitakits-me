@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: 'Page not found' }
 
 export default function NotFound() {
   return (
-    <div className="glass relative flex flex-col items-center overflow-hidden rounded-3xl px-6 py-12 text-center">
+    <div className="glass bleed-x relative flex flex-col items-center overflow-hidden rounded-3xl px-6 py-12 text-center">
       {/* Same 4—0—4 motif as the public 404, sized down for the feed column */}
       <div className="flex items-center justify-center gap-1.5" aria-hidden="true">
         <span className="bg-gradient-to-br from-accent-600 via-accent-500 to-accent-500 bg-clip-text text-6xl font-bold leading-none text-transparent sm:text-7xl">

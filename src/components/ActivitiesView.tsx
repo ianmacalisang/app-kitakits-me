@@ -773,7 +773,7 @@ const PostActivityStack = memo(function PostActivityStack({
             </button>
           ))}
         </div>
-        <PostCard post={post} />
+        <PostCard post={post} bleed={false} />
       </div>
     </li>
   )

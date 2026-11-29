@@ -134,7 +134,7 @@ export function MailThreadView({
   return (
     <div>
       {/* Header card — back / subject + participant / delete */}
-      <div className="glass mb-5 flex items-center gap-3 rounded-3xl p-4">
+      <div className="glass bleed-x mb-5 flex items-center gap-3 rounded-3xl p-4">
         <Link
           href="/mailbox"
           aria-label="Back to mailbox"
@@ -180,7 +180,7 @@ export function MailThreadView({
               </li>
             )}
             <li
-              className={`glass rounded-3xl p-5 ${
+              className={`glass bleed-x rounded-3xl p-5 ${
                 m.isMine ? 'border-accent-500/25 bg-accent-500/[0.05]' : ''
               }`}
             >
@@ -256,7 +256,7 @@ export function MailThreadView({
       {/* Guest senders have no account to reply to — point at their contact
           info instead of a dead-end composer. */}
       {thread.isGuest ? (
-        <div className="glass mt-4 rounded-3xl p-5">
+        <div className="glass bleed-x mt-4 rounded-3xl p-5">
           <p className="text-sm text-neutral-500">
             {thread.otherName} sent this as a guest and can&apos;t see replies here.
             {thread.guestContact ? ` Reach them at ${thread.guestContact}.` : ''}
@@ -264,7 +264,7 @@ export function MailThreadView({
         </div>
       ) : (
         /* Reply — styled like an email reply block, not a chat bar */
-        <div className="glass mt-4 rounded-3xl p-5">
+        <div className="glass bleed-x mt-4 rounded-3xl p-5">
           <div className="flex items-center gap-2.5 border-b border-black/5 pb-3">
             <ReplyIcon className="h-4 w-4 shrink-0 text-neutral-400" />
             <p className="truncate text-sm text-neutral-500">

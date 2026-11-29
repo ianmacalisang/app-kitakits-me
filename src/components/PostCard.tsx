@@ -39,10 +39,14 @@ const CLOSE_MS = 300
 export const PostCard = memo(function PostCard({
   post,
   isPublicPage = false,
+  bleed = true,
 }: {
   post: PostCardData
   // Links go to the public @handle pages instead of the in-app profiles.
   isPublicPage?: boolean
+  // Edge-to-edge on mobile — off where the card sits inside an inset layout
+  // (timelines, rails, carousels) rather than the page column.
+  bleed?: boolean
 }) {
   const router = useRouter()
   const [deleting, startDelete] = useTransition()
@@ -132,8 +136,8 @@ export const PostCard = memo(function PostCard({
   return (
     <article
       className={`glass rounded-3xl p-4 transition-transform duration-300 hover:-translate-y-0.5 ${
-        categoryEntry ? CATEGORY_TINTS[categoryEntry.tint].card : ''
-      }`}
+        bleed ? 'bleed-x ' : ''
+      }${categoryEntry ? CATEGORY_TINTS[categoryEntry.tint].card : ''}`}
     >
       <div className="flex items-start justify-between gap-2">
         <Link href={profileHref(post.authorUsername)} className="flex min-w-0 items-center gap-3">

@@ -266,7 +266,7 @@ export function NhieRoom({
   return (
     <div>
       {/* Header — gradient hero matching the lobby and invite card */}
-      <header className="relative mb-4 overflow-hidden rounded-3xl bg-gradient-to-br from-accent-500 via-accent-700 to-accent-950 p-4 text-white shadow-lg shadow-accent-900/25 sm:p-5">
+      <header className="bleed-x relative mb-4 overflow-hidden rounded-3xl bg-gradient-to-br from-accent-500 via-accent-700 to-accent-950 p-4 text-white shadow-lg shadow-accent-900/25 sm:p-5">
         <span
           aria-hidden
           className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.07)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.07)_1px,transparent_1px)] bg-[size:22px_22px] [mask-image:radial-gradient(ellipse_at_top_left,black_30%,transparent_80%)]"
@@ -323,7 +323,7 @@ export function NhieRoom({
       </header>
 
       {/* Members */}
-      <section className="glass mb-4 rounded-3xl p-4">
+      <section className="glass bleed-x mb-4 rounded-3xl p-4">
         <div className="mb-3 flex items-center justify-between">
           <p className="text-[11px] font-semibold uppercase tracking-wide text-neutral-400">
             In the circle
@@ -419,7 +419,7 @@ export function NhieRoom({
       </section>
 
       {ended && (
-        <div className="glass mb-4 rounded-2xl px-4 py-3 text-center text-sm font-medium text-neutral-500">
+        <div className="glass bleed-x mb-4 rounded-2xl px-4 py-3 text-center text-sm font-medium text-neutral-500">
           This room has ended.
         </div>
       )}
@@ -729,7 +729,7 @@ export function NhieRoom({
 
       {/* How to play — a little rules card under the circle, tucked away by
           default; first-timers can flip it open. */}
-      <section className="glass mb-4 overflow-hidden rounded-3xl">
+      <section className="glass bleed-x mb-4 overflow-hidden rounded-3xl">
         <button
           type="button"
           onClick={() => setGuideOpen((v) => !v)}

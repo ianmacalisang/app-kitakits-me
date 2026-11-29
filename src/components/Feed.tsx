@@ -791,7 +791,7 @@ export function Feed({
                 />
               </div>
               <div className="min-w-0 flex-1 pb-4">
-                <PostCard post={post} />
+                <PostCard post={post} bleed={false} />
               </div>
             </div>
           )
