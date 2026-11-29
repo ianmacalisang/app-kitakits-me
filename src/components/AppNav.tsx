@@ -191,10 +191,15 @@ function HeaderSearch() {
         <div
           id="header-search-results"
           role="listbox"
-          // Below sm the input is too narrow — pin the dropdown to the
-          // viewport edges (same inset as the floating header pill). From sm
-          // up it hugs the input instead.
-          className="glass-pop motion-safe:animate-menu-pop fixed inset-x-4 top-14 z-20 mt-2 max-h-[calc(100dvh-10rem)] origin-top overflow-y-auto rounded-2xl p-1.5 sm:absolute sm:inset-x-0 sm:top-full sm:mt-[18px]"
+          // Below sm the input is too narrow — pin the dropdown edge-to-edge
+          // between the header bar and the bottom dock, same bounds as the
+          // chat and notifications panels. The glass header's backdrop-filter
+          // makes it the containing block for fixed descendants, so the
+          // bounds are expressed against it: top-full lands just below the
+          // pill (= safe-area + 3.5rem row) and the height subtracts the
+          // pill + dock space from the viewport. From sm up it hugs the
+          // input instead.
+          className="glass-pop motion-safe:animate-menu-pop fixed inset-x-0 top-full z-40 h-[calc(100dvh-env(safe-area-inset-top)-3.5rem-2.875rem-max(0.75rem,env(safe-area-inset-bottom)))] origin-top overflow-y-auto rounded-none p-1.5 max-sm:shadow-none sm:absolute sm:inset-x-0 sm:top-full sm:mt-[18px] sm:h-auto sm:max-h-[calc(100dvh-10rem)] sm:rounded-2xl"
         >
           {pending && results.length === 0 ? (
             <div className="flex items-center justify-center py-4">
