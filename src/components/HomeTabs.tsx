@@ -54,7 +54,13 @@ export function HomeTabs({
   return (
     <section>
       {mutualsRail}
-      <div role="tablist" aria-label="Home feed" className="mb-3">
+      {/* Sticky on mobile only — pins flush under the fixed header
+          (safe-area + h-14) while the feed scrolls behind the glass pill. */}
+      <div
+        role="tablist"
+        aria-label="Home feed"
+        className="mb-3 max-sm:sticky max-sm:top-[calc(env(safe-area-inset-top)+3.5rem)] max-sm:z-30"
+      >
         <div className="glass bleed-x relative flex rounded-full p-1">
           {/* Sliding thumb — covers the active tab; with three equal tabs each
               full-width translate lands exactly on the next tab. */}

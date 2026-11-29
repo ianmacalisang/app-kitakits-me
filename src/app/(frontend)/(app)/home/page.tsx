@@ -176,7 +176,9 @@ function HomeFeedFallback() {
   return (
     <section aria-busy="true" aria-label="Loading home feed">
       <MutualsRailSkeleton />
-      <div className="mb-3">
+      {/* Mirrors the real tablist's mobile stickiness so the pill doesn't
+          jump when the streamed component replaces this fallback. */}
+      <div className="mb-3 max-sm:sticky max-sm:top-[calc(env(safe-area-inset-top)+3.5rem)] max-sm:z-30">
         <div className="glass bleed-x relative flex rounded-full p-1">
           <span
             aria-hidden
