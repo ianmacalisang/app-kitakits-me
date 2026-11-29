@@ -161,7 +161,7 @@ export function ChatMenu() {
 
       {/* Below sm the panel — roster or open room — fills the space
           between the flush header bar (safe-area + 3.5rem row) and the
-          bottom dock (2.875rem base + safe-area); the visualViewport sync
+          bottom dock (3.625rem); the visualViewport sync
           keeps it glued above the software keyboard. From sm up it's a
           dropdown hugging the pill's right edge — the roster sizes to its
           content like the notifications dropdown; an open room takes the
@@ -169,7 +169,7 @@ export function ChatMenu() {
       {open && (
         <div
           ref={panelRef}
-          className={`glass-pop motion-safe:animate-menu-pop fixed inset-x-0 bottom-[calc(2.875rem+max(0.75rem,env(safe-area-inset-bottom)))] top-[calc(env(safe-area-inset-top)+3.5rem)] z-20 flex origin-top flex-col overflow-hidden rounded-none max-sm:shadow-none sm:absolute sm:bottom-auto sm:left-auto sm:right-0 sm:top-full sm:z-20 sm:mt-2 sm:w-[30rem] sm:max-w-[calc(100vw-2rem)] sm:rounded-2xl sm:origin-top-right ${
+          className={`glass-pop motion-safe:animate-menu-pop fixed inset-x-0 bottom-[3.625rem] top-[calc(env(safe-area-inset-top)+3.5rem)] z-20 flex origin-top flex-col overflow-hidden rounded-none max-sm:shadow-none sm:absolute sm:bottom-auto sm:left-auto sm:right-0 sm:top-full sm:z-20 sm:mt-2 sm:w-[30rem] sm:max-w-[calc(100vw-2rem)] sm:rounded-2xl sm:origin-top-right ${
             active
               ? 'sm:h-[min(70vh,calc(100dvh-11rem))]'
               : 'sm:max-h-[min(70vh,calc(100dvh-11rem))]'

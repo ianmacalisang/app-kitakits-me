@@ -199,7 +199,7 @@ function HeaderSearch() {
           // pill (= safe-area + 3.5rem row) and the height subtracts the
           // pill + dock space from the viewport. From sm up it hugs the
           // input instead.
-          className="glass-pop motion-safe:animate-menu-pop fixed inset-x-0 top-full z-40 h-[calc(100dvh-env(safe-area-inset-top)-3.5rem-2.875rem-max(0.75rem,env(safe-area-inset-bottom)))] origin-top overflow-y-auto rounded-none p-1.5 max-sm:shadow-none sm:absolute sm:inset-x-0 sm:top-full sm:mt-[18px] sm:h-auto sm:max-h-[calc(100dvh-10rem)] sm:rounded-2xl"
+          className="glass-pop motion-safe:animate-menu-pop fixed inset-x-0 top-full z-40 h-[calc(100dvh-env(safe-area-inset-top)-3.5rem-3.625rem)] origin-top overflow-y-auto rounded-none p-1.5 max-sm:shadow-none sm:absolute sm:inset-x-0 sm:top-full sm:mt-[18px] sm:h-auto sm:max-h-[calc(100dvh-10rem)] sm:rounded-2xl"
         >
           {pending && results.length === 0 ? (
             <div className="flex items-center justify-center py-4">
@@ -490,7 +490,7 @@ export function AppNav({
       <div className="group/header fixed inset-x-0 top-0 z-40 mx-auto flex max-w-3xl items-center gap-2 sm:inset-x-4 sm:top-[max(1rem,env(safe-area-inset-top))]">
         <header
           data-app-header
-          className="glass min-w-0 flex-1 rounded-none pt-[env(safe-area-inset-top)] sm:rounded-full sm:pt-0"
+          className="glass min-w-0 flex-1 rounded-none pt-[env(safe-area-inset-top)] max-sm:border-x-0 sm:rounded-full sm:pt-0"
         >
           {/* pr-40 reserves space for the three overlaid pills (account +
               chat + bell) at the right end; it collapses while the search is
@@ -633,12 +633,12 @@ export function AppNav({
       </div>
 
       {/* Bottom dock — full-width bar flush to the screen edge on mobile
-          (padding-bottom covers the home indicator); a floating pill
-          matching the content column at sm+. */}
+          (no side borders, no safe-area padding); a floating pill matching
+          the content column at sm+. */}
       <nav
         ref={dockRef}
         data-app-dock
-        className="glass fixed inset-x-0 bottom-0 z-30 mx-auto flex max-w-3xl items-center px-3 py-1.5 max-sm:rounded-none max-sm:pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:inset-x-4 sm:bottom-[max(1.25rem,env(safe-area-inset-bottom))] sm:rounded-full"
+        className="glass fixed inset-x-0 bottom-0 z-30 mx-auto flex max-w-3xl items-center px-3 py-1.5 max-sm:rounded-none max-sm:border-x-0 max-sm:pb-[0.75rem] sm:inset-x-4 sm:bottom-[max(1.25rem,env(safe-area-inset-bottom))] sm:rounded-full"
       >
         {/* Sliding pill — fills the active item's slot, glides on navigation */}
         <span
