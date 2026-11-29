@@ -123,7 +123,7 @@ export const PostSheet = memo(function PostSheet({
       />
       <div
         {...sheetDrag}
-        className={`glass relative flex h-dvh w-full max-w-lg flex-col overflow-hidden rounded-t-[28px] sm:h-auto sm:max-h-[85vh] sm:rounded-[28px] ${
+        className={`glass relative flex h-full w-full max-w-lg flex-col overflow-hidden rounded-t-[28px] sm:h-auto sm:max-h-[85vh] sm:rounded-[28px] ${
           closing
             ? 'motion-safe:animate-sheet-down sm:motion-safe:animate-dialog-out'
             : 'motion-safe:animate-sheet-up sm:motion-safe:animate-dialog-in'
