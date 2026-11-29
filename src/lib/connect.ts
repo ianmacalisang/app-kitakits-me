@@ -6,7 +6,7 @@ import type { User } from '@/payload-types'
 
 import { getRequestOrigin } from './auth'
 import { checkRate } from './rate-limit'
-import { escapeHtml } from './email'
+import { emailLayout, emailParagraph, escapeHtml } from './email'
 import { USERNAME_PATTERN } from './connect-path'
 import { relId } from './serialize'
 
@@ -168,44 +168,41 @@ export const mutualConnect = async (
 const emailBaseUrl = async (payload: Payload): Promise<string> =>
   (await getRequestOrigin()) || payload.config.serverURL || ''
 
-const mailCard = (title: string, body: string, cta?: { href: string; label: string }) => `
-  <div style="font-family:Arial,Helvetica,sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#262626">
-    <h2 style="margin:0 0 16px;font-size:20px">${title}</h2>
-    <p style="margin:0 0 16px;line-height:1.5">${body}</p>
-    ${
-      cta
-        ? `<p style="margin:0 0 16px">
-            <a href="${cta.href}" style="display:inline-block;background:#047857;color:#ffffff;padding:12px 24px;border-radius:12px;text-decoration:none;font-weight:600">
-              ${cta.label}
-            </a>
-          </p>`
-        : ''
-    }
-  </div>
-`
-
 // "You're connected" email — one to each party, personalized to the recipient.
 export const sendConnectionEmails = async (payload: Payload, a: User, b: User): Promise<void> => {
-  const brand = escapeHtml(payload.email?.defaultFromName || 'Kitakits')
+  const brand = payload.email?.defaultFromName || 'Kitakits'
   const baseURL = await emailBaseUrl(payload)
 
   const send = async (to: User, other: User) => {
     if (typeof to.email !== 'string' || !to.email) return
-    const name = escapeHtml(to.name)
     const otherName = escapeHtml(other.name)
     const otherUsername = escapeHtml(other.username)
     try {
       await payload.sendEmail({
         to: to.email,
-        subject: `You connected with ${otherName} on ${brand}`,
-        html: mailCard(
-          `You're connected, ${name}!`,
-          `You and <strong>${otherName} (@${otherUsername})</strong> now follow each other on
-           ${brand} — you'll see each other's posts in your feeds.`,
-          baseURL
-            ? { href: `${baseURL}/profile/${otherUsername}`, label: `View @${otherUsername}` }
+        subject: `You connected with ${other.name} on ${brand}`,
+        text: [
+          `You're connected, ${to.name}!`,
+          '',
+          `You and ${other.name} (@${other.username}) now follow each other on ${brand} — you'll see each other's posts in your feeds.`,
+          ...(baseURL
+            ? ['', `View @${other.username}: ${baseURL}/profile/${other.username}`]
+            : []),
+        ].join('\n'),
+        html: emailLayout({
+          brand,
+          baseURL,
+          preheader: `You and ${other.name} now follow each other on ${brand}.`,
+          heading: `You're connected, ${to.name}!`,
+          body: emailParagraph(
+            `You and <strong>${otherName} (@${otherUsername})</strong> now follow each other on
+             ${escapeHtml(brand)} — you'll see each other's posts in your feeds.`,
+          ),
+          cta: baseURL
+            ? { href: `${baseURL}/profile/${other.username}`, label: `View @${other.username}` }
             : undefined,
-        ),
+          fineprint: `You received this email because you connected with ${other.name} on ${brand}.`,
+        }),
       })
     } catch (err) {
       // Email delivery must never fail a connection.
@@ -224,22 +221,41 @@ export const sendConnectLinkEmail = async (
   owner: User,
   url: string,
 ): Promise<void> => {
-  const brand = escapeHtml(payload.email?.defaultFromName || 'Kitakits')
-  const name = escapeHtml(scanner.name)
+  const brand = payload.email?.defaultFromName || 'Kitakits'
+  const baseURL = await emailBaseUrl(payload)
   const ownerName = escapeHtml(owner.name)
   const ownerUsername = escapeHtml(owner.username)
 
   try {
     await payload.sendEmail({
       to: scanner.email,
-      subject: `Finish connecting with @${ownerUsername} on ${brand}`,
-      html: mailCard(
-        `Almost there, ${name}`,
-        `Tap below to connect with <strong>${ownerName} (@${ownerUsername})</strong> —
-         you'll follow each other instantly. This link expires in 30 minutes.
-         If you didn't scan their code, you can ignore this email.`,
-        { href: url, label: `Connect with ${ownerName}` },
-      ),
+      subject: `Finish connecting with @${owner.username} on ${brand}`,
+      text: [
+        `Almost there, ${scanner.name}`,
+        '',
+        `Open this link to connect with ${owner.name} (@${owner.username}) — you'll follow each other instantly:`,
+        url,
+        '',
+        "This link expires in 30 minutes. If you didn't scan their code, you can ignore this email.",
+      ].join('\n'),
+      html: emailLayout({
+        brand,
+        baseURL,
+        preheader: `Finish connecting with @${owner.username} — your link expires in 30 minutes.`,
+        heading: `Almost there, ${scanner.name}`,
+        body:
+          emailParagraph(
+            `Tap below to connect with <strong>${ownerName} (@${ownerUsername})</strong> —
+             you'll follow each other instantly.`,
+          ) +
+          emailParagraph(
+            `This link expires in <strong>30 minutes</strong>. If you didn't scan their code,
+             you can ignore this email.`,
+            { muted: true },
+          ),
+        cta: { href: url, label: `Connect with ${owner.name}` },
+        fineprint: `You received this email because you scanned ${owner.name}'s code on ${brand}.`,
+      }),
     })
   } catch (err) {
     payload.logger.error({ err, msg: 'Failed to send connect link', userId: scanner.id })

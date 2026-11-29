@@ -5,7 +5,7 @@ import { parallelAfterChange } from '../hooks/afterChangeParallel'
 import { sendWelcomeEmail } from '../hooks/sendWelcomeEmail'
 import { deleteGamificationData, profileBadgeCheck } from '../hooks/gamification'
 import { deleteUserData } from '../lib/account'
-import { escapeHtml, resolveEmailBaseUrl } from '../lib/email'
+import { emailLayout, emailParagraph, escapeHtml, resolveEmailBaseUrl } from '../lib/email'
 
 export const Users: CollectionConfig = {
   slug: 'users',
@@ -24,31 +24,30 @@ export const Users: CollectionConfig = {
     forgotPassword: {
       generateEmailHTML: ({ req, token, user } = {}) => {
         const brand = req?.payload.email?.defaultFromName || 'Kitakits'
-        const resetURL = `${resolveEmailBaseUrl(req)}/reset-password?token=${token}`
+        const baseURL = resolveEmailBaseUrl(req)
+        const resetURL = escapeHtml(`${baseURL}/reset-password?token=${token}`)
         const name = typeof user?.name === 'string' ? escapeHtml(user.name) : ''
 
-        return `
-          <div style="font-family:Arial,Helvetica,sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#262626">
-            <h2 style="margin:0 0 16px;font-size:20px">Reset your ${escapeHtml(brand)} password</h2>
-            <p style="margin:0 0 16px;line-height:1.5">
-              Hi${name ? ` ${name}` : ''}, we received a request to reset the password for your
-              ${escapeHtml(brand)} account. Click the button below to choose a new password.
-            </p>
-            <p style="margin:0 0 16px">
-              <a href="${resetURL}" style="display:inline-block;background:#047857;color:#ffffff;padding:12px 24px;border-radius:12px;text-decoration:none;font-weight:600">
-                Reset password
-              </a>
-            </p>
-            <p style="margin:0 0 16px;font-size:14px;line-height:1.5;color:#525252">
-              This link expires in 1 hour. If the button doesn't work, paste this URL into your
-              browser:<br /><a href="${resetURL}" style="color:#047857;word-break:break-all">${resetURL}</a>
-            </p>
-            <p style="margin:0;font-size:14px;line-height:1.5;color:#525252">
-              If you didn't request a password reset, you can ignore this email — your password
-              stays the same.
-            </p>
-          </div>
-        `
+        return emailLayout({
+          brand,
+          baseURL,
+          preheader:
+            "This reset link expires in 1 hour — if you didn't request it, you can ignore this email.",
+          heading: 'Reset your password',
+          body:
+            emailParagraph(
+              `Hi${name ? ` ${name}` : ''}, we received a request to reset the password for
+               your ${escapeHtml(brand)} account. Choose a new password below.`,
+            ) +
+            emailParagraph(
+              `This link expires in <strong>1 hour</strong>. If the button doesn't work, paste
+               this URL into your browser:<br />
+               <a href="${resetURL}" style="color:#141414;word-break:break-all">${resetURL}</a>`,
+              { muted: true },
+            ),
+          cta: { href: `${baseURL}/reset-password?token=${token}`, label: 'Reset password' },
+          fineprint: `You received this email because a password reset was requested for your ${brand} account. Your password stays the same if you ignore it.`,
+        })
       },
       generateEmailSubject: ({ req } = {}) =>
         `Reset your ${req?.payload.email?.defaultFromName || 'Kitakits'} password`,
