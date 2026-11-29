@@ -587,7 +587,7 @@ export function AppNav({
               href="/platform"
               onClick={() => setMenuOpen(false)}
               role="menuitem"
-              className="mt-1 flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-neutral-700 transition-colors hover:bg-white/70"
+              className="mt-1 flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-neutral-700 transition-colors hover:bg-white/70 max-sm:hidden"
             >
               <QuestionIcon className="h-4 w-4" />
               About
