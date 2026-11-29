@@ -844,6 +844,9 @@ html.dark::before {
 .dark .text-accent-600:not(:where(.light, .light *)) {
   color: var(--color-accent-400);
 }
+.dark .text-accent-800:not(:where(.light, .light *)) {
+  color: var(--color-accent-200);
+}
 /* Opacity-modified variants — the plain-class remaps above don't cover them */
 .dark .text-accent-700\/80:not(:where(.light, .light *)) {
   color: color-mix(in srgb, var(--color-accent-300) 80%, transparent);
@@ -944,6 +947,15 @@ html.dark::before {
 }
 .dark .hover\:text-accent-600:not(:where(.light, .light *)):hover {
   color: var(--color-accent-400);
+}
+.dark .hover\:text-accent-800:not(:where(.light, .light *)):hover {
+  color: var(--color-accent-200);
+}
+.dark .hover\:text-accent-900:not(:where(.light, .light *)):hover {
+  color: var(--color-accent-200);
+}
+.dark .hover\:text-neutral-800:not(:where(.light, .light *)):hover {
+  color: var(--color-neutral-100);
 }
 
 /* Embedded share card — light accent tint is too bright on dark surfaces */
