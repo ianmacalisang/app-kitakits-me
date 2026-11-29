@@ -100,10 +100,12 @@ export function ChatMenu() {
         return
       }
       if (roomOpen) {
-        // Full-screen sheet — track the visual viewport exactly so the
-        // composer stays above the software keyboard.
-        panel.style.top = `${vv.offsetTop}px`
-        panel.style.maxHeight = `${vv.height}px`
+        // Full-screen sheet — track the visual viewport, inset by the safe
+        // area so the header clears the status bar and the composer clears
+        // the home indicator (in the Capacitor shell the webview runs
+        // edge-to-edge behind both).
+        panel.style.top = `calc(${vv.offsetTop}px + env(safe-area-inset-top))`
+        panel.style.maxHeight = `calc(${vv.height}px - env(safe-area-inset-top) - env(safe-area-inset-bottom))`
       } else {
         // Roster — pinned between the actual header bar and bottom dock
         // (their rects include the safe-area padding), clamped into the
@@ -179,7 +181,7 @@ export function ChatMenu() {
           ref={panelRef}
           className={`glass-pop motion-safe:animate-menu-pop fixed z-20 flex flex-col overflow-hidden max-sm:shadow-none sm:absolute sm:bottom-auto sm:left-auto sm:right-0 sm:top-full sm:z-20 sm:mt-2 sm:w-[30rem] sm:max-w-[calc(100vw-2rem)] sm:rounded-2xl sm:origin-top-right ${
             active
-              ? 'inset-0 z-50 sm:h-[min(70vh,calc(100dvh-11rem))]'
+              ? 'inset-x-0 top-[env(safe-area-inset-top)] bottom-[env(safe-area-inset-bottom)] z-50 sm:h-[min(70vh,calc(100dvh-11rem))]'
               : 'inset-x-0 bottom-[calc(2.875rem+max(0.75rem,env(safe-area-inset-bottom)))] top-[calc(env(safe-area-inset-top)+3.5rem)] origin-top rounded-none sm:max-h-[min(70vh,calc(100dvh-11rem))]'
           }`}
         >
