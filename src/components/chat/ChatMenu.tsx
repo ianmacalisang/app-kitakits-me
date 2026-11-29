@@ -86,7 +86,6 @@ export function ChatMenu() {
   // put — so without this the browser pans the page to reveal the composer
   // and buries the panel header off the top. Same trick as CreatePost.
   // Only applies below sm, where the panel is viewport-fixed.
-  const roomOpen = Boolean(chat?.activeRoom && chat.rooms.get(chat.activeRoom))
   useEffect(() => {
     if (!open) return
     const vv = window.visualViewport
@@ -99,30 +98,22 @@ export function ChatMenu() {
         panel.style.maxHeight = ''
         return
       }
-      if (roomOpen) {
-        // Full-screen sheet — track the visual viewport, inset by the safe
-        // area so the header clears the status bar and the composer clears
-        // the home indicator (in the Capacitor shell the webview runs
-        // edge-to-edge behind both).
-        panel.style.top = `calc(${vv.offsetTop}px + env(safe-area-inset-top))`
-        panel.style.maxHeight = `calc(${vv.height}px - env(safe-area-inset-top) - env(safe-area-inset-bottom))`
-      } else {
-        // Roster — pinned between the actual header bar and bottom dock
-        // (their rects include the safe-area padding), clamped into the
-        // visual viewport when the keyboard shrinks or the page pans.
-        const header = document.querySelector('[data-app-header]')
-        const dock = document.querySelector('[data-app-dock]')
-        const top = Math.max(
-          vv.offsetTop,
-          header?.getBoundingClientRect().bottom ?? vv.offsetTop + 60,
-        )
-        const bottom = Math.min(
-          vv.offsetTop + vv.height,
-          dock?.getBoundingClientRect().top ?? vv.offsetTop + vv.height - 46,
-        )
-        panel.style.top = `${top}px`
-        panel.style.maxHeight = `${Math.max(0, bottom - top)}px`
-      }
+      // Pinned between the actual header bar and bottom dock (their rects
+      // include the safe-area padding), clamped into the visual viewport
+      // when the keyboard shrinks or the page pans. Open rooms take the
+      // same bounds as the roster dropdown.
+      const header = document.querySelector('[data-app-header]')
+      const dock = document.querySelector('[data-app-dock]')
+      const top = Math.max(
+        vv.offsetTop,
+        header?.getBoundingClientRect().bottom ?? vv.offsetTop + 60,
+      )
+      const bottom = Math.min(
+        vv.offsetTop + vv.height,
+        dock?.getBoundingClientRect().top ?? vv.offsetTop + vv.height - 46,
+      )
+      panel.style.top = `${top}px`
+      panel.style.maxHeight = `${Math.max(0, bottom - top)}px`
     }
     sync()
     vv.addEventListener('resize', sync)
@@ -133,7 +124,7 @@ export function ChatMenu() {
       panel.style.top = ''
       panel.style.maxHeight = ''
     }
-  }, [open, roomOpen])
+  }, [open])
 
   // Chat badge = pending invites + unread room messages, all from the WS
   // session (client-side only) — nothing is persisted server-side.
@@ -168,21 +159,20 @@ export function ChatMenu() {
         </span>
       </button>
 
-      {/* Below sm an open room is a full-screen sheet (the visualViewport
-          sync keeps it glued above the software keyboard) while the roster
-          fills the viewport edge-to-edge between the flush header bar
-          (safe-area + 3.5rem row) and the bottom dock (2.875rem base +
-          safe-area). From sm up it's always a dropdown hugging the pill's
-          right edge — the roster sizes to its content like the
-          notifications dropdown; an open room takes the full capped height
-          so the composer stays pinned. */}
+      {/* Below sm the panel — roster or open room — fills the space
+          between the flush header bar (safe-area + 3.5rem row) and the
+          bottom dock (2.875rem base + safe-area); the visualViewport sync
+          keeps it glued above the software keyboard. From sm up it's a
+          dropdown hugging the pill's right edge — the roster sizes to its
+          content like the notifications dropdown; an open room takes the
+          full capped height so the composer stays pinned. */}
       {open && (
         <div
           ref={panelRef}
-          className={`glass-pop motion-safe:animate-menu-pop fixed z-20 flex flex-col overflow-hidden max-sm:shadow-none sm:absolute sm:bottom-auto sm:left-auto sm:right-0 sm:top-full sm:z-20 sm:mt-2 sm:w-[30rem] sm:max-w-[calc(100vw-2rem)] sm:rounded-2xl sm:origin-top-right ${
+          className={`glass-pop motion-safe:animate-menu-pop fixed inset-x-0 bottom-[calc(2.875rem+max(0.75rem,env(safe-area-inset-bottom)))] top-[calc(env(safe-area-inset-top)+3.5rem)] z-20 flex origin-top flex-col overflow-hidden rounded-none max-sm:shadow-none sm:absolute sm:bottom-auto sm:left-auto sm:right-0 sm:top-full sm:z-20 sm:mt-2 sm:w-[30rem] sm:max-w-[calc(100vw-2rem)] sm:rounded-2xl sm:origin-top-right ${
             active
-              ? 'inset-x-0 top-[env(safe-area-inset-top)] bottom-[env(safe-area-inset-bottom)] z-50 sm:h-[min(70vh,calc(100dvh-11rem))]'
-              : 'inset-x-0 bottom-[calc(2.875rem+max(0.75rem,env(safe-area-inset-bottom)))] top-[calc(env(safe-area-inset-top)+3.5rem)] origin-top rounded-none sm:max-h-[min(70vh,calc(100dvh-11rem))]'
+              ? 'sm:h-[min(70vh,calc(100dvh-11rem))]'
+              : 'sm:max-h-[min(70vh,calc(100dvh-11rem))]'
           }`}
         >
           {active ? (
