@@ -71,7 +71,7 @@ export function ProfileDesignSheet({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="glass bleed-x group flex items-center gap-3.5 rounded-3xl p-4 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-accent-300/60 hover:shadow-lg hover:shadow-accent-600/10"
+        className="glass bleed-x group flex items-center gap-3.5 rounded-3xl p-4 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-accent-300/60 hover:shadow-lg hover:shadow-accent-600/10 max-sm:hidden"
       >
         <span className="btn-accent-soft flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl">
           <PaletteIcon className="h-5 w-5" />
@@ -86,6 +86,17 @@ export function ProfileDesignSheet({
         </span>
         <ChevronRightIcon className="h-4 w-4 shrink-0 text-neutral-400 transition-transform group-hover:translate-x-0.5" />
       </button>
+      {/* Mobile FAB — floats above the bottom dock (--dock-clearance covers
+          the dock height + safe-area inset) in place of the card above. */}
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-label="Change your profile design"
+        title="Change your profile design"
+        className="btn-primary fixed bottom-[calc(var(--dock-clearance)+1rem)] right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full shadow-xl shadow-accent-900/25 sm:hidden"
+      >
+        <PaletteIcon className="h-6 w-6" />
+      </button>
 
       {/* Sheet — portaled so glass card backdrop-filters can't trap it */}
       {open &&
@@ -98,7 +109,7 @@ export function ProfileDesignSheet({
             />
             <div
               {...sheetDrag}
-              className={`glass relative flex h-dvh w-full max-w-lg flex-col overflow-hidden rounded-t-[28px] sm:h-auto sm:max-h-[85vh] sm:rounded-[28px] ${
+              className={`glass relative flex h-full w-full max-w-lg flex-col overflow-hidden rounded-t-[28px] sm:h-auto sm:max-h-[85vh] sm:rounded-[28px] ${
                 closing
                   ? 'motion-safe:animate-sheet-down sm:motion-safe:animate-dialog-out'
                   : 'motion-safe:animate-sheet-up sm:motion-safe:animate-dialog-in'

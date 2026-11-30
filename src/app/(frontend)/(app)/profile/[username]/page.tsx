@@ -237,7 +237,7 @@ export default async function ProfilePage({
           design scope in the viewer's own theme/accent/font. `relative` lifts
           it above the fixed canvas. */}
       {isSelf && (
-        <div className="relative mb-6">
+        <div className="relative mb-6 max-sm:mb-0">
           <ProfileDesignSheet
             username={profileUser.username}
             publicProfile={profileUser.publicProfile ?? false}
@@ -269,7 +269,7 @@ export default async function ProfilePage({
           data-profile-accent={accent === 'default' ? undefined : accent}
           data-profile-cards={cardStyle === 'glass' ? undefined : cardStyle}
           style={fontFamily ? { fontFamily } : undefined}
-          className="relative flex flex-col gap-6 text-neutral-900 dark:text-neutral-100"
+          className="relative flex flex-col gap-6 text-neutral-900 dark:text-neutral-100 max-sm:-mt-4"
         >
           {!isSelf && viewer.profileViewTracking && <ProfileViewBeacon viewedId={profileUser.id} />}
           <PublicProfileHero

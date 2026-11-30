@@ -163,7 +163,7 @@ export function ExploreSearch({
   }
 
   return (
-    <div>
+    <div className="max-sm:-mt-4">
       <header className="glass bleed-x relative mb-4 overflow-hidden rounded-3xl p-4 sm:p-5">
         {/* Graph-paper grid fading toward the bottom-right */}
         <span

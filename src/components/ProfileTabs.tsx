@@ -224,7 +224,7 @@ export function ProfileTabs({
                   )}
                 </h2>
                 {pinnedPosts.length === 1 ? (
-                  <PostCard post={pinnedPosts[0]} bleed={false} />
+                  <PostCard post={pinnedPosts[0]} />
                 ) : (
                   /* Horizontal snap carousel — 85% cards peek the next one into
                      view, the mask fades the right edge, chevrons navigate. */

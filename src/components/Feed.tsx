@@ -777,7 +777,9 @@ export function Feed({
           const isLast = i === posts.length - 1
           return (
             <div key={post.id} className="flex">
-              <div className="w-11 shrink-0 pt-4 text-right">
+              {/* Date column + spine hidden on mobile — the card bleeds
+                  edge-to-edge like the home feed instead. */}
+              <div className="w-11 shrink-0 pt-4 text-right max-sm:hidden">
                 {!sameDay && (
                   <>
                     <p className="text-[10px] font-semibold uppercase tracking-wide text-neutral-400">
@@ -794,7 +796,7 @@ export function Feed({
                   </>
                 )}
               </div>
-              <div className="relative mx-3 w-2.5 shrink-0">
+              <div className="relative mx-3 w-2.5 shrink-0 max-sm:hidden">
                 <span
                   aria-hidden
                   className={`absolute left-1/2 w-px -translate-x-1/2 bg-neutral-300/80 ${
@@ -812,8 +814,8 @@ export function Feed({
                   className="absolute left-1/2 top-[26px] h-2.5 w-2.5 -translate-x-1/2 rounded-full bg-accent-500"
                 />
               </div>
-              <div className="min-w-0 flex-1 pb-4">
-                <PostCard post={post} bleed={false} />
+              <div className="min-w-0 flex-1 pb-4 max-sm:pb-3">
+                <PostCard post={post} />
               </div>
             </div>
           )

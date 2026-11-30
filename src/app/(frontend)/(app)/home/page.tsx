@@ -53,11 +53,11 @@ export default function HomePage({
   searchParams: Promise<{ media?: string; category?: string; tab?: string }>
 }) {
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4 max-sm:-mt-4">
       <h1 className="sr-only">Home</h1>
       <Link
         href="/invite"
-        className="glass bleed-x group flex items-center gap-3.5 rounded-3xl p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-accent-300/60 hover:shadow-lg hover:shadow-accent-600/10"
+        className="glass bleed-x group flex items-center gap-3.5 rounded-3xl p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-accent-300/60 hover:shadow-lg hover:shadow-accent-600/10 max-sm:hidden"
       >
         <span className="btn-accent-soft flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl">
           <QrCodeIcon className="h-5 w-5" />
@@ -69,6 +69,16 @@ export default function HomePage({
           </span>
         </span>
         <ChevronRightIcon className="h-4 w-4 shrink-0 text-neutral-400 transition-transform group-hover:translate-x-0.5" />
+      </Link>
+      {/* Mobile FAB — floats above the bottom dock (--dock-clearance covers
+          the dock height + safe-area inset) in place of the card above. */}
+      <Link
+        href="/invite"
+        aria-label="Your invite code"
+        title="Your invite code"
+        className="btn-primary fixed bottom-[calc(var(--dock-clearance)+1rem)] right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full shadow-xl shadow-accent-900/25 sm:hidden"
+      >
+        <QrCodeIcon className="h-6 w-6" />
       </Link>
       <Suspense fallback={<HomeFeedFallback />}>
         <HomeFeed searchParams={searchParams} />

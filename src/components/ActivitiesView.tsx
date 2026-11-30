@@ -406,7 +406,7 @@ export function ActivitiesView({
 
   return (
     <div>
-      <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-5 max-sm:gap-4">
         {groups.map((group) => (
           <section key={group.key}>
             <h2 className="mb-2 flex items-center gap-2.5 text-[11px] font-semibold uppercase tracking-widest text-neutral-400">
@@ -678,9 +678,29 @@ export function LazyActivities({ viewerId }: { viewerId: number }) {
   )
 }
 
+// Small colored badge pinned to an avatar's corner — carries the activity
+// type on mobile where the timeline rail is hidden (Facebook notification
+// style). `mobileOnly` keeps the desktop rail rows' original look.
+const AvatarTypeBadge = ({
+  type,
+  mobileOnly,
+}: {
+  type: ActivityData['type']
+  mobileOnly?: boolean
+}) => (
+  <span
+    className={`absolute -bottom-0.5 -right-0.5 h-[18px] w-[18px] items-center justify-center rounded-full ring-2 ring-white ${typeColor[type]} ${
+      mobileOnly ? 'hidden max-sm:flex' : 'flex'
+    }`}
+  >
+    {typeIcon[type]}
+  </span>
+)
+
 // Timeline rail outside the card — per-row segments join into one continuous
 // spine, trimmed to start at the first node and end at the last. Each row's
-// type icon sits on it as the node, aligned with the avatar's vertical center.
+// type icon sits on it as the node, aligned with the avatar's vertical
+// center. Mobile drops it so the cards can bleed edge-to-edge like the feed.
 const Rail = ({
   type,
   single,
@@ -692,7 +712,7 @@ const Rail = ({
   isFirst: boolean
   isLast: boolean
 }) => (
-  <span aria-hidden className="relative w-8 shrink-0">
+  <span aria-hidden className="relative w-8 shrink-0 max-sm:hidden">
     <span
       className={`absolute left-1/2 w-px -translate-x-1/2 bg-neutral-300/80 ${
         single
@@ -733,26 +753,18 @@ const PostActivityStack = memo(function PostActivityStack({
   return (
     <li className="flex">
       <Rail type={items[0].type} single={single} isFirst={isFirst} isLast={isLast} />
-      <div className="min-w-0 flex-1 pb-2.5 pl-2">
-        <div className="flex flex-col">
-          {items.map((activity, i) => (
+      <div className="min-w-0 flex-1 pb-2.5 pl-2 max-sm:pb-2 max-sm:pl-0">
+        <div className="glass bleed-x mb-2 flex flex-col rounded-2xl p-2.5 max-sm:mb-0 max-sm:border-b-0">
+          {items.map((activity) => (
             <button
               key={activity.id}
               onClick={() => onOpenAction(activity)}
               disabled={pending}
-              className={`group flex w-full items-center gap-3 rounded-2xl px-3.5 text-left transition-colors hover:bg-accent-50/40 disabled:opacity-60 ${
-                i === 0 ? 'pb-1.5 pt-[18px]' : 'py-1.5'
-              }`}
+              className="group flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left transition-colors hover:bg-accent-50/40 disabled:opacity-60"
             >
-              {/* Actor avatar with a small type badge, like Facebook's
-                  notification icons. */}
               <span className="relative shrink-0">
                 <Avatar src={activity.actorAvatarUrl} name={activity.actorName} size="sm" />
-                <span
-                  className={`absolute -bottom-0.5 -right-0.5 flex h-[18px] w-[18px] items-center justify-center rounded-full ring-2 ring-white ${typeColor[activity.type]}`}
-                >
-                  {typeIcon[activity.type]}
-                </span>
+                <AvatarTypeBadge type={activity.type} />
               </span>
 
               <span className="min-w-0 flex-1">
@@ -773,7 +785,7 @@ const PostActivityStack = memo(function PostActivityStack({
             </button>
           ))}
         </div>
-        <PostCard post={post} bleed={false} />
+        <PostCard post={post} />
       </div>
     </li>
   )
@@ -808,8 +820,8 @@ const BadgeActivityStack = memo(function BadgeActivityStack({
   return (
     <li className="flex">
       <Rail type="badge" single={single} isFirst={isFirst} isLast={isLast} />
-      <div className="min-w-0 flex-1 pb-2.5 pl-2">
-        <div className="glass flex flex-col rounded-2xl">
+      <div className="min-w-0 flex-1 pb-2.5 pl-2 max-sm:pb-2 max-sm:pl-0">
+        <div className="glass bleed-x flex flex-col rounded-2xl">
           <button
             onClick={() => setExpanded((v) => !v)}
             disabled={pending}
@@ -825,7 +837,7 @@ const BadgeActivityStack = memo(function BadgeActivityStack({
             </span>
 
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm text-neutral-700">
+              <span className="block max-sm:line-clamp-2 sm:truncate text-sm text-neutral-700">
                 <span className="font-semibold">{userCount}</span>{' '}
                 {userCount === 1 ? 'user' : 'users'} got{' '}
                 {items.length > 1 ? 'new achievements' : 'an achievement'}
@@ -853,7 +865,7 @@ const BadgeActivityStack = memo(function BadgeActivityStack({
                   >
                     <Avatar src={activity.actorAvatarUrl} name={activity.actorName} size="sm" />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm text-neutral-700">
+                      <span className="block max-sm:line-clamp-2 sm:truncate text-sm text-neutral-700">
                         <ActivityText activity={activity} />
                       </span>
                       <span className="block text-[11px] text-neutral-400">
@@ -911,18 +923,21 @@ const FollowActivityStack = memo(function FollowActivityStack({
   return (
     <li className="flex">
       <Rail type="follow" single={single} isFirst={isFirst} isLast={isLast} />
-      <div className="min-w-0 flex-1 pb-2.5 pl-2">
-        <div className="glass flex flex-col rounded-2xl">
+      <div className="min-w-0 flex-1 pb-2.5 pl-2 max-sm:pb-2 max-sm:pl-0">
+        <div className="glass bleed-x flex flex-col rounded-2xl">
           <button
             onClick={() => setExpanded((v) => !v)}
             disabled={pending}
             className="group flex w-full items-center gap-3 rounded-2xl p-3.5 text-left transition-all hover:bg-accent-50/40 disabled:opacity-60"
             aria-expanded={expanded}
           >
-            <Avatar src={actor.actorAvatarUrl} name={actor.actorName} />
+            <span className="relative shrink-0">
+              <Avatar src={actor.actorAvatarUrl} name={actor.actorName} />
+              <AvatarTypeBadge type="follow" mobileOnly />
+            </span>
 
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm text-neutral-700">
+              <span className="block max-sm:line-clamp-2 sm:truncate text-sm text-neutral-700">
                 <span className="font-semibold">{actor.actorName}</span>{' '}
                 <BadgeMark badge={actor.actorBadge} className="h-3.5 w-3.5" /> started following{' '}
                 <span className="font-semibold">
@@ -968,7 +983,7 @@ const FollowActivityStack = memo(function FollowActivityStack({
                       size="sm"
                     />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm text-neutral-700">
+                      <span className="block max-sm:line-clamp-2 sm:truncate text-sm text-neutral-700">
                         <ActivityText activity={activity} />
                       </span>
                       <span className="block text-[11px] text-neutral-400">
@@ -1025,18 +1040,21 @@ const HangoutActivityStack = memo(function HangoutActivityStack({
   return (
     <li className="flex">
       <Rail type="hangout_join" single={single} isFirst={isFirst} isLast={isLast} />
-      <div className="min-w-0 flex-1 pb-2.5 pl-2">
-        <div className="glass flex flex-col rounded-2xl">
+      <div className="min-w-0 flex-1 pb-2.5 pl-2 max-sm:pb-2 max-sm:pl-0">
+        <div className="glass bleed-x flex flex-col rounded-2xl">
           <button
             onClick={() => setExpanded((v) => !v)}
             disabled={pending}
             className="group flex w-full items-center gap-3 rounded-2xl p-3.5 text-left transition-all hover:bg-accent-50/40 disabled:opacity-60"
             aria-expanded={expanded}
           >
-            <Avatar src={actor.actorAvatarUrl} name={actor.actorName} />
+            <span className="relative shrink-0">
+              <Avatar src={actor.actorAvatarUrl} name={actor.actorName} />
+              <AvatarTypeBadge type="hangout_join" mobileOnly />
+            </span>
 
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm text-neutral-700">
+              <span className="block max-sm:line-clamp-2 sm:truncate text-sm text-neutral-700">
                 <span className="font-semibold">{actor.actorName}</span>{' '}
                 <BadgeMark badge={actor.actorBadge} className="h-3.5 w-3.5" /> {verb}{' '}
                 <span className="font-semibold">
@@ -1084,7 +1102,7 @@ const HangoutActivityStack = memo(function HangoutActivityStack({
                       size="sm"
                     />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm text-neutral-700">
+                      <span className="block max-sm:line-clamp-2 sm:truncate text-sm text-neutral-700">
                         <ActivityText activity={activity} />
                       </span>
                       <span className="block text-[11px] text-neutral-400">
@@ -1134,8 +1152,8 @@ const ProfileViewActivityStack = memo(function ProfileViewActivityStack({
   return (
     <li className="flex">
       <Rail type="profile_view" single={single} isFirst={isFirst} isLast={isLast} />
-      <div className="min-w-0 flex-1 pb-2.5 pl-2">
-        <div className="glass flex flex-col rounded-2xl">
+      <div className="min-w-0 flex-1 pb-2.5 pl-2 max-sm:pb-2 max-sm:pl-0">
+        <div className="glass bleed-x flex flex-col rounded-2xl">
           <button
             onClick={() => setExpanded((v) => !v)}
             disabled={pending}
@@ -1151,7 +1169,7 @@ const ProfileViewActivityStack = memo(function ProfileViewActivityStack({
             </span>
 
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm text-neutral-700">
+              <span className="block max-sm:line-clamp-2 sm:truncate text-sm text-neutral-700">
                 <span className="font-semibold">{peopleCount}</span>{' '}
                 {peopleCount === 1 ? 'person' : 'people'} viewed your profile
               </span>
@@ -1178,7 +1196,7 @@ const ProfileViewActivityStack = memo(function ProfileViewActivityStack({
                   >
                     <Avatar src={activity.actorAvatarUrl} name={activity.actorName} size="sm" />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm text-neutral-700">
+                      <span className="block max-sm:line-clamp-2 sm:truncate text-sm text-neutral-700">
                         <ActivityText activity={activity} />
                       </span>
                       <span className="block text-[11px] text-neutral-400">
@@ -1214,16 +1232,19 @@ const ActivityItem = memo(function ActivityItem({
   return (
     <li className="flex">
       <Rail type={activity.type} single={single} isFirst={isFirst} isLast={isLast} />
-      <div className="min-w-0 flex-1 pb-2.5 pl-2">
+      <div className="min-w-0 flex-1 pb-2.5 pl-2 max-sm:pb-2 max-sm:pl-0">
         <button
           onClick={() => onOpenAction(activity)}
           disabled={pending}
-          className="glass group flex w-full items-center gap-3 rounded-2xl p-3.5 text-left transition-all hover:bg-accent-50/40 disabled:opacity-60"
+          className="glass bleed-x group flex w-full items-center gap-3 rounded-2xl p-3.5 text-left transition-all hover:bg-accent-50/40 disabled:opacity-60"
         >
-          <Avatar src={activity.actorAvatarUrl} name={activity.actorName} />
+          <span className="relative shrink-0">
+            <Avatar src={activity.actorAvatarUrl} name={activity.actorName} />
+            <AvatarTypeBadge type={activity.type} mobileOnly />
+          </span>
 
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm text-neutral-700">
+            <span className="block max-sm:line-clamp-2 sm:truncate text-sm text-neutral-700">
               <ActivityText activity={activity} />
             </span>
             {activity.commentSnippet || activity.testimonialSnippet ? (
