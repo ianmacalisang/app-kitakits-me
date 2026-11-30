@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
+import { toast } from '@/lib/events'
 import { compressImage } from '@/lib/image'
 import {
   PROFILE_ACCENTS,
@@ -115,6 +116,10 @@ export function ProfileDesignControls({
   const pickFile = async (file: File | null | undefined) => {
     if (!file || !file.type.startsWith('image/')) return
     const compressed = await compressImage(file, { maxSize: 1920 })
+    if (compressed.type.startsWith('image/hei')) {
+      toast('HEIC photos are not supported in this browser — save as JPEG first.')
+      return
+    }
     const input = inputRef.current
     if (input) {
       const dt = new DataTransfer()

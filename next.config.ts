@@ -22,7 +22,7 @@ const nextConfig: NextConfig = {
       static: 180,
     },
     serverActions: {
-      bodySizeLimit: '10mb',
+      bodySizeLimit: '45mb',
     },
   },
   images: {

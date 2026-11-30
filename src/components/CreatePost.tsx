@@ -33,6 +33,7 @@ import { useVisualViewportSheet } from './useVisualViewportSheet'
 
 const CLOSE_MS = 300
 const MAX_IMAGES = 4
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024
 const MAX_CHARS = 2000
 const MAX_VIDEO_BYTES = 256 * 1024 * 1024
 const RING_R = 9
@@ -107,13 +108,25 @@ export const CreatePost = memo(function CreatePost({
       .filter((f) => !f.type || f.type.startsWith('image/'))
       .slice(0, Math.max(0, slots))
     if (picked.length === 0) return
+    setError(null)
     removeVideo()
-    void Promise.all(picked.map((file) => compressImage(file))).then((compressed) =>
-      setImages((prev) => [
-        ...prev,
-        ...compressed.map((file) => ({ file, url: URL.createObjectURL(file) })),
-      ]),
-    )
+    void Promise.all(picked.map((file) => compressImage(file))).then((compressed) => {
+      // GIFs, SVGs and files the browser can't decode come back at full size.
+      const kept = compressed.filter((file) => {
+        // A still-HEIC result means the browser could not decode it — only
+        // Safari can, so it would render broken for most viewers.
+        if (file.type.startsWith('image/hei')) {
+          setError('HEIC photos are not supported in this browser — save as JPEG first.')
+          return false
+        }
+        if (file.size > MAX_IMAGE_BYTES) {
+          setError('Each image must be 10 MB or smaller.')
+          return false
+        }
+        return true
+      })
+      setImages((prev) => [...prev, ...kept.map((file) => ({ file, url: URL.createObjectURL(file) }))])
+    })
   }
 
   const removeImage = (index: number) => {

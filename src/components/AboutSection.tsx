@@ -736,6 +736,10 @@ export function AboutEditor({
   const pickImage = (index: number, file: File | undefined) => {
     if (!file || !file.type.startsWith('image/')) return
     void compressImage(file).then((compressed) => {
+      if (compressed.type.startsWith('image/hei')) {
+        setError('HEIC photos are not supported in this browser — save as JPEG first.')
+        return
+      }
       patch(index, (b) => {
         if (b.type !== 'image') return b
         if (b.preview) URL.revokeObjectURL(b.preview)
@@ -755,6 +759,10 @@ export function AboutEditor({
     Array.from(files).forEach((f) => {
       if (!f.type.startsWith('image/')) return
       void compressImage(f).then((compressed) => {
+        if (compressed.type.startsWith('image/hei')) {
+          setError('HEIC photos are not supported in this browser — save as JPEG first.')
+          return
+        }
         patch(index, (b) =>
           b.type === 'gallery'
             ? {

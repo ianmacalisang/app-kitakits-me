@@ -76,6 +76,11 @@ export function ProfileMedia({
       const compressed = await compressImage(file, {
         maxSize: kind === 'cover' ? 1920 : 800,
       })
+      // Still HEIC means the browser could not decode it — only Safari can.
+      if (compressed.type.startsWith('image/hei')) {
+        setError('HEIC photos are not supported in this browser — save as JPEG first.')
+        return
+      }
       const objectUrl = URL.createObjectURL(compressed)
       setPreview(objectUrl)
       const formData = new FormData()

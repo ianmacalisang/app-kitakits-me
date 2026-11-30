@@ -35,6 +35,9 @@ const errorMessage = (err: unknown) =>
   err instanceof Error ? err.message : 'Something went wrong.'
 
 const MAX_IMAGES = 4
+// GIFs and files the browser can't decode skip client-side compression and
+// arrive at full size — cap enforced server-side too, like the video cap.
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024
 
 type PayloadClient = Awaited<ReturnType<typeof getPayloadClient>>
 
@@ -42,10 +45,11 @@ async function uploadImages(
   payload: PayloadClient,
   user: User,
   files: FormDataEntryValue[],
-): Promise<number[]> {
+): Promise<number[] | { error: string }> {
   const ids: number[] = []
   for (const entry of files.slice(0, MAX_IMAGES)) {
     if (!(entry instanceof File) || entry.size === 0) continue
+    if (entry.size > MAX_IMAGE_BYTES) return { error: 'Each image must be 10 MB or smaller.' }
     const media = await payload.create({
       collection: 'media',
       data: { alt: entry.name },
@@ -97,7 +101,9 @@ export async function createPost(_prev: FormState, formData: FormData): Promise<
   const visibility = isPostVisibility(rawVisibility) ? rawVisibility : 'public'
   const rawCategory = formData.get('category')
   const category = isPostCategory(rawCategory) ? rawCategory : 'kwento'
-  const imageIds = await uploadImages(payload, user, formData.getAll('image'))
+  const uploaded = await uploadImages(payload, user, formData.getAll('image'))
+  if (!Array.isArray(uploaded)) return uploaded
+  const imageIds = uploaded
   const videoId = await ownedVideoId(payload, user, formData.get('video'))
 
   try {
@@ -152,7 +158,9 @@ export async function updatePost(postId: number, formData: FormData): Promise<Fo
     .getAll('keepImage')
     .map((v) => Number(v))
     .filter((id) => Number.isFinite(id))
-  const newIds = await uploadImages(payload, user, formData.getAll('image'))
+  const uploaded = await uploadImages(payload, user, formData.getAll('image'))
+  if (!Array.isArray(uploaded)) return uploaded
+  const newIds = uploaded
   const videoId = await ownedVideoId(payload, user, formData.get('video'))
 
   try {

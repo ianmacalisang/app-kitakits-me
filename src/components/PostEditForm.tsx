@@ -16,6 +16,7 @@ import { ImageIcon, VideoIcon, XIcon } from './icons'
 import { Spinner } from './Spinner'
 
 const MAX_IMAGES = 4
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024
 const MAX_VIDEO_BYTES = 256 * 1024 * 1024
 
 interface PickedVideo {
@@ -89,15 +90,30 @@ export function PostEditForm({
       .filter((f) => !f.type || f.type.startsWith('image/'))
       .slice(0, Math.max(0, slots))
     if (picked.length === 0) return
+    setError(null)
     // Posts hold images OR one video — mirror the composer's exclusivity.
     removeVideo()
     setKeepVideo(false)
-    void Promise.all(picked.map((file) => compressImage(file))).then((compressed) =>
+    void Promise.all(picked.map((file) => compressImage(file))).then((compressed) => {
+      // GIFs, SVGs and files the browser can't decode come back at full size.
+      const kept = compressed.filter((file) => {
+        // A still-HEIC result means the browser could not decode it — only
+        // Safari can, so it would render broken for most viewers.
+        if (file.type.startsWith('image/hei')) {
+          setError('HEIC photos are not supported in this browser — save as JPEG first.')
+          return false
+        }
+        if (file.size > MAX_IMAGE_BYTES) {
+          setError('Each image must be 10 MB or smaller.')
+          return false
+        }
+        return true
+      })
       setNewImages((prev) => [
         ...prev,
-        ...compressed.map((file) => ({ file, url: URL.createObjectURL(file) })),
-      ]),
-    )
+        ...kept.map((file) => ({ file, url: URL.createObjectURL(file) })),
+      ])
+    })
   }
 
   const removeNew = (index: number) => {
