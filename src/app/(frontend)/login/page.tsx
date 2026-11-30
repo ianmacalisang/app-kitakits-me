@@ -5,8 +5,9 @@ import { LoginForm } from '@/components/forms'
 import { ProductionCredit } from '@/components/ProductionCredit'
 import { getCurrentUser } from '@/lib/auth'
 import { safeConnectPath } from '@/lib/connect-path'
+import type { Metadata } from 'next'
 
-export const metadata = { title: 'Log in' }
+export const metadata: Metadata = { title: 'Log in' }
 
 export default async function LoginPage({
   searchParams,
