@@ -1,6 +1,18 @@
 import type { CollectionAfterChangeHook } from 'payload'
 
-import { sendPushToUser, type PushPayload } from '../lib/push'
+import { sendPushToUser, type PushKind, type PushPayload } from '../lib/push'
+
+// Notification type → the settings toggle that gates its push. Types added
+// later fall back to 'other', which has no toggle and is always delivered.
+const PUSH_KIND_BY_TYPE: Record<string, PushKind> = {
+  like: 'likes',
+  comment: 'comments',
+  follow: 'follows',
+  testimonial: 'testimonials',
+  badge: 'badges',
+  hangout_invite: 'hangouts',
+  hangout_request: 'hangouts',
+}
 
 const idOf = (value: unknown): number | null => {
   if (typeof value === 'number') return value
@@ -112,7 +124,8 @@ export const sendPushForNotification: CollectionAfterChangeHook = async ({
     url: urlFor(doc, actorUsername),
   }
 
-  await sendPushToUser(req.payload, recipientId, message).catch((err) => {
+  const kind: PushKind = PUSH_KIND_BY_TYPE[String(doc.type)] ?? 'other'
+  await sendPushToUser(req.payload, recipientId, kind, message).catch((err) => {
     req.payload.logger.error({ err, msg: 'Push send failed', notificationId: doc.id })
   })
 }

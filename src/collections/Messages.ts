@@ -1,6 +1,7 @@
 import type { Access, CollectionConfig } from 'payload'
 
 import { isAdmin, isAdminField, isAuthenticated } from '../access'
+import { sendPushForMessage } from '../hooks/sendPushForMessage'
 import { syncThreadOnMessage } from '../hooks/syncThreadOnMessage'
 import { sanitizeMailHtml } from '../lib/sanitize'
 
@@ -77,7 +78,7 @@ export const Messages: CollectionConfig = {
         return data
       },
     ],
-    afterChange: [syncThreadOnMessage],
+    afterChange: [syncThreadOnMessage, sendPushForMessage],
   },
   fields: [
     {

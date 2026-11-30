@@ -5,6 +5,7 @@ import { AppearanceSettings, PasswordSettings } from '@/components/AccountSettin
 import { DeleteAccount, DownloadData } from '@/components/DeleteAccount'
 import { EditProfileForm } from '@/components/forms'
 import { CalendarIcon, MailIcon } from '@/components/icons'
+import { NotificationSettings } from '@/components/NotificationSettings'
 import { PrivacySettings } from '@/components/PrivacySettings'
 import { ProfileMedia } from '@/components/ProfileMedia'
 import { SettingsRow, SettingsSection } from '@/components/SettingsSection'
@@ -123,6 +124,18 @@ export default async function SettingsPage({
             <SettingsSection title="Appearance">
               <AppearanceSettings initial={fullUser.theme ?? 'light'} />
             </SettingsSection>
+
+            <NotificationSettings
+              initial={{
+                likes: fullUser.pushNotifications?.likes ?? true,
+                comments: fullUser.pushNotifications?.comments ?? true,
+                follows: fullUser.pushNotifications?.follows ?? true,
+                testimonials: fullUser.pushNotifications?.testimonials ?? true,
+                badges: fullUser.pushNotifications?.badges ?? true,
+                hangouts: fullUser.pushNotifications?.hangouts ?? true,
+                mail: fullUser.pushNotifications?.mail ?? true,
+              }}
+            />
 
             <SettingsSection title="Security">
               <PasswordSettings />

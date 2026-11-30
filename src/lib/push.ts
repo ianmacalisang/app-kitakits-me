@@ -22,6 +22,18 @@ import type { Payload } from 'payload'
 
 export type PushPayload = { title: string; body: string; url?: string }
 
+// Maps to the checkboxes on users.pushNotifications — 'other' covers any
+// future notification type that doesn't get its own toggle (defaults on).
+export type PushKind =
+  | 'likes'
+  | 'comments'
+  | 'follows'
+  | 'testimonials'
+  | 'badges'
+  | 'hangouts'
+  | 'mail'
+  | 'other'
+
 type ServiceAccount = {
   client_email: string
   private_key: string
@@ -194,12 +206,19 @@ const sendApns = (
 
 // Sends a push to every registered device of the user and prunes tokens the
 // providers report as dead. No-ops until FCM/APNS env creds are configured.
+// `kind` gates on the user's pushNotifications toggles — unset prefs are on.
 export const sendPushToUser = async (
   payload: Payload,
   userId: number,
+  kind: PushKind,
   message: PushPayload,
 ): Promise<void> => {
   if (!pushConfigured) return
+
+  const recipient = await payload
+    .findByID({ collection: 'users', id: userId, depth: 0, overrideAccess: true })
+    .catch(() => null)
+  if (kind !== 'other' && recipient?.pushNotifications?.[kind] === false) return
 
   const { docs: devices } = await payload.find({
     collection: 'device-tokens',

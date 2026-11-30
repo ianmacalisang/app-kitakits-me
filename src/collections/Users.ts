@@ -412,6 +412,23 @@ export const Users: CollectionConfig = {
       },
     },
     {
+      name: 'pushNotifications',
+      type: 'group',
+      label: 'Push notifications',
+      admin: {
+        description: 'Which events may push to the user\'s devices.',
+      },
+      fields: [
+        { name: 'likes', type: 'checkbox', defaultValue: true },
+        { name: 'comments', type: 'checkbox', defaultValue: true },
+        { name: 'follows', type: 'checkbox', defaultValue: true },
+        { name: 'testimonials', type: 'checkbox', defaultValue: true },
+        { name: 'badges', type: 'checkbox', defaultValue: true },
+        { name: 'hangouts', type: 'checkbox', defaultValue: true },
+        { name: 'mail', type: 'checkbox', defaultValue: true },
+      ],
+    },
+    {
       name: 'onboardedAt',
       type: 'date',
       admin: {

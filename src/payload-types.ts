@@ -314,6 +314,18 @@ export interface User {
    */
   defaultPostVisibility?: ('public' | 'followers' | 'mutuals') | null;
   /**
+   * Which events may push to the user's devices.
+   */
+  pushNotifications?: {
+    likes?: boolean | null;
+    comments?: boolean | null;
+    follows?: boolean | null;
+    testimonials?: boolean | null;
+    badges?: boolean | null;
+    hangouts?: boolean | null;
+    mail?: boolean | null;
+  };
+  /**
    * Set when the user finishes the onboarding flow.
    */
   onboardedAt?: string | null;
@@ -1291,6 +1303,17 @@ export interface UsersSelect<T extends boolean = true> {
   testimonialPermission?: T;
   theme?: T;
   defaultPostVisibility?: T;
+  pushNotifications?:
+    | T
+    | {
+        likes?: T;
+        comments?: T;
+        follows?: T;
+        testimonials?: T;
+        badges?: T;
+        hangouts?: T;
+        mail?: T;
+      };
   onboardedAt?: T;
   points?: T;
   role?: T;

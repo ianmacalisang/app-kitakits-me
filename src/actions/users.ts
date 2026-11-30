@@ -238,6 +238,46 @@ export async function updatePrivacy(data: {
   return { success: true }
 }
 
+export async function updatePushNotifications(data: {
+  likes?: boolean
+  comments?: boolean
+  follows?: boolean
+  testimonials?: boolean
+  badges?: boolean
+  hangouts?: boolean
+  mail?: boolean
+}): Promise<FormState> {
+  const user = await getCurrentUser()
+  if (!user) redirect('/login')
+
+  const payload = await getPayloadClient()
+
+  try {
+    // Merge into the saved group — a partial group write must not blank the
+    // toggles the client didn't send.
+    const current = await payload.findByID({
+      collection: 'users',
+      id: user.id,
+      depth: 0,
+      user,
+      overrideAccess: false,
+    })
+    await payload.update({
+      collection: 'users',
+      id: user.id,
+      data: {
+        pushNotifications: { ...(current.pushNotifications ?? {}), ...data },
+      },
+      user,
+      overrideAccess: false,
+    })
+  } catch (err) {
+    return { error: errorMessage(err, 'Could not update notification settings.') }
+  }
+
+  return { success: true }
+}
+
 export async function updateTheme(theme: 'light' | 'dark' | 'system'): Promise<FormState> {
   const user = await getCurrentUser()
   if (!user) redirect('/login')
