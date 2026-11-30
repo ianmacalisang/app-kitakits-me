@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "788397437998",
+    "project_id": "me-kitakits-app",
+    "storage_bucket": "me-kitakits-app.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:788397437998:android:1ecec90875ea1bff3cdbbf",
+        "android_client_info": {
+          "package_name": "me.kitakits.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAz1eLzFlloId4KUuSSkLZaD7dAOP9qvlk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
