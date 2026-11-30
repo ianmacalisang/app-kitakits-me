@@ -147,16 +147,23 @@ const getApnsJwt = async (cfg: NonNullable<typeof apnsConfig>): Promise<string> 
   return token
 }
 
+type ApnsResult = 'ok' | { status: number; reason: string }
+
 const sendApns = (
   cfg: NonNullable<typeof apnsConfig>,
   deviceToken: string,
   { title, body, url }: PushPayload,
-): Promise<'ok' | 'invalid-token' | 'error'> =>
+): Promise<ApnsResult> =>
   (async () => {
     const jwt = await getApnsJwt(cfg)
     const session = http2.connect(cfg.host)
     try {
-      const status = await new Promise<number>((resolve, reject) => {
+      const { status, reason } = await new Promise<{
+        status: number
+        reason: string
+      }>((resolve, reject) => {
+        let status = 0
+        let reason = ''
         const req = session.request({
           ':method': 'POST',
           ':path': `/3/device/${deviceToken}`,
@@ -165,9 +172,9 @@ const sendApns = (
           'apns-push-type': 'alert',
           'apns-priority': '10',
         })
-        let reason = ''
-        req.on('response', (headers) => resolve(Number(headers[':status'])))
+        req.on('response', (headers) => (status = Number(headers[':status'])))
         req.on('data', (chunk) => (reason += chunk))
+        req.on('end', () => resolve({ status, reason }))
         req.on('error', reject)
         req.end(
           JSON.stringify({
@@ -175,15 +182,13 @@ const sendApns = (
             ...(url ? { url } : {}),
           }),
         )
-        void reason
       })
       if (status === 200) return 'ok'
-      if (status === 400 || status === 410) return 'invalid-token'
-      return 'error'
+      return { status, reason }
     } finally {
       session.close()
     }
-  })().catch(() => 'error' as const)
+  })().catch((err) => ({ status: 0, reason: String(err) }) as ApnsResult)
 
 // ── Public API ────────────────────────────────────────────────────────────
 
@@ -213,17 +218,33 @@ export const sendPushToUser = async (
             ? await sendApns(apnsConfig, device.token, message)
             : 'ok'
 
-      if (result === 'invalid-token') {
+      if (result === 'ok') return
+
+      // APNs 400/410 and FCM UNREGISTERED mean the token is dead — prune it.
+      // Other statuses are transient/provider-side and worth keeping.
+      const dead =
+        result === 'invalid-token' ||
+        (typeof result === 'object' && (result.status === 400 || result.status === 410))
+      const detail = typeof result === 'object' ? result : {}
+
+      if (dead) {
+        payload.logger.warn({
+          msg: 'Push token rejected, deleting',
+          platform: device.platform,
+          deviceTokenId: device.id,
+          ...detail,
+        })
         await payload.delete({
           collection: 'device-tokens',
           id: device.id,
           overrideAccess: true,
         })
-      } else if (result === 'error') {
+      } else {
         payload.logger.error({
           msg: 'Push delivery failed',
           platform: device.platform,
           deviceTokenId: device.id,
+          ...detail,
         })
       }
     }),
