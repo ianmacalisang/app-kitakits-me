@@ -111,9 +111,10 @@ export function NotificationsMenu({ unreadCount }: { unreadCount: number }) {
         <div
           // Below sm the panel fills the viewport edge-to-edge between the
           // flush header bar (safe-area + 3.5rem row) and the bottom dock
-          // (3.625rem). From sm up it hugs the pill's right
-          // edge at a fixed width, capped above the floating dock.
-          className={`glass-pop motion-safe:animate-menu-pop fixed inset-x-0 bottom-[3.625rem] top-[calc(env(safe-area-inset-top)+3.5rem)] z-20 flex origin-top flex-col overflow-hidden rounded-none max-sm:shadow-none sm:absolute sm:bottom-auto sm:left-auto sm:right-0 sm:top-full sm:mt-2 sm:max-h-[min(70vh,calc(100dvh-11rem))] sm:w-[30rem] sm:max-w-[calc(100vw-2rem)] sm:rounded-2xl sm:origin-top-right ${
+          // (--dock-clearance includes the dock's safe-area padding). From
+          // sm up it hugs the pill's right edge at a fixed width, capped
+          // above the floating dock.
+          className={`glass-pop motion-safe:animate-menu-pop fixed inset-x-0 bottom-[var(--dock-clearance)] top-[calc(env(safe-area-inset-top)+3.5rem)] z-20 flex origin-top flex-col overflow-hidden rounded-none max-sm:shadow-none sm:absolute sm:bottom-auto sm:left-auto sm:right-0 sm:top-full sm:mt-2 sm:max-h-[min(70vh,calc(100dvh-11rem))] sm:w-[30rem] sm:max-w-[calc(100vw-2rem)] sm:rounded-2xl sm:origin-top-right ${
             open ? '' : 'hidden'
           }`}
         >

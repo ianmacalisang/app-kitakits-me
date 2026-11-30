@@ -25,6 +25,14 @@
   --color-accent-950: #0d0d0d;
 }
 
+:root {
+  /* Clearance above the mobile dock: top pad (0.375rem) + icon row (2.5rem)
+     + bottom pad max(0.75rem, safe-area inset). The full-screen mobile
+     dropdowns anchor their bottom edge to this so the dock never overlaps
+     them on home-indicator phones. */
+  --dock-clearance: calc(2.875rem + max(0.75rem, env(safe-area-inset-bottom)));
+}
+
 /* Public-profile accent palettes — scoped re-mappings of the accent scale.
    Tailwind v4 utilities resolve --color-accent-* at the use site, so setting
    data-profile-accent on the profile <main> re-themes every accent-* class

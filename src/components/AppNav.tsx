@@ -204,7 +204,7 @@ function HeaderSearch() {
           // pill (= safe-area + 3.5rem row) and the height subtracts the
           // pill + dock space from the viewport. From sm up it hugs the
           // input instead.
-          className="glass-pop motion-safe:animate-menu-pop fixed inset-x-0 top-full z-40 h-[calc(100dvh-env(safe-area-inset-top)-3.5rem-3.625rem)] origin-top overflow-y-auto rounded-none p-1.5 max-sm:shadow-none sm:absolute sm:inset-x-0 sm:top-full sm:mt-[18px] sm:h-auto sm:max-h-[calc(100dvh-10rem)] sm:rounded-2xl"
+          className="glass-pop motion-safe:animate-menu-pop fixed inset-x-0 top-full z-40 h-[calc(100dvh-env(safe-area-inset-top)-3.5rem-var(--dock-clearance))] origin-top overflow-y-auto rounded-none p-1.5 max-sm:shadow-none sm:absolute sm:inset-x-0 sm:top-full sm:mt-[18px] sm:h-auto sm:max-h-[calc(100dvh-10rem)] sm:rounded-2xl"
         >
           {pending && results.length === 0 ? (
             <div className="flex items-center justify-center py-4">
