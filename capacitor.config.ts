@@ -35,6 +35,12 @@ const config: CapacitorConfig = {
     // The UI manages safe-area insets itself (env(safe-area-inset-*) all over
     // the app shell); insetting the WebView would double-pad everything.
     contentInset: 'never',
+    // Restricts WebView navigation to the WKAppBoundDomains list in
+    // Info.plist — the cost of enabling service workers inside WKWebView
+    // (Apple only exposes the SW API to app-bound domains). Domains are
+    // capped at 10 with no wildcards; any new in-WebView navigation target
+    // must be added there or it will fail to load.
+    limitsNavigationsToAppBoundDomains: true,
   },
   plugins: {
     SplashScreen: {

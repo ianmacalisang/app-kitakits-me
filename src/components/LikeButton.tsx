@@ -1,8 +1,13 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useEffect, useState, useTransition } from 'react'
 
 import { toggleLike } from '@/actions/likes'
+import {
+  POST_LIKE_REQUESTED,
+  type PostActionRequestedDetail,
+} from '@/lib/events'
+import { impactTick } from '@/lib/haptics'
 
 import { AuthPrompt } from './AuthPrompt'
 import { HeartIcon } from './icons'
@@ -34,6 +39,7 @@ export function LikeButton({
     // Optimistic update, then reconcile with the server result.
     setLiked(!liked)
     setCount(count + (liked ? -1 : 1))
+    if (!liked) impactTick()
     startTransition(async () => {
       const result = await toggleLike(postId)
       setLiked(result.liked)
@@ -41,12 +47,28 @@ export function LikeButton({
     })
   }
 
+  // Double-tap gestures on the post body ask this button to like — routing
+  // through the same path keeps its optimistic state and server reconcile
+  // the single source of truth. Double-tap only ever LIKES, never unlikes.
+  useEffect(() => {
+    const onRequest = (e: Event) => {
+      const detail = (e as CustomEvent<PostActionRequestedDetail>).detail
+      if (detail?.postId !== postId || !authenticated || liked || pending) return
+      handleClick()
+    }
+    window.addEventListener(POST_LIKE_REQUESTED, onRequest)
+    return () => window.removeEventListener(POST_LIKE_REQUESTED, onRequest)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- handleClick is rebuilt per render; deps capture the latest like state
+  }, [postId, authenticated, liked, pending])
+
   return (
     <>
+      {/* -m-2/p-2 grows the tap target to ~36px+ without changing layout —
+          the visual button stays the same size for sighted alignment. */}
       <button
         onClick={handleClick}
         disabled={pending}
-        className={`flex items-center gap-1.5 text-sm transition-colors ${
+        className={`-m-2 flex items-center gap-1.5 p-2 text-sm transition-colors ${
           liked
             ? 'text-rose-500'
             : onDark

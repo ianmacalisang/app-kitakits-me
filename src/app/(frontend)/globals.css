@@ -113,10 +113,48 @@ html {
   /* iOS text inflation in landscape — keep authored sizes */
   -webkit-text-size-adjust: 100%;
   background-color: #f4f4f4;
+  /* Kill Chrome's native pull-to-refresh so the feed's custom gesture is the
+     only one that fires; the local rubber-band bounce is preserved. */
+  overscroll-behavior-y: contain;
 }
 
 * {
   -webkit-tap-highlight-color: transparent;
+}
+
+/* App chrome shouldn't behave like selectable document text — long-pressing
+   the nav or tapping through action buttons otherwise selects glyphs and
+   opens the iOS callout. Interactive elements get manipulation so rapid
+   taps can't trigger double-tap zoom anywhere the viewport allows it. */
+button,
+a,
+[role='button'],
+[data-app-dock],
+[data-app-header] {
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+/* Post media: suppress the iOS long-press save/share callout — the app has
+   its own photo viewer and action sheets. */
+video,
+img {
+  -webkit-touch-callout: none;
+}
+
+/* Native search cancel button — the header search renders its own clear
+   control, so suppress the duplicate iOS renders inside the field. */
+input[type='search']::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+/* Skip rendering offscreen feed cards — cheap scroll-perf win on low-end
+   devices; the intrinsic size approximates a card so scrollbars don't jump. */
+.post-card-cv {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 420px;
 }
 
 body {
@@ -452,6 +490,34 @@ body::after {
 /* No `from` — fades from the current opacity (may be mid-drag dimmed). */
 @keyframes fade-out {
   to {
+    opacity: 0;
+  }
+}
+
+/* Double-tap like — heart pops at the tap point, floats up, fades out.
+   Centered on the tap via translate(-50%,-50%) at every keyframe. */
+@utility animate-heart-burst {
+  animation: heart-burst 0.7s ease-out both;
+}
+
+@keyframes heart-burst {
+  0% {
+    transform: translate(-50%, -50%) scale(0.4);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  45% {
+    transform: translate(-50%, -50%) scale(1.15);
+    opacity: 1;
+  }
+  70% {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -62%) scale(1.05);
     opacity: 0;
   }
 }
@@ -1075,98 +1141,68 @@ html.dark::before {
 }
 
 /* -------------------------------------------------------------------
-   Auth screens (login / register / forgot / reset password): cardless
-   layout on the logo tile's charcoal gradient, so the shell launch handoff
-   (dark splash → dark login) is seamless. Text and labels flip light;
-   inputs stay the light glass style for contrast.
+   Auth screens (login / register / forgot / reset password): a light
+   floating card on a deep accent gradient — browser and native shell
+   alike, so the card chrome carries the light theme on the dark page.
 ------------------------------------------------------------------- */
 .auth-screen {
-  background: linear-gradient(
-    165deg,
-    var(--color-accent-500),
-    var(--color-accent-700) 45%,
-    var(--color-accent-950)
-  );
-  color-scheme: dark;
+  /* Layered monochrome aurora: film grain (inline SVG tile) over a soft
+     top spotlight, two corner counter-glows, a vignette, and the base
+     charcoal gradient. All layers are element backgrounds so nothing can
+     stack over the card content. */
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E"),
+    radial-gradient(85% 60% at 50% -10%, rgb(255 255 255 / 0.1), transparent 62%),
+    radial-gradient(60% 45% at 100% 105%, rgb(255 255 255 / 0.05), transparent 60%),
+    radial-gradient(55% 40% at 0% 95%, rgb(255 255 255 / 0.04), transparent 60%),
+    radial-gradient(140% 110% at 50% 40%, transparent 58%, rgb(0 0 0 / 0.28) 100%),
+    linear-gradient(178deg, var(--color-accent-800) 0%, var(--color-accent-950) 60%);
+  color-scheme: light;
+}
+.auth-card {
+  padding: 1.25rem;
+  border: 1px solid rgb(15 23 42 / 0.07);
+  border-radius: 1.25rem;
+  background: rgb(255 255 255 / 0.85);
+  box-shadow:
+    0 1px 2px rgb(15 23 42 / 0.04),
+    0 16px 40px -8px rgb(15 23 42 / 0.14);
+  backdrop-filter: blur(12px) saturate(1.4);
+}
+
+@media (min-width: 40rem) {
+  .auth-card {
+    padding: 1.75rem;
+  }
 }
 
 .auth-screen h2 {
-  color: var(--color-neutral-100);
+  color: var(--color-neutral-900);
   font-size: 1rem;
   letter-spacing: -0.01em;
 }
 
-.auth-screen label {
-  color: var(--color-neutral-300);
-}
-
-/* Dark glass fields — subtle translucent inputs with a hairline border read
-   modern on the dark page where the light glass style looked boxed-in. */
+/* Explicit light inputs so the card stays light even when the site theme
+   is dark (.dark .glass-input would otherwise flip them dark). */
 .auth-screen .glass-input {
-  background-color: rgb(255 255 255 / 0.06);
-  border-color: rgb(255 255 255 / 0.14);
-  color: var(--color-accent-50);
+  background-color: rgb(255 255 255 / 0.7);
+  border-color: var(--color-neutral-200);
+  color: var(--color-neutral-900);
   backdrop-filter: none;
 }
 
 .auth-screen .glass-input::placeholder {
-  color: var(--color-neutral-500);
+  color: var(--color-neutral-400);
 }
 
 .auth-screen .glass-input:focus {
-  background-color: rgb(255 255 255 / 0.1);
-  border-color: var(--color-neutral-300);
+  background-color: #ffffff;
+  border-color: var(--color-accent-400);
 }
 
-/* Soft glow under the brand mark so it lifts off the gradient. */
+/* Soft lift under the brand mark. */
 .auth-screen .mx-auto.w-fit > * {
-  filter: drop-shadow(0 10px 24px rgb(0 0 0 / 0.45));
-}
-
-/* The auth forms reuse light-page colors — remap the ones that are invisible
-   on the dark gradient: accent links (charcoal on charcoal), muted body
-   text, error text, and the dark checkbox fill. */
-.auth-screen .text-accent-700,
-.auth-screen .text-accent-600 {
-  color: var(--color-accent-100);
-}
-
-.auth-screen .text-neutral-500,
-.auth-screen .text-neutral-600 {
-  color: var(--color-neutral-300);
-}
-
-.auth-screen .text-red-600 {
-  color: var(--color-red-400);
-}
-
-.auth-screen input[type='checkbox'] {
-  accent-color: var(--color-accent-400);
-}
-
-/* btn-primary is a charcoal gradient — invisible on the charcoal page.
-   Invert it to a light pill with dark text, the monochrome equivalent of
-   a solid accent button. */
-.auth-screen .btn-primary {
-  background: linear-gradient(
-    to bottom right,
-    var(--color-accent-50),
-    var(--color-accent-200)
-  );
-  color: var(--color-accent-950);
-  box-shadow:
-    0 1px 2px rgb(0 0 0 / 0.35),
-    0 0 0 1px rgb(255 255 255 / 0.08) inset;
-}
-
-.auth-screen .btn-primary:hover {
-  filter: brightness(1.08);
-}
-
-/* The pending spinner inside the submit button inherits text-white — flip it
-   with the button's text color. */
-.auth-screen .btn-primary .text-white {
-  color: var(--color-accent-950);
+  filter: drop-shadow(0 8px 18px rgb(15 23 42 / 0.15));
 }
 
 /* On phones: larger-than-desktop touch targets but a compact rhythm — the
@@ -1196,4 +1232,17 @@ html.dark::before {
     padding-block: 0.7rem;
     font-size: 0.9rem;
   }
+}
+
+/* Fake fullscreen for the Capacitor Android WebView, which declines the
+   Fullscreen API — PostVideo toggles this on its container to cover the
+   viewport. inset:0 over-constrains the box so the card's height/margin
+   classes don't matter; z-index clears the header (z-40) and dock (z-30). */
+.video-pseudo-fs {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
 }

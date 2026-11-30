@@ -30,6 +30,7 @@ import { PhotoPost } from './PhotoPost'
 import { PostCard } from './PostCard'
 import { ReelPost } from './ReelPost'
 import { Spinner } from './Spinner'
+import { usePullToRefresh } from './usePullToRefresh'
 
 type CategoryFilter = PostCategory | 'all'
 
@@ -97,6 +98,10 @@ export function Feed({
   const categoryRef = useRef<HTMLDivElement>(null)
   const filterRestoredRef = useRef(false)
   const [resetNonce, setResetNonce] = useState(0)
+
+  // Pull-to-refresh — the native gesture on window-scrolled feeds; engages
+  // only at the top of the page and triggers router.refresh().
+  const ptr = usePullToRefresh()
 
   // New posts fetched in the background but not yet inserted — they sit
   // behind the pill until the user taps it or scrolls back to the top.
@@ -695,9 +700,24 @@ export function Feed({
       </div>
     ) : null
 
+  // Pull indicator — tracks the finger (rotation mirrors pull depth) and
+  // holds at a fixed height while the refresh runs.
+  const pullIndicator = (
+    <div
+      aria-hidden
+      className="flex items-end justify-center overflow-hidden transition-[height] duration-200 ease-out"
+      style={{ height: ptr.refreshing ? 40 : ptr.pull }}
+    >
+      <div className="mb-2" style={{ transform: `rotate(${ptr.pull * 4}deg)` }}>
+        <Spinner className="h-5 w-5" />
+      </div>
+    </div>
+  )
+
   if (posts.length === 0) {
     return (
-      <>
+      <div {...ptr.handlers}>
+        {pullIndicator}
         {filterBar}
         {pending ? (
           <div className="flex justify-center py-16">
@@ -708,13 +728,14 @@ export function Feed({
             {emptyAction}
           </EmptyState>
         )}
-      </>
+      </div>
     )
   }
 
   if (!timeline) {
     return (
-      <div>
+      <div {...ptr.handlers}>
+        {pullIndicator}
         {newPostsPill}
         {filterBar}
         {/* Photos → Instagram-feed-style cards; Videos → reels-style tall
@@ -739,7 +760,8 @@ export function Feed({
   }
 
   return (
-    <div>
+    <div {...ptr.handlers}>
+      {pullIndicator}
       {newPostsPill}
       <div className="flex flex-col">
         {posts.map((post, i) => {

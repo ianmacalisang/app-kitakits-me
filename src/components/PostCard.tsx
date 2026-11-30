@@ -15,14 +15,31 @@ import { createPortal } from 'react-dom'
 
 import { deletePost, togglePin } from '@/actions/posts'
 import { CATEGORY_TINTS, postCategory } from '@/lib/categories'
-import { emitPostDeleted } from '@/lib/events'
+import {
+  POST_SAVE_TOGGLED,
+  emitPostDeleted,
+  emitPostLikeRequested,
+  emitPostSaveRequested,
+  type PostSaveToggledDetail,
+} from '@/lib/events'
+import { impactTick } from '@/lib/haptics'
 import type { PostCardData } from '@/lib/serialize'
 
+import { ActionSheet, type ActionSheetItem } from './ActionSheet'
 import { Avatar } from './Avatar'
 import { BadgeMark } from './BadgeMark'
 import { CategoryChip, RepostBadge } from './CategoryChip'
 import { CommentsSheet } from './CommentsSheet'
-import { CommentIcon, LockIcon, PinIcon, TrashIcon, UsersIcon } from './icons'
+import {
+  BookmarkIcon,
+  CommentIcon,
+  ComposeIcon,
+  HeartIcon,
+  LockIcon,
+  PinIcon,
+  TrashIcon,
+  UsersIcon,
+} from './icons'
 import { ExpandableText } from './ExpandableText'
 import { LikeButton } from './LikeButton'
 import { RelativeTime } from './RelativeTime'
@@ -57,6 +74,17 @@ export const PostCard = memo(function PostCard({
   const [commentsOpen, setCommentsOpen] = useState(false)
   const [editOpen, setEditOpen] = useState(false)
   const [editClosing, setEditClosing] = useState(false)
+  const [actionsOpen, setActionsOpen] = useState(false)
+  // Mirrors the SaveButton's state so the long-press menu's label stays
+  // right after toggles — the button broadcasts POST_SAVE_TOGGLED.
+  const [savedByMe, setSavedByMe] = useState(post.savedByMe)
+  const [likeBurst, setLikeBurst] = useState<{ x: number; y: number; id: number } | null>(null)
+  const lastTapRef = useRef(0)
+  const longPressRef = useRef<{
+    timer: ReturnType<typeof setTimeout> | null
+    sx: number
+    sy: number
+  }>({ timer: null, sx: 0, sy: 0 })
 
   const imageUrls = useMemo(() => post.images.map((i) => i.url), [post.images])
   const closeComments = useCallback(() => setCommentsOpen(false), [])
@@ -127,6 +155,125 @@ export const PostCard = memo(function PostCard({
     })
   }
 
+  // Keep the long-press menu's save label in sync with SaveButton toggles.
+  useEffect(() => {
+    const onToggled = (e: Event) => {
+      const detail = (e as CustomEvent<PostSaveToggledDetail>).detail
+      if (detail?.postId === post.id) setSavedByMe(detail.saved)
+    }
+    window.addEventListener(POST_SAVE_TOGGLED, onToggled)
+    return () => window.removeEventListener(POST_SAVE_TOGGLED, onToggled)
+  }, [post.id])
+
+  // Card-level gestures: long-press / right-click → action sheet, touch
+  // double-tap → like (via the LikeButton's request event). Interactive
+  // elements are excluded so links, media controls, and the lightbox behave
+  // normally; mice are excluded from double-tap because double-click is a
+  // text-selection gesture on desktop.
+  const isInteractiveTarget = (target: EventTarget | null) =>
+    target instanceof HTMLElement &&
+    !!target.closest(
+      'a,button,input,textarea,select,video,[role="slider"],[contenteditable="true"]',
+    )
+
+  const openActions = useCallback(() => {
+    impactTick()
+    setActionsOpen(true)
+  }, [])
+
+  const onGestureTouchStart = (e: React.TouchEvent) => {
+    if (isInteractiveTarget(e.target)) return
+    const t = e.touches[0]
+    const lp = longPressRef.current
+    lp.sx = t.clientX
+    lp.sy = t.clientY
+    lp.timer = setTimeout(openActions, 500)
+  }
+
+  const onGestureTouchMove = (e: React.TouchEvent) => {
+    const lp = longPressRef.current
+    if (!lp.timer) return
+    const t = e.touches[0]
+    if (Math.hypot(t.clientX - lp.sx, t.clientY - lp.sy) > 12) {
+      clearTimeout(lp.timer)
+      lp.timer = null
+    }
+  }
+
+  const onGestureTouchEnd = () => {
+    const lp = longPressRef.current
+    if (lp.timer) {
+      clearTimeout(lp.timer)
+      lp.timer = null
+    }
+  }
+
+  const onContextMenu = (e: React.MouseEvent) => {
+    if (isInteractiveTarget(e.target)) return
+    e.preventDefault()
+    openActions()
+  }
+
+  const onArticlePointerUp = (e: React.PointerEvent) => {
+    if (e.pointerType === 'mouse' || isInteractiveTarget(e.target)) return
+    const now = Date.now()
+    if (now - lastTapRef.current < 320) {
+      lastTapRef.current = 0
+      const rect = e.currentTarget.getBoundingClientRect()
+      const id = now
+      setLikeBurst({ x: e.clientX - rect.left, y: e.clientY - rect.top, id })
+      window.setTimeout(() => setLikeBurst((b) => (b?.id === id ? null : b)), 750)
+      emitPostLikeRequested(post.id)
+    } else {
+      lastTapRef.current = now
+    }
+  }
+
+  const actionItems: ActionSheetItem[] = [
+    {
+      key: 'comments',
+      label: post.commentCount > 0 ? `Comments (${post.commentCount})` : 'Comments',
+      icon: <CommentIcon className="h-5 w-5" />,
+      onSelect: openComments,
+    },
+  ]
+  if (post.canEdit) {
+    if (!post.sharedPost) {
+      actionItems.push({
+        key: 'edit',
+        label: 'Edit post',
+        icon: <ComposeIcon className="h-5 w-5" />,
+        onSelect: () => setEditOpen(true),
+      })
+      // Pin is public-only, but stays available on a pinned post so it can
+      // still be unpinned after a visibility change (same rule as the header).
+      if (post.visibility === 'public' || post.pinned) {
+        actionItems.push({
+          key: 'pin',
+          label: post.pinned ? 'Unpin post' : 'Pin post',
+          icon: <PinIcon className="h-5 w-5" filled={post.pinned} />,
+          onSelect: handlePin,
+        })
+      }
+    }
+  } else {
+    actionItems.push({
+      key: 'save',
+      label: savedByMe ? 'Remove from saved' : 'Save post',
+      icon: <BookmarkIcon className="h-5 w-5" filled={savedByMe} />,
+      onSelect: () => emitPostSaveRequested(post.id),
+    })
+  }
+  if (post.canEdit) {
+    actionItems.push({
+      key: 'delete',
+      label: 'Delete post',
+      icon: <TrashIcon className="h-5 w-5" />,
+      danger: true,
+      onSelect: () => setDeleteOpen(true),
+    })
+  }
+
   // Share cards stay untinted — the embedded original carries the category.
   const categoryEntry = post.sharedPost ? undefined : postCategory(post.category)
   const sharedEntry = postCategory(post.sharedPost?.category)
@@ -135,10 +282,29 @@ export const PostCard = memo(function PostCard({
 
   return (
     <article
-      className={`glass rounded-3xl p-4 transition-transform duration-300 hover:-translate-y-0.5 ${
+      onTouchStart={onGestureTouchStart}
+      onTouchMove={onGestureTouchMove}
+      onTouchEnd={onGestureTouchEnd}
+      onTouchCancel={onGestureTouchEnd}
+      onContextMenu={onContextMenu}
+      onPointerUp={onArticlePointerUp}
+      className={`post-card-cv glass relative rounded-3xl p-4 transition-transform duration-300 hover:-translate-y-0.5 ${
         bleed ? 'bleed-x ' : ''
       }${categoryEntry ? CATEGORY_TINTS[categoryEntry.tint].card : ''}`}
     >
+      {/* Double-tap like burst — a heart flashes at the tap point. */}
+      {likeBurst && (
+        <span
+          aria-hidden
+          className="pointer-events-none absolute z-20 text-rose-500"
+          style={{ left: likeBurst.x, top: likeBurst.y }}
+        >
+          <HeartIcon
+            filled
+            className="motion-safe:animate-heart-burst h-16 w-16 drop-shadow-lg"
+          />
+        </span>
+      )}
       <div className="flex items-start justify-between gap-2">
         <Link href={profileHref(post.authorUsername)} className="flex min-w-0 items-center gap-3">
           <Avatar src={post.authorAvatarUrl} name={post.authorName} />
@@ -168,14 +334,14 @@ export const PostCard = memo(function PostCard({
               {!post.sharedPost && (
                 <button
                   onClick={() => setEditOpen(true)}
-                  className="text-neutral-500 transition-colors hover:text-neutral-900"
+                  className="-m-1 p-1 text-neutral-500 transition-colors hover:text-neutral-900"
                 >
                   Edit
                 </button>
               )}
               <button
                 onClick={() => setDeleteOpen(true)}
-                className="text-neutral-500 transition-colors hover:text-red-600"
+                className="-m-1 p-1 text-neutral-500 transition-colors hover:text-red-600"
               >
                 Delete
               </button>
@@ -264,7 +430,7 @@ export const PostCard = memo(function PostCard({
           type="button"
           onClick={openComments}
           aria-label="View comments"
-          className="flex items-center gap-1.5 text-sm text-neutral-500 transition-colors hover:text-neutral-900"
+          className="-m-2 flex items-center gap-1.5 p-2 text-sm text-neutral-500 transition-colors hover:text-neutral-900"
         >
           <CommentIcon className="h-5 w-5" />
           <span>{post.commentCount}</span>
@@ -340,6 +506,11 @@ export const PostCard = memo(function PostCard({
         authenticated={post.viewerAuthenticated}
         commentsDisabled={post.commentsDisabled}
       />
+
+      {/* Long-press / right-click action sheet */}
+      {actionsOpen && (
+        <ActionSheet items={actionItems} onCloseAction={() => setActionsOpen(false)} />
+      )}
 
       {/* Edit sheet */}
       {editOpen &&

@@ -54,7 +54,7 @@ export function ShareButton({
       <button
         onClick={handleClick}
         disabled={pending}
-        className={`flex items-center gap-1.5 text-sm transition-colors ${
+        className={`-m-2 flex items-center gap-1.5 p-2 text-sm transition-colors ${
           shared
             ? onDark
               ? 'text-accent-400'

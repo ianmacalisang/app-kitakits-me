@@ -36,6 +36,28 @@ export function emitPostUpdated(post: PostCardData) {
   window.dispatchEvent(new CustomEvent<PostUpdatedDetail>(POST_UPDATED, { detail: { post } }))
 }
 
+// Action requests — gesture surfaces (double-tap, long-press menus) ask the
+// owning button to run its toggle so its optimistic state and server
+// reconciliation stay the single source of truth.
+export const POST_LIKE_REQUESTED = 'kitakits:post-like-requested'
+export const POST_SAVE_REQUESTED = 'kitakits:post-save-requested'
+
+export interface PostActionRequestedDetail {
+  postId: number
+}
+
+export function emitPostLikeRequested(postId: number) {
+  window.dispatchEvent(
+    new CustomEvent<PostActionRequestedDetail>(POST_LIKE_REQUESTED, { detail: { postId } }),
+  )
+}
+
+export function emitPostSaveRequested(postId: number) {
+  window.dispatchEvent(
+    new CustomEvent<PostActionRequestedDetail>(POST_SAVE_REQUESTED, { detail: { postId } }),
+  )
+}
+
 // Server-pushed live events — the chat-server relays these over the app-wide
 // socket and ChatProvider re-dispatches them as window events, so any
 // component can subscribe without a context dependency.

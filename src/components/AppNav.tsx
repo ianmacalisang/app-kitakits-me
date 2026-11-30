@@ -8,6 +8,7 @@ import { logout } from '@/actions/auth'
 import { getNavBadgeCounts } from '@/actions/nav'
 import { searchUsers, updateTheme } from '@/actions/users'
 import { LIVE_EVENT, type LiveEventDetail } from '@/lib/events'
+import { deletePushToken } from '@/lib/pushToken'
 import type { PostVisibility, UserCardData } from '@/lib/serialize'
 
 import { Avatar } from './Avatar'
@@ -154,6 +155,7 @@ function HeaderSearch() {
     >
       <SearchIcon className="pointer-events-none absolute left-3.5 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-neutral-400" />
       <input
+        type="search"
         value={value}
         onChange={(e) => handleChange(e.target.value)}
         onKeyDown={handleKeyDown}
@@ -170,6 +172,9 @@ function HeaderSearch() {
           active >= 0 && results[active] ? `header-search-option-${results[active].id}` : undefined
         }
         autoComplete="off"
+        autoCapitalize="none"
+        autoCorrect="off"
+        enterKeyHint="search"
         className="glass-input h-9 rounded-full py-0 pl-10 pr-9 text-sm"
       />
       <span className="absolute right-2.5 top-1/2 flex -translate-y-1/2 items-center">
@@ -455,6 +460,9 @@ export function AppNav({
     // Drop cached pages/media so the next user of this device can't read them.
     navigator.serviceWorker?.controller?.postMessage('CLEAR_CACHES')
     startTransition(async () => {
+      // Detach this device's push token while the session cookie is still
+      // valid — otherwise notifications keep arriving on a signed-out device.
+      await deletePushToken()
       await logout()
     })
   }
@@ -638,7 +646,7 @@ export function AppNav({
       <nav
         ref={dockRef}
         data-app-dock
-        className="glass fixed inset-x-0 bottom-0 z-30 mx-auto flex max-w-3xl items-center px-3 py-1.5 max-sm:rounded-none max-sm:border-x-0 max-sm:pb-[0.75rem] sm:inset-x-4 sm:bottom-[max(1.25rem,env(safe-area-inset-bottom))] sm:rounded-full"
+        className="glass fixed inset-x-0 bottom-0 z-30 mx-auto flex max-w-3xl items-center px-3 py-1.5 max-sm:rounded-none max-sm:border-x-0 max-sm:pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:inset-x-4 sm:bottom-[max(1.25rem,env(safe-area-inset-bottom))] sm:rounded-full"
       >
         {/* Sliding pill — fills the active item's slot, glides on navigation */}
         <span

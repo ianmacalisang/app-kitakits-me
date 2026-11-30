@@ -24,7 +24,7 @@ export function ReelPost({ post }: { post: PostCardData }) {
   const closeComments = useCallback(() => setCommentsOpen(false), [])
 
   return (
-    <article className="bleed-x relative h-[75dvh] w-full overflow-hidden rounded-3xl bg-neutral-950">
+    <article className="post-card-cv bleed-x relative h-[75dvh] w-full overflow-hidden rounded-3xl bg-neutral-950">
       {post.video && <PostVideo video={post.video} variant="reel" />}
 
       {/* Legibility scrim behind the caption + rail */}

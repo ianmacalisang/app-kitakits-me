@@ -2,19 +2,57 @@
 
 import { Capacitor } from '@capacitor/core'
 import { useRouter } from 'next/navigation'
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
+
+import { storePushToken } from '@/lib/pushToken'
+
+const APP_HOSTS = ['kitakits.me', 'www.kitakits.me']
+const APP_ROOTS = ['/', '/home', '/login']
+
+// Resumes fresher than this keep in-memory state; longer backgrounding
+// leaves badge counts and feeds stale, so the app refetches on return.
+const RESUME_REFRESH_AFTER_MS = 60_000
 
 // Bridges the Capacitor shell and the web app: status-bar styling, the
-// Android hardware back button, universal/app links, and push registration.
-// Renders nothing and every effect no-ops in a regular browser. Plugin
-// modules are imported lazily so the web bundle doesn't pay for them.
-export function NativeBridge({ theme }: { theme: string }) {
+// Android hardware back button, universal/app links (warm + cold start),
+// foreground refresh, and push registration. Renders nothing and every
+// effect no-ops in a regular browser. Plugin modules are imported lazily so
+// the web bundle doesn't pay for them.
+export function NativeBridge({
+  theme,
+  isAuthenticated,
+}: {
+  theme: string
+  isAuthenticated: boolean
+}) {
   const router = useRouter()
+  // getLaunchUrl() returns the launch URL for the app's whole lifetime —
+  // consume it once or every effect re-run would re-navigate to it.
+  const launchUrlHandled = useRef(false)
 
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return
     let cancelled = false
+    let backgroundedAt = 0
     const cleanups: (() => void)[] = []
+
+    // 'system' resolves through the OS preference at apply time; the media
+    // query re-applies when the user flips it while the app is open —
+    // otherwise a light-mode phone gets invisible light glyphs.
+    const prefersDark = () =>
+      theme === 'dark' ||
+      (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+
+    const routeExternalUrl = (url: string) => {
+      try {
+        const target = new URL(url)
+        if (APP_HOSTS.includes(target.hostname)) {
+          router.push(target.pathname + target.search + target.hash)
+        }
+      } catch {
+        /* malformed URL — ignore */
+      }
+    }
 
     const setup = async () => {
       const [{ StatusBar, Style }, { App }, { PushNotifications }] = await Promise.all([
@@ -25,36 +63,56 @@ export function NativeBridge({ theme }: { theme: string }) {
       if (cancelled) return
 
       // Dark theme → light status-bar glyphs; light theme → dark glyphs.
-      StatusBar.setStyle({
-        style: theme === 'dark' || theme === 'system' ? Style.Dark : Style.Light,
-      }).catch(() => {})
+      const applyStatusBar = () =>
+        StatusBar.setStyle({ style: prefersDark() ? Style.Dark : Style.Light }).catch(() => {})
+      applyStatusBar()
+      const themeMq = window.matchMedia('(prefers-color-scheme: dark)')
+      themeMq.addEventListener('change', applyStatusBar)
+      cleanups.push(() => themeMq.removeEventListener('change', applyStatusBar))
 
-      // Hardware back: walk the web history like the browser back button;
-      // at the app roots there's nowhere to go, so exit instead.
+      // Hardware back: pseudo-fullscreen video claims it first (the Android
+      // WebView declines the Fullscreen API, so PostVideo fakes it with a
+      // fixed overlay — see .video-pseudo-fs), then web history; at the app
+      // roots the app backgrounds instead of exiting.
       const backSub = App.addListener('backButton', ({ canGoBack }) => {
-        if (canGoBack && !['/', '/home', '/login'].includes(window.location.pathname)) {
+        if (document.querySelector('.video-pseudo-fs')) {
+          window.dispatchEvent(new CustomEvent('app:exit-pseudo-fs'))
+          return
+        }
+        if (canGoBack && !APP_ROOTS.includes(window.location.pathname)) {
           window.history.back()
         } else {
-          App.exitApp()
+          App.minimizeApp()
         }
       })
       cleanups.push(() => void backSub.then((s) => s.remove()))
 
-      // Universal Links / App Links → in-app navigation.
-      const urlSub = App.addListener('appUrlOpen', ({ url }) => {
-        try {
-          const target = new URL(url)
-          if (['kitakits.me', 'www.kitakits.me'].includes(target.hostname)) {
-            router.push(target.pathname + target.search + target.hash)
-          }
-        } catch {
-          /* malformed URL — ignore */
+      // Universal Links / App Links → in-app navigation. appUrlOpen only
+      // fires while the app is running; getLaunchUrl covers cold starts,
+      // where server.url would otherwise always land on /home.
+      const urlSub = App.addListener('appUrlOpen', ({ url }) => routeExternalUrl(url))
+      cleanups.push(() => void urlSub.then((s) => s.remove()))
+      if (!launchUrlHandled.current) {
+        launchUrlHandled.current = true
+        const launch = await App.getLaunchUrl().catch(() => null)
+        if (!cancelled && launch?.url) routeExternalUrl(launch.url)
+      }
+
+      // Returning from a long background → refetch server components so the
+      // feed and nav badges aren't stale.
+      const stateSub = App.addListener('appStateChange', ({ isActive }) => {
+        if (!isActive) {
+          backgroundedAt = Date.now()
+        } else if (Date.now() - backgroundedAt > RESUME_REFRESH_AFTER_MS) {
+          router.refresh()
         }
       })
-      cleanups.push(() => void urlSub.then((s) => s.remove()))
+      cleanups.push(() => void stateSub.then((s) => s.remove()))
 
-      // Push: register on login state so tokens land on the right user.
+      // Push: persist each registration token so logout can detach this
+      // device from the account (see src/lib/pushToken.ts).
       const regSub = PushNotifications.addListener('registration', ({ value: token }) => {
+        storePushToken(token)
         fetch('/api/native/push-token', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -70,6 +128,11 @@ export function NativeBridge({ theme }: { theme: string }) {
       )
       cleanups.push(() => void regSub.then((s) => s.remove()))
       cleanups.push(() => void tapSub.then((s) => s.remove()))
+
+      // Only prompt/register once signed in — asking at first launch burns
+      // the one-shot OS prompt before the user has seen any value, and the
+      // token couldn't be bound to an account anyway.
+      if (!isAuthenticated) return
 
       const perm = await PushNotifications.checkPermissions()
       if (cancelled) return
@@ -87,9 +150,9 @@ export function NativeBridge({ theme }: { theme: string }) {
       cancelled = true
       cleanups.forEach((fn) => fn())
     }
-    // Re-run on auth-ish route changes is unnecessary — listeners persist;
-    // theme is the only value that should re-apply.
-  }, [router, theme])
+    // Re-running on isAuthenticated covers the login transition — listeners
+    // are torn down and rebuilt, and push registration finally runs.
+  }, [router, theme, isAuthenticated])
 
   return null
 }

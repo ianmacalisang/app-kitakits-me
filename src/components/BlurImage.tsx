@@ -29,6 +29,10 @@ export const BlurImage = memo(function BlurImage({
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
+      // Below-fold media shouldn't compete with what's on screen — callers
+      // can still pass loading="eager" for above-the-fold images.
+      loading="lazy"
+      decoding="async"
       {...props}
       ref={ref}
       alt={alt}

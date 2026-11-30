@@ -22,12 +22,14 @@ export default async function LoginPage({
   return (
     <main className="auth-screen flex min-h-dvh flex-col px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-[max(2rem,env(safe-area-inset-top))] sm:py-8">
       <div className="flex flex-1 items-center justify-center">
-        <div className="animate-page-in w-full max-w-sm">
-          <div className="mx-auto mb-2 w-fit">
-            <BrandMark size="lg" />
+        <div className="animate-page-in auth-card w-full max-w-sm">
+          <div className="mx-auto mb-1.5 w-fit">
+            <BrandMark size="md" />
           </div>
-          <h1 className="mt-3 text-center text-lg font-semibold text-neutral-100">Log in</h1>
-          <div className="mt-6">
+          <h1 className="mt-2 text-center text-base font-semibold text-neutral-900">
+            Log in to your account.
+          </h1>
+          <div className="mt-4">
             <LoginForm next={safeNext ?? undefined} />
           </div>
         </div>

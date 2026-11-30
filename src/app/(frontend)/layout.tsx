@@ -95,7 +95,7 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
       </head>
       <body>
         <StaleBuildGuard />
-        <NativeBridge theme={theme} />
+        <NativeBridge theme={theme} isAuthenticated={!!user} />
         <BrandingProvider branding={settings}>
           {children}
           {/* Installed-PWA launch screen — shown only under `html.is-pwa`

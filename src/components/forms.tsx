@@ -44,6 +44,7 @@ function PasswordField({
   defaultValue,
   invalid,
   onChange,
+  enterKeyHint,
 }: {
   id: string
   name?: string
@@ -54,6 +55,7 @@ function PasswordField({
   defaultValue?: string
   invalid?: boolean
   onChange?: (e: React.ChangeEvent<HTMLInputElement>) => void
+  enterKeyHint?: 'enter' | 'done' | 'go' | 'next' | 'previous' | 'search' | 'send'
 }) {
   const [show, setShow] = useState(false)
 
@@ -70,6 +72,7 @@ function PasswordField({
           required
           minLength={minLength}
           autoComplete={autoComplete}
+          enterKeyHint={enterKeyHint}
           defaultValue={defaultValue}
           onChange={onChange}
           aria-invalid={invalid}
@@ -80,7 +83,7 @@ function PasswordField({
           onClick={() => setShow((v) => !v)}
           aria-label={show ? 'Hide password' : 'Show password'}
           aria-pressed={show}
-          className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-neutral-400 transition-colors hover:text-neutral-600"
+          className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-lg p-2 text-neutral-400 transition-colors hover:text-neutral-600"
         >
           {show ? <EyeOffIcon className="h-5 w-5" /> : <EyeIcon className="h-5 w-5" />}
         </button>
@@ -109,7 +112,9 @@ export function LoginForm({ next }: { next?: string }) {
           autoComplete="email"
           inputMode="email"
           autoCapitalize="none"
+          autoCorrect="off"
           spellCheck={false}
+          enterKeyHint="next"
           placeholder="you@example.com"
           defaultValue={state.values?.email}
           className={inputClass}
@@ -119,6 +124,7 @@ export function LoginForm({ next }: { next?: string }) {
         id="password"
         autoComplete="current-password"
         defaultValue={state.values?.password}
+        enterKeyHint="go"
       />
       <div className="-mt-1 flex items-center justify-between">
         <label
@@ -194,7 +200,9 @@ export function ForgotPasswordForm() {
           autoComplete="email"
           inputMode="email"
           autoCapitalize="none"
+          autoCorrect="off"
           spellCheck={false}
+          enterKeyHint="go"
           placeholder="you@example.com"
           className={inputClass}
         />
@@ -237,6 +245,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
         id="password"
         autoComplete="new-password"
         minLength={8}
+        enterKeyHint="next"
         onChange={(e) => setPassword(e.target.value)}
         hint={<p className={`${hintClass} text-neutral-400`}>At least 8 characters.</p>}
       />
@@ -245,6 +254,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
         name="confirmPassword"
         label="Confirm password"
         autoComplete="new-password"
+        enterKeyHint="go"
         onChange={(e) => setConfirm(e.target.value)}
         invalid={confirmMismatch}
         hint={
@@ -349,6 +359,8 @@ export function RegisterForm({
           required
           autoFocus
           autoComplete="name"
+          autoCapitalize="words"
+          enterKeyHint="next"
           maxLength={80}
           placeholder="Juan Dela Cruz"
           defaultValue={state.values?.name}
@@ -374,6 +386,8 @@ export function RegisterForm({
             autoComplete="username"
             autoCapitalize="none"
             spellCheck={false}
+            autoCorrect="off"
+            enterKeyHint="next"
             pattern="[a-zA-Z0-9_]{3,30}"
             minLength={3}
             maxLength={30}
@@ -406,7 +420,9 @@ export function RegisterForm({
           autoComplete="email"
           inputMode="email"
           autoCapitalize="none"
+          autoCorrect="off"
           spellCheck={false}
+          enterKeyHint="next"
           placeholder="you@example.com"
           defaultValue={state.values?.email}
           className={inputClass}
@@ -416,6 +432,7 @@ export function RegisterForm({
         id="password"
         autoComplete="new-password"
         minLength={8}
+        enterKeyHint="next"
         defaultValue={state.values?.password}
         onChange={(e) => setPassword(e.target.value)}
         hint={<p className={`${hintClass} text-neutral-400`}>At least 8 characters.</p>}
@@ -425,6 +442,7 @@ export function RegisterForm({
         name="confirmPassword"
         label="Confirm password"
         autoComplete="new-password"
+        enterKeyHint="go"
         defaultValue={state.values?.confirmPassword}
         onChange={(e) => setConfirm(e.target.value)}
         invalid={confirmMismatch}

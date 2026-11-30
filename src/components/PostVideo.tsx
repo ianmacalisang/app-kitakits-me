@@ -214,14 +214,16 @@ export const PostVideo = memo(function PostVideo({
     document.addEventListener('fullscreenchange', onFs)
     el?.addEventListener('webkitbeginfullscreen', onWebkitFs)
     el?.addEventListener('webkitendfullscreen', onWebkitFs)
-    // Fullscreen is offered only where a real fullscreen path exists: the
-    // native player (iOS/WKWebView) or the DOM API outside the shell. The
-    // Capacitor Android WebView declines fullscreen natively while Blink
-    // still flips fullscreenElement — the container would expand in-page
-    // and stretch the layout.
+    // Fullscreen is offered wherever a working path exists: the native
+    // player (iOS/WKWebView), the DOM API outside the shell, or — on the
+    // Capacitor Android WebView, which declines fullscreen natively while
+    // Blink still flips fullscreenElement — the fixed-overlay pseudo
+    // fullscreen toggleFullscreen implements instead.
     setFsSupported(
       Boolean(el?.webkitEnterFullscreen) ||
-        (!Capacitor.isNativePlatform() && document.fullscreenEnabled),
+        (Capacitor.isNativePlatform()
+          ? Capacitor.getPlatform() === 'android'
+          : document.fullscreenEnabled),
     )
     return () => {
       document.removeEventListener('fullscreenchange', onFs)
@@ -284,8 +286,24 @@ export const PostVideo = memo(function PostVideo({
     }
     // The Capacitor Android WebView declines fullscreen natively but Blink
     // still flips fullscreenElement — requesting it would expand this
-    // container in-page and stretch the layout, so it's a no-op.
-    if (Capacitor.isNativePlatform()) return
+    // container in-page and stretch the layout. Fake it with a fixed overlay
+    // (see .video-pseudo-fs in globals.css); the hardware back button exits
+    // via the app:exit-pseudo-fs event NativeBridge dispatches.
+    if (Capacitor.isNativePlatform()) {
+      const container = containerRef.current
+      if (!container) return
+      const entering = container.classList.toggle('video-pseudo-fs')
+      setFullscreen(entering)
+      if (entering) {
+        const exit = () => {
+          container.classList.remove('video-pseudo-fs')
+          setFullscreen(false)
+          window.removeEventListener('app:exit-pseudo-fs', exit)
+        }
+        window.addEventListener('app:exit-pseudo-fs', exit)
+      }
+      return
+    }
     void containerRef.current?.requestFullscreen()
   }
 

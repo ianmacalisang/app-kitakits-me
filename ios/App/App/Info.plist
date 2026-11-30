@@ -12,6 +12,21 @@
 	<string>Kitakits needs access to your photo library so you can choose photos and videos to share.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Kitakits can save images you choose to keep to your photo library.</string>
+	<!-- Keeps LiveKit voice/video room audio alive when the app is
+	     backgrounded — WKWebView suspends media capture without it. -->
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>audio</string>
+	</array>
+	<!-- Enables the Service Worker API in WKWebView (paired with
+	     limitsNavigationsToAppBoundDomains in capacitor.config.ts) so sw.js
+	     caching/offline works in the app like it does on Android. Max 10
+	     domains, no wildcards — each subdomain needs its own entry. -->
+	<key>WKAppBoundDomains</key>
+	<array>
+		<string>kitakits.me</string>
+		<string>www.kitakits.me</string>
+	</array>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>

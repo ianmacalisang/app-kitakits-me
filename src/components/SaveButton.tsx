@@ -1,9 +1,14 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useEffect, useState, useTransition } from 'react'
 
 import { toggleSave } from '@/actions/saves'
-import { POST_SAVE_TOGGLED, type PostSaveToggledDetail } from '@/lib/events'
+import {
+  POST_SAVE_REQUESTED,
+  POST_SAVE_TOGGLED,
+  type PostActionRequestedDetail,
+  type PostSaveToggledDetail,
+} from '@/lib/events'
 
 import { AuthPrompt } from './AuthPrompt'
 import { BookmarkIcon } from './icons'
@@ -48,12 +53,25 @@ export function SaveButton({
     })
   }
 
+  // Long-press menus ask this button to toggle — same reasoning as
+  // LikeButton's like-request listener.
+  useEffect(() => {
+    const onRequest = (e: Event) => {
+      const detail = (e as CustomEvent<PostActionRequestedDetail>).detail
+      if (detail?.postId !== postId || !authenticated || pending) return
+      handleClick()
+    }
+    window.addEventListener(POST_SAVE_REQUESTED, onRequest)
+    return () => window.removeEventListener(POST_SAVE_REQUESTED, onRequest)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- handleClick is rebuilt per render; deps capture the latest save state
+  }, [postId, authenticated, saved, pending])
+
   return (
     <>
       <button
         onClick={handleClick}
         disabled={pending}
-        className={`flex items-center gap-1.5 text-sm transition-colors ${
+        className={`-m-2 flex items-center gap-1.5 p-2 text-sm transition-colors ${
           saved
             ? onDark
               ? 'text-accent-400'

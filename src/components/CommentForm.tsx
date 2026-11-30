@@ -37,6 +37,7 @@ export function CommentForm({
           value={content}
           onChange={(e) => setContent(e.target.value)}
           placeholder="Write a comment…"
+          enterKeyHint="send"
           maxLength={1000}
           className="w-full rounded-full border border-neutral-200/60 bg-white/60 px-4 py-2 text-sm outline-none backdrop-blur-sm transition-all placeholder:text-neutral-400 focus:border-accent-400 focus:bg-white/80 focus:ring-4 focus:ring-accent-500/10"
         />
