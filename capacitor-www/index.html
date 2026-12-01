@@ -50,6 +50,11 @@
     <p>You&rsquo;re offline. Check your connection and try again.</p>
     <button onclick="location.href='https://www.kitakits.me/home'">Retry</button>
     <script>
+      // This page is the native error fallback — the splash is configured to
+      // stay up until hidden, so lift it now or it would cover this screen.
+      try {
+        window.Capacitor?.Plugins?.SplashScreen?.hide()
+      } catch (e) {}
       // Jump back to the live app as soon as connectivity returns — a plain
       // reload() would only re-render this bundled page.
       window.addEventListener('online', () => {

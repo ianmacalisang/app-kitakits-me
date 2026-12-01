@@ -1,7 +1,8 @@
 // Kitakits service worker — runtime caching for offline use.
 //
 // Strategy:
-//   - Navigations + RSC flight payloads: network-first, cached page, then /offline.html
+//   - Navigations + RSC flight payloads: network-first (via navigation
+//     preload when available), cached page, then /offline.html
 //   - /_next/static + /icons: cache-first (content-hashed, immutable)
 //   - Other same-origin GETs: stale-while-revalidate
 //   - Cross-origin: only images are cached (UploadThing/CDN); everything else passes through
@@ -10,7 +11,7 @@
 // intercepted), /admin, and /api responses (auth-sensitive REST endpoints).
 // Bump VERSION to force a full cache refresh on the next activate.
 
-const VERSION = 'v7'
+const VERSION = 'v8'
 
 // Offline page/RSC fallbacks older than this are never served: they carry
 // server-action IDs from a dead build, and reviving them just makes the
@@ -33,7 +34,20 @@ const MEDIA_CACHE = `kitakits-media-${VERSION}`
 const ALL_CACHES = [STATIC_CACHE, PAGES_CACHE, MEDIA_CACHE]
 const OFFLINE_URL = '/offline.html'
 
-const PRECACHE = [OFFLINE_URL, '/icons/icon-192.png', '/icons/icon-512.png']
+// Pages and media accumulate between version bumps — without caps they grow
+// until the browser evicts the whole origin (losing the offline page too).
+// The caps keep the most recent entries; cache.keys() returns insertion
+// order so the oldest are evicted first.
+const MEDIA_CACHE_MAX_ENTRIES = 200
+const PAGES_CACHE_MAX_ENTRIES = 50
+const CACHE_LIMITS = {
+  [PAGES_CACHE]: PAGES_CACHE_MAX_ENTRIES,
+  [MEDIA_CACHE]: MEDIA_CACHE_MAX_ENTRIES,
+}
+// keys() scans are cheap but not free — only trim every N puts per cache.
+const TRIM_EVERY_N_PUTS = 20
+
+const PRECACHE_STATIC = [OFFLINE_URL, '/icons/icon-192.png', '/icons/icon-512.png']
 
 // Cross-origin <img> fetches produce 'opaque' responses (status 0) — those are
 // still valid to cache; 'error' responses are not.
@@ -42,32 +56,67 @@ const isCacheableResponse = (response) =>
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches
-      .open(STATIC_CACHE)
-      .then((cache) => cache.addAll(PRECACHE))
-      .then(() => self.skipWaiting()),
+    Promise.all([
+      caches.open(STATIC_CACHE).then((cache) => cache.addAll(PRECACHE_STATIC)),
+      // /login is precached so logged-out launches and offline navigations
+      // paint instantly. Not via addAll: logged-in sessions get redirected
+      // to /home, and caching that under the /login key would serve the
+      // authed feed to the logged-out flow. Skip on redirect/failure — the
+      // page still caches on first real visit.
+      caches.open(PAGES_CACHE).then(async (cache) => {
+        const response = await fetch('/login').catch(() => null)
+        if (response?.ok && !response.redirected) await cache.put('/login', response)
+      }),
+    ]).then(() => self.skipWaiting()),
   )
 })
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches
-      .keys()
-      .then((keys) =>
-        Promise.all(
-          keys
-            .filter((key) => key.startsWith('kitakits-') && !ALL_CACHES.includes(key))
-            .map((key) => caches.delete(key)),
+    Promise.all([
+      caches
+        .keys()
+        .then((keys) =>
+          Promise.all(
+            keys
+              .filter((key) => key.startsWith('kitakits-') && !ALL_CACHES.includes(key))
+              .map((key) => caches.delete(key)),
+          ),
         ),
-      )
-      .then(() => self.clients.claim()),
+      // Starts the navigation fetch in parallel with worker startup —
+      // without it every cold navigation pays the SW boot cost first.
+      // Unsupported engines resolve the preload to undefined harmlessly.
+      self.registration.navigationPreload?.enable().catch(() => {}),
+      trimCache(PAGES_CACHE, PAGES_CACHE_MAX_ENTRIES),
+      trimCache(MEDIA_CACHE, MEDIA_CACHE_MAX_ENTRIES),
+    ]).then(() => self.clients.claim()),
   )
 })
+
+const putsByCache = new Map()
+
+const trimCache = async (cacheName, maxEntries) => {
+  const cache = await caches.open(cacheName)
+  const keys = await cache.keys()
+  const excess = keys.length - maxEntries
+  if (excess <= 0) return
+  await Promise.all(keys.slice(0, excess).map((key) => cache.delete(key)))
+}
 
 const putInCache = async (cacheName, request, response) => {
   if (!isCacheableResponse(response)) return
   const cache = await caches.open(cacheName)
   await cache.put(request, response.clone())
+
+  const limit = CACHE_LIMITS[cacheName]
+  if (!limit) return
+  const puts = (putsByCache.get(cacheName) ?? 0) + 1
+  if (puts >= TRIM_EVERY_N_PUTS) {
+    putsByCache.set(cacheName, 0)
+    await trimCache(cacheName, limit)
+  } else {
+    putsByCache.set(cacheName, puts)
+  }
 }
 
 // A cache match only counts if it's fresh enough — the `Date` response
@@ -81,9 +130,13 @@ const freshCachedMatch = async (request, maxAgeMs) => {
   return Date.now() - fetchedAt < maxAgeMs ? cached : null
 }
 
-const networkFirst = async (request, cacheName, fallbackUrl, maxAgeMs) => {
+// preloadResponse (navigations only, when navigation preload is enabled)
+// resolves to a response already in flight from before the worker booted;
+// it's preferred over a fresh fetch and falls back to fetch when absent.
+const networkFirst = async (request, cacheName, fallbackUrl, maxAgeMs, preloadResponse) => {
   try {
-    const response = await fetch(request)
+    const preloaded = preloadResponse ? await preloadResponse.catch(() => null) : null
+    const response = preloaded ?? (await fetch(request))
     await putInCache(cacheName, request, response)
     return response
   } catch {
@@ -151,7 +204,15 @@ self.addEventListener('fetch', (event) => {
     if (url.pathname.startsWith('/admin') || url.pathname.startsWith('/api')) return
 
     if (request.mode === 'navigate') {
-      event.respondWith(networkFirst(request, PAGES_CACHE, OFFLINE_URL, PAGES_CACHE_MAX_AGE_MS))
+      event.respondWith(
+        networkFirst(
+          request,
+          PAGES_CACHE,
+          OFFLINE_URL,
+          PAGES_CACHE_MAX_AGE_MS,
+          event.preloadResponse,
+        ),
+      )
       return
     }
 

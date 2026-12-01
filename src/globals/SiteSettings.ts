@@ -1,3 +1,4 @@
+import { revalidateTag } from 'next/cache'
 import type { GlobalConfig } from 'payload'
 
 import { isAdmin } from '../access'
@@ -11,6 +12,17 @@ export const SiteSettings: GlobalConfig = {
     // Read publicly — the login, register, and public profile pages need it.
     read: () => true,
     update: isAdmin,
+  },
+  hooks: {
+    afterChange: [
+      // Drop the cross-request settings cache (see src/lib/settings.ts) so
+      // branding edits apply on the next render instead of waiting out the TTL.
+      () => {
+        try {
+          revalidateTag('site-settings', { expire: 0 })
+        } catch {}
+      },
+    ],
   },
   fields: [
     {

@@ -55,11 +55,26 @@ export function NativeBridge({
     }
 
     const setup = async () => {
-      const [{ StatusBar, Style }, { App }, { PushNotifications }] = await Promise.all([
-        import('@capacitor/status-bar'),
-        import('@capacitor/app'),
-        import('@capacitor/push-notifications'),
-      ])
+      const [{ StatusBar, Style }, { App }, { PushNotifications }, { SplashScreen }] =
+        await Promise.all([
+          import('@capacitor/status-bar'),
+          import('@capacitor/app'),
+          import('@capacitor/push-notifications'),
+          import('@capacitor/splash-screen'),
+        ])
+      // The splash is held from launch (launchAutoHide: false) — lift it
+      // once the app has painted a real frame. The load listener covers
+      // cold loads; readyState 'complete' covers SPA mounts. The timeout
+      // is the guarantee it can never stick if the load stalls.
+      const hideSplash = () => SplashScreen.hide().catch(() => {})
+      const hideAfterPaint = () =>
+        requestAnimationFrame(() => requestAnimationFrame(hideSplash))
+      if (document.readyState === 'complete') {
+        hideAfterPaint()
+      } else {
+        window.addEventListener('load', hideAfterPaint, { once: true })
+      }
+      setTimeout(hideSplash, 4000)
       if (cancelled) return
 
       // Dark theme → light status-bar glyphs; light theme → dark glyphs.

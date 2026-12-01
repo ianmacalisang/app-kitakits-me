@@ -172,8 +172,15 @@ html[data-chrome-hidden] {
 
 html {
   -webkit-font-smoothing: antialiased;
+  /* Match the antialiased weight on Firefox/macOS so glyphs don't render
+     heavier than Chrome/Safari */
+  -moz-osx-font-smoothing: grayscale;
+  /* Sharper shaping at small sizes — enables kerning and ligature-aware
+     glyph positioning, which matters on mobile rasterizers */
+  text-rendering: optimizeLegibility;
   /* iOS text inflation in landscape — keep authored sizes */
   -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
   background-color: #f4f4f4;
   /* Kill Chrome's native pull-to-refresh so the feed's custom gesture is the
      only one that fires; the local rubber-band bounce is preserved. */
@@ -446,6 +453,40 @@ body::after {
        zeroing the full shorthand would also pin the color, blocking the
        dark glass border-color from re-applying when un-bled (.chrome-float). */
     border-inline-width: 0;
+  }
+}
+
+/* Mobile type floor — Poppins' wide geometric forms blur below ~11px on
+   standard-density phone screens, so the smallest size utilities step up
+   on narrow viewports (8–9px→10px, 10px→11px, 11px→12px, text-xs 12px→13px).
+   Covers badges, timestamps, tab labels, and metadata everywhere without
+   touching the hundreds of call sites. Unlayered so it beats the
+   same-named utilities — same technique as the dark-theme remaps. */
+@media (max-width: 639px) {
+  .text-\[8px\] {
+    font-size: 10px;
+  }
+  .text-\[9px\] {
+    font-size: 10px;
+  }
+  .text-\[10px\] {
+    font-size: 11px;
+  }
+  .text-\[11px\] {
+    font-size: 12px;
+  }
+  .text-xs {
+    font-size: 13px;
+  }
+
+  /* Field text stays at iOS's 16px no-zoom threshold app-wide — the auth
+     screens already do this (their comment explains the auto-zoom); the
+     max() floor preserves larger authored sizes. Guards the viewport's
+     maximumScale lock and reads better on phones regardless. */
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='hidden']),
+  textarea,
+  select {
+    font-size: max(16px, 1em);
   }
 }
 

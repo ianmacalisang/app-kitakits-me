@@ -17,6 +17,45 @@ const poppins = Poppins({
   display: 'swap',
 })
 
+// Warm the connection to media/streaming origins before the first <img> or
+// video requests them — in the WebView shell this saves a full DNS+TLS
+// round-trip on cold start. https origins get preconnect; everything else
+// (the wss chat endpoint) gets a cheap dns-prefetch.
+const originOf = (value?: string): string | undefined => {
+  try {
+    const url = value && new URL(value)
+    return url && url.protocol === 'https:' ? url.origin : undefined
+  } catch {
+    return undefined
+  }
+}
+
+const PRECONNECT_ORIGINS = Array.from(
+  new Set(
+    [
+      originOf(process.env.NEXT_PUBLIC_CDN_URL),
+      originOf(process.env.BUNNY_STREAM_HOSTNAME),
+      'https://utfs.io',
+    ].filter((o): o is string => Boolean(o)),
+  ),
+)
+
+const DNS_PREFETCH_HOSTS = Array.from(
+  new Set(
+    [
+      (() => {
+        try {
+          return new URL(process.env.NEXT_PUBLIC_CHAT_WS_URL ?? '').hostname || undefined
+        } catch {
+          return undefined
+        }
+      })(),
+    ]
+      .concat(PRECONNECT_ORIGINS.map((o) => new URL(o).hostname))
+      .filter((h): h is string => Boolean(h)),
+  ),
+)
+
 // Lock the viewport scale — app-like fixed layout, no pinch/double-tap zoom.
 // viewportFit cover lets env(safe-area-inset-*) resolve on notched iPhones so
 // the floating nav can clear the status bar / home indicator; resizes-content
@@ -66,6 +105,12 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
       suppressHydrationWarning
     >
       <head>
+        {PRECONNECT_ORIGINS.map((origin) => (
+          <link key={origin} rel="preconnect" href={origin} />
+        ))}
+        {DNS_PREFETCH_HOSTS.map((host) => (
+          <link key={host} rel="dns-prefetch" href={`//${host}`} />
+        ))}
         {/* Flags installed-PWA launches before paint so the launch screen
             (hidden by default) can show. matchMedia covers Android/desktop;
             navigator.standalone covers iOS home-screen apps. */}
