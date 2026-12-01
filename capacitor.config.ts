@@ -45,10 +45,10 @@ const config: CapacitorConfig = {
   plugins: {
     SplashScreen: {
       // Held until the web app paints — NativeBridge calls hide() after the
-      // first frame (with a safety timeout). A fixed duration lifted the
-      // splash onto a blank WebView whenever the remote page was still
-      // loading, which read as a slow/flickery launch.
-      launchShowDuration: 0,
+      // first frame (with a safety timeout). launchAutoHide: false makes the
+      // duration inert, but it must stay non-zero: the plugin's showOnLaunch
+      // early-returns when it is 0, which skips the launch splash entirely.
+      launchShowDuration: 15000,
       launchAutoHide: false,
       backgroundColor: '#141414',
       androidSplashResourceName: 'splash',
