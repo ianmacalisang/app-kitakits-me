@@ -55,7 +55,7 @@ export default async function OnboardingPage({
   ])
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-4 py-8">
+    <main className="flex min-h-dvh items-center justify-center px-4 pb-[max(2rem,env(safe-area-inset-bottom))] pt-[max(2rem,env(safe-area-inset-top))] sm:py-8">
       <OnboardingWizard
         initial={{
           name: fullUser.name,

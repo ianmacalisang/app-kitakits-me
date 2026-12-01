@@ -1261,8 +1261,8 @@ html.dark::before {
 
 /* -------------------------------------------------------------------
    Auth screens (login / register / forgot / reset password): a light
-   floating card on a deep accent gradient — browser and native shell
-   alike, so the card chrome carries the light theme on the dark page.
+   floating card on a deep accent gradient on desktop; on phones the card
+   chrome drops away so the form reads like a native iOS auth sheet.
 ------------------------------------------------------------------- */
 .auth-screen {
   /* Layered monochrome aurora: film grain (inline SVG tile) over a soft
@@ -1324,32 +1324,150 @@ html.dark::before {
   filter: drop-shadow(0 8px 18px rgb(15 23 42 / 0.15));
 }
 
-/* On phones: larger-than-desktop touch targets but a compact rhythm — the
-   form feels app-native instead of a scaled-down desktop page. */
+/* On phones the card chrome drops away entirely — frosted fields and a white
+   pill CTA sit directly on the aurora, like a native iOS auth sheet. Input
+   font stays at 1rem: iOS Safari auto-zooms on focus below 16px. */
 @media (max-width: 40rem) {
-  /* Compact inputs — 1rem font is kept on purpose: iOS Safari auto-zooms on
-     focus below 16px, so compactness comes from padding, not smaller text. */
+  .auth-screen {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    color-scheme: dark;
+    /* Static base: top spotlight + vignette over the charcoal gradient. The
+       aurora glows live on ::before so they can drift; grain sits on ::after
+       to stay on top of them like film stock. */
+    background-image:
+      radial-gradient(85% 55% at 50% -8%, rgb(255 255 255 / 0.12), transparent 62%),
+      radial-gradient(140% 110% at 50% 40%, transparent 58%, rgb(0 0 0 / 0.28) 100%),
+      linear-gradient(178deg, var(--color-accent-800) 0%, var(--color-accent-950) 60%);
+  }
+
+  /* Drifting aurora — oversized so the transform never reveals an edge. Soft
+     cool tints (indigo/violet/sky) over the monochrome base keep it modern
+     without breaking the grayscale brand. */
+  .auth-screen::before {
+    content: '';
+    position: absolute;
+    inset: -20%;
+    z-index: -1;
+    pointer-events: none;
+    background-image:
+      radial-gradient(42% 32% at 24% 20%, rgb(165 180 252 / 0.2), transparent 66%),
+      radial-gradient(38% 30% at 78% 14%, rgb(255 255 255 / 0.15), transparent 64%),
+      radial-gradient(46% 36% at 58% 78%, rgb(192 132 252 / 0.12), transparent 68%),
+      radial-gradient(38% 30% at 14% 74%, rgb(125 211 252 / 0.12), transparent 66%);
+    filter: blur(24px);
+  }
+
+  .auth-screen::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E");
+  }
+
+  .auth-card {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+
+  .auth-screen h1 {
+    color: #fff;
+    font-size: 1.5rem;
+    line-height: 2rem;
+    letter-spacing: -0.02em;
+  }
+
+  /* iOS grouped-field look — a translucent fill instead of a bordered box. */
   .auth-screen .glass-input {
-    padding-block: 0.55rem;
+    padding-block: 0.8rem;
     font-size: 1rem;
+    color: #fff;
+    background-color: rgb(255 255 255 / 0.12);
+    border-color: transparent;
+  }
+
+  .auth-screen .glass-input::placeholder {
+    color: rgb(255 255 255 / 0.4);
+  }
+
+  .auth-screen .glass-input:focus {
+    background-color: rgb(255 255 255 / 0.18);
+    border-color: rgb(255 255 255 / 0.35);
+    box-shadow: 0 0 0 4px rgb(255 255 255 / 0.1);
+  }
+
+  /* Neutral ink remaps to white opacities on the dark surface; accent and
+     red lift a few steps so links, hints, and errors stay legible. */
+  .auth-screen .text-neutral-900 {
+    color: #fff;
+  }
+  .auth-screen .text-neutral-600,
+  .auth-screen .text-neutral-500 {
+    color: rgb(255 255 255 / 0.6);
+  }
+  .auth-screen .text-neutral-400 {
+    color: rgb(255 255 255 / 0.45);
+  }
+  .auth-screen .text-accent-700,
+  .auth-screen .text-accent-600 {
+    color: var(--color-accent-200);
+  }
+  .auth-screen .text-red-600 {
+    color: var(--color-red-300);
   }
 
   .auth-screen form {
-    gap: 0.65rem;
+    gap: 0.875rem;
   }
 
   .auth-screen label {
-    font-size: 0.875rem;
+    font-size: 0.8125rem;
   }
 
   .auth-screen input[type='checkbox'] {
     height: 1rem;
     width: 1rem;
+    accent-color: #fff;
   }
 
+  /* White pill CTA — the iOS primary action on a dark surface. The pending
+     spinner inside carries .text-white; inherit the button's ink instead. */
   .auth-screen button[type='submit'] {
-    padding-block: 0.7rem;
-    font-size: 0.9rem;
+    padding-block: 0.85rem;
+    border: 0;
+    border-radius: 9999px;
+    background: #fff;
+    color: var(--color-accent-900);
+    font-size: 0.95rem;
+    box-shadow: 0 10px 24px -10px rgb(0 0 0 / 0.5);
+  }
+
+  .auth-screen button[type='submit'] .text-white {
+    color: inherit;
+  }
+}
+
+/* Slow counter-drifting aurora — composited transforms on a single layer, so
+   it stays cheap in the WebView. Skipped under prefers-reduced-motion. */
+@media (max-width: 40rem) and (prefers-reduced-motion: no-preference) {
+  .auth-screen::before {
+    animation: auth-aurora 16s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes auth-aurora {
+  from {
+    transform: translate3d(-4%, -3%, 0) rotate(-3deg) scale(1);
+  }
+  to {
+    transform: translate3d(4%, 3%, 0) rotate(3deg) scale(1.08);
   }
 }
 

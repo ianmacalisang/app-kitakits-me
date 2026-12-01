@@ -22,13 +22,13 @@ export default async function RegisterPage({
   if (user) redirect(safeNext ?? '/home')
 
   return (
-    <main className="auth-screen flex min-h-dvh flex-col px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-[max(2rem,env(safe-area-inset-top))] sm:py-8">
+    <main className="auth-screen flex min-h-dvh flex-col px-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-[max(2rem,env(safe-area-inset-top))] sm:py-8">
       <div className="flex flex-1 items-center justify-center">
         <div className="animate-page-in auth-card w-full max-w-sm">
           <div className="mx-auto mb-1.5 w-fit">
-            <BrandMark size="md" />
+            <BrandMark size="lg" />
           </div>
-          <h1 className="mt-2 text-center text-base font-semibold text-neutral-900">
+          <h1 className="mt-4 text-center text-base font-semibold text-neutral-900">
             Create your account
           </h1>
           <div className="mt-4">
