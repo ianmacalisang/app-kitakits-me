@@ -5,7 +5,6 @@ import { useCallback, useEffect, useRef, useState, useTransition } from 'react'
 import { getChatMutuals } from '@/actions/chat'
 import type { MutualHead } from '@/lib/mutuals'
 
-import { Spinner } from '../Spinner'
 import { ChatIcon } from '../icons'
 import { ChatClient } from './ChatClient'
 import { useChat } from './ChatProvider'
@@ -98,22 +97,10 @@ export function ChatMenu() {
         panel.style.maxHeight = ''
         return
       }
-      // Pinned between the actual header bar and bottom dock (their rects
-      // include the safe-area padding), clamped into the visual viewport
-      // when the keyboard shrinks or the page pans. Open rooms take the
-      // same bounds as the roster dropdown.
-      const header = document.querySelector('[data-app-header]')
-      const dock = document.querySelector('[data-app-dock]')
-      const top = Math.max(
-        vv.offsetTop,
-        header?.getBoundingClientRect().bottom ?? vv.offsetTop + 60,
-      )
-      const bottom = Math.min(
-        vv.offsetTop + vv.height,
-        dock?.getBoundingClientRect().top ?? vv.offsetTop + vv.height - 46,
-      )
-      panel.style.top = `${top}px`
-      panel.style.maxHeight = `${Math.max(0, bottom - top)}px`
+      // Full-screen view — clamp into the visual viewport so the keyboard
+      // never covers the composer.
+      panel.style.top = `${vv.offsetTop}px`
+      panel.style.maxHeight = `${vv.height}px`
     }
     sync()
     vv.addEventListener('resize', sync)
@@ -136,6 +123,11 @@ export function ChatMenu() {
 
   const active = chat?.activeRoom ? chat.rooms.get(chat.activeRoom) : undefined
 
+  // Keep the panel mounted after the first open so it can slide back out —
+  // room/list state survives between opens as a bonus.
+  const [touched, setTouched] = useState(false)
+  if (open && !touched) setTouched(true)
+
   const toggle = () => chat?.setMenuOpen(!open)
 
   return (
@@ -145,7 +137,7 @@ export function ChatMenu() {
         aria-label="Chat"
         title="Chat"
         aria-expanded={open}
-        className={`glass relative flex h-10 w-10 items-center justify-center rounded-full border-[0.5px] transition-colors sm:h-14 sm:w-14 sm:border ${
+        className={`chrome-hide glass relative flex h-10 w-10 items-center justify-center rounded-full border-[0.5px] transition-colors sm:h-14 sm:w-14 sm:border ${
           open ? 'text-accent-600' : 'text-neutral-700 hover:text-accent-600'
         }`}
       >
@@ -159,37 +151,37 @@ export function ChatMenu() {
         </span>
       </button>
 
-      {/* Below sm the panel — roster or open room — fills the space
-          between the flush header bar (safe-area + 3.5rem row) and the
-          bottom dock (--dock-clearance includes the dock's safe-area
-          padding); the visualViewport sync keeps it glued above the
-          software keyboard. From sm up it's a dropdown hugging the pill's
-          right edge — the roster sizes to its content like the
+      {/* Below sm the panel — roster or open room — is a full-screen view
+          that slides in from the right over the chrome (each pane carries
+          its own back button); the visualViewport sync keeps it glued above
+          the software keyboard. From sm up it's a dropdown hugging the
+          pill's right edge — the roster sizes to its content like the
           notifications dropdown; an open room takes the full capped height
           so the composer stays pinned. */}
-      {open && (
+      {touched && (
         <div
           ref={panelRef}
-          className={`glass-pop motion-safe:animate-menu-pop fixed inset-x-0 bottom-[var(--dock-clearance)] top-[calc(env(safe-area-inset-top)+3.5rem)] z-20 flex origin-top flex-col overflow-hidden rounded-none max-sm:shadow-none sm:absolute sm:bottom-auto sm:left-auto sm:right-0 sm:top-full sm:z-20 sm:mt-2 sm:w-[30rem] sm:max-w-[calc(100vw-2rem)] sm:rounded-2xl sm:origin-top-right ${
-            active
-              ? 'sm:h-[min(70vh,calc(100dvh-11rem))]'
-              : 'sm:max-h-[min(70vh,calc(100dvh-11rem))]'
+          className={`glass-pop fixed inset-0 z-20 flex flex-col overflow-hidden rounded-none pb-[env(safe-area-inset-bottom)] motion-safe:transition motion-safe:duration-300 motion-safe:ease-out max-sm:shadow-none sm:absolute sm:bottom-auto sm:left-auto sm:right-0 sm:top-full sm:z-20 sm:mt-2 sm:w-[30rem] sm:max-w-[calc(100vw-2rem)] sm:rounded-2xl sm:origin-top-right sm:pb-0 ${
+            open
+              ? `pointer-events-auto max-sm:motion-safe:animate-view-in sm:motion-safe:animate-menu-pop ${
+                  active
+                    ? 'sm:h-[min(70vh,calc(100dvh-11rem))]'
+                    : 'sm:max-h-[min(70vh,calc(100dvh-11rem))]'
+                }`
+              : 'pointer-events-none invisible translate-x-full sm:hidden'
           }`}
         >
           {active ? (
             <ChatRoom room={active} />
-          ) : loaded ? (
+          ) : (
             <ChatClient
               mutuals={mutuals}
               mutualsHasMore={mutualsHasMore}
               mutualsTotal={mutualsTotal}
               mutualsPending={morePending}
               onLoadMoreMutuals={loadMoreMutuals}
+              loading={!loaded}
             />
-          ) : (
-            <div className="flex justify-center p-3 py-12">
-              <Spinner className="h-5 w-5 text-neutral-400" />
-            </div>
           )}
         </div>
       )}

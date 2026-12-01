@@ -543,9 +543,10 @@ const AboutBlock = ({
 }
 
 // Read-only rendering of the about page blocks — one card, divided sections.
+// bleed-x stretches it edge-to-edge on mobile inside the app column.
 const AboutBlocks = memo(function AboutBlocks({ blocks }: { blocks: AboutBlockData[] }) {
   return (
-    <div className="glass relative overflow-hidden rounded-3xl">
+    <div className="glass bleed-x relative overflow-hidden rounded-3xl">
       {/* Accent bar + soft ambient tint across the top of the card */}
       <span
         aria-hidden
@@ -1906,7 +1907,7 @@ export function AboutSection({
 
   if (blocks.length === 0) {
     return (
-      <div className="glass flex flex-col items-center gap-5 rounded-3xl px-6 py-10 text-center sm:px-10">
+      <div className="glass bleed-x flex flex-col items-center gap-5 rounded-3xl px-6 py-10 text-center sm:px-10">
         {isSelf ? (
           <>
             <EmptyAboutArt />

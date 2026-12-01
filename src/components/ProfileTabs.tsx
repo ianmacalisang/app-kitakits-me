@@ -138,9 +138,10 @@ export function ProfileTabs({
   return (
     <section>
       {/* Sticks under the app nav while scrolling — below sm the header is
-          a flush bar (safe-area + 3.5rem row), from sm up it's a floating
-          pill (top-20 = nav bottom + gap); the public page has no nav, so
-          top-3. */}
+          a flush bar (--chrome-clearance = safe-area + 3.5rem row, floats
+          to the screen top while the chrome auto-hides), from sm up it's a
+          floating pill (top-20 = nav bottom + gap); the public page has no
+          nav, so top-3. */}
       <div
         role="tablist"
         aria-label="Profile sections"
@@ -148,7 +149,7 @@ export function ProfileTabs({
         className={`sticky z-10 mb-4 ${
           isPublicPage
             ? 'top-3'
-            : 'top-[calc(env(safe-area-inset-top)+3.5rem)] sm:top-20'
+            : 'chrome-float top-[var(--chrome-clearance)] sm:top-20'
         }`}
       >
         <div className="glass bleed-x relative flex rounded-full p-1">

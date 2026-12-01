@@ -569,7 +569,7 @@ export function OnboardingWizard({
               </div>
 
               {searching && results === null ? (
-                <div className="flex justify-center py-8">
+                <div className="flex items-center justify-center py-8">
                   <Spinner className="h-5 w-5 text-neutral-400" />
                 </div>
               ) : visible.length > 0 ? (

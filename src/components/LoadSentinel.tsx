@@ -41,7 +41,7 @@ export function LoadSentinel({
   if (!hasMore) return null
 
   return (
-    <div ref={ref} className="flex justify-center py-4">
+    <div ref={ref} className="flex items-center justify-center py-4">
       {pending && <Spinner className="h-5 w-5" />}
     </div>
   )

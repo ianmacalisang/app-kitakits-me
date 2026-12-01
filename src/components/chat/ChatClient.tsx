@@ -6,7 +6,7 @@ import { Avatar } from '../Avatar'
 import { EmptyState } from '../EmptyState'
 import { LoadSentinel } from '../LoadSentinel'
 import { Spinner } from '../Spinner'
-import { ChatIcon, XIcon } from '../icons'
+import { ChatIcon, ChevronLeftIcon } from '../icons'
 import { useChat } from './ChatProvider'
 import { pairKey } from './ChatRoom'
 
@@ -21,26 +21,50 @@ export function ChatClient({
   mutualsTotal,
   mutualsPending = false,
   onLoadMoreMutuals,
+  loading = false,
 }: {
   mutuals: MutualHead[]
   mutualsHasMore?: boolean
   mutualsTotal?: number
   mutualsPending?: boolean
   onLoadMoreMutuals?: () => void
+  loading?: boolean
 }) {
   const chat = useChat()
 
   if (!chat) return null
 
+  const header = (
+    <div className="flex items-start gap-2 border-b border-neutral-200/60 px-4 py-3 max-sm:items-center max-sm:border-black/5 max-sm:px-3 max-sm:pb-3 max-sm:pt-[max(0.75rem,env(safe-area-inset-top))] dark:border-white/10">
+      {/* The panel is a full-screen view on mobile — no outside tap to
+          dismiss, so it needs an explicit back button. */}
+      <button
+        type="button"
+        onClick={() => chat.setMenuOpen(false)}
+        aria-label="Back"
+        className="-ml-1 mt-0.5 shrink-0 rounded-full p-1 text-neutral-500 transition hover:bg-neutral-100 hover:text-neutral-800 dark:hover:bg-white/10 dark:hover:text-neutral-100 max-sm:mt-0 max-sm:p-1.5 sm:hidden"
+      >
+        <ChevronLeftIcon className="h-5 w-5 max-sm:h-6 max-sm:w-6" />
+      </button>
+      <div>
+        <h2 className="text-sm font-bold max-sm:text-base max-sm:font-semibold">Quick Chat</h2>
+        <p className="mt-0.5 text-xs text-neutral-500">Log out, and your chats are gone.</p>
+      </div>
+    </div>
+  )
+
   if (!chat.enabled) {
     return (
-      <EmptyState
-        icon={<ChatIcon />}
-        title="Chat is not available"
-        message="Live chat isn't configured on this deployment."
-        compact
-        plain
-      />
+      <div className="flex min-h-0 flex-1 flex-col">
+        {header}
+        <EmptyState
+          icon={<ChatIcon />}
+          title="Chat is not available"
+          message="Live chat isn't configured on this deployment."
+          compact
+          plain
+        />
+      </div>
     )
   }
 
@@ -59,24 +83,14 @@ export function ChatClient({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex items-start justify-between gap-2 border-b border-neutral-200/60 px-4 py-3 dark:border-white/10">
-        <div>
-          <h2 className="text-sm font-bold">Quick Chat</h2>
-          <p className="mt-0.5 text-xs text-neutral-500">Log out, and your chats are gone.</p>
-        </div>
-        {/* The panel is a full-screen sheet on mobile — no outside tap to
-            dismiss, so it needs an explicit close. */}
-        <button
-          type="button"
-          onClick={() => chat.setMenuOpen(false)}
-          aria-label="Close chat"
-          className="-mr-1 -mt-0.5 rounded-full p-1.5 text-neutral-500 transition hover:bg-neutral-100 hover:text-neutral-800 dark:hover:bg-white/10 dark:hover:text-neutral-100 sm:hidden"
-        >
-          <XIcon className="h-5 w-5" />
-        </button>
-      </div>
+      {header}
 
       <div className="min-h-0 flex-1 overflow-y-auto p-3">
+        {loading ? (
+          <div className="flex h-full items-center justify-center">
+            <Spinner className="h-5 w-5 text-neutral-400" />
+          </div>
+        ) : (
         <div className="flex flex-col gap-3">
           {chat.status === 'connecting' && (
             <div className="flex items-center gap-2.5 rounded-xl bg-white/60 px-3 py-2.5 text-xs text-neutral-500 dark:bg-white/5">
@@ -234,6 +248,7 @@ export function ChatClient({
             )}
           </section>
         </div>
+        )}
       </div>
     </div>
   )

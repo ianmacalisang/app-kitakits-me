@@ -153,7 +153,7 @@ function FollowList({
 
   if (users === null) {
     return (
-      <div className="flex justify-center py-12">
+      <div className="flex min-h-40 items-center justify-center">
         <Spinner className="h-5 w-5" />
       </div>
     )

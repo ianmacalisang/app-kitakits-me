@@ -52,18 +52,18 @@ export function ChatRoom({ room }: { room: RoomState }) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex items-center gap-3 border-b border-neutral-200/60 px-3 py-2.5 dark:border-white/10">
+      <div className="flex items-center gap-3 border-b border-neutral-200/60 px-3 py-2.5 max-sm:border-black/5 max-sm:pb-3 max-sm:pt-[max(0.75rem,env(safe-area-inset-top))] dark:border-white/10">
         <button
           type="button"
           onClick={() => chat.openRoom(null)}
           aria-label="Back to chats"
           className="-ml-1 rounded-full p-1.5 text-neutral-500 transition hover:bg-neutral-100 hover:text-neutral-800 dark:hover:bg-white/10 dark:hover:text-neutral-100"
         >
-          <ChevronLeftIcon className="h-5 w-5" />
+          <ChevronLeftIcon className="h-5 w-5 max-sm:h-6 max-sm:w-6" />
         </button>
         {peer && <Avatar src={peer.avatarUrl} name={peer.name || '?'} size="sm" />}
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold">{peer?.name ?? 'Chat'}</p>
+          <p className="truncate text-sm font-semibold max-sm:text-base">{peer?.name ?? 'Chat'}</p>
           <p className="flex items-center gap-1.5 text-xs text-neutral-500">
             <span
               className={`h-1.5 w-1.5 rounded-full ${

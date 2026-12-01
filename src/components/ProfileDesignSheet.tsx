@@ -87,13 +87,15 @@ export function ProfileDesignSheet({
         <ChevronRightIcon className="h-4 w-4 shrink-0 text-neutral-400 transition-transform group-hover:translate-x-0.5" />
       </button>
       {/* Mobile FAB — floats above the bottom dock (--dock-clearance covers
-          the dock height + safe-area inset) in place of the card above. */}
+          the dock height + its bottom offset; it collapses while the dock is
+          auto-hidden so the FAB drops to the freed space) in place of the
+          card above. */}
       <button
         type="button"
         onClick={() => setOpen(true)}
         aria-label="Change your profile design"
         title="Change your profile design"
-        className="btn-primary fixed bottom-[calc(var(--dock-clearance)+1rem)] right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full shadow-xl shadow-accent-900/25 sm:hidden"
+        className="btn-primary fixed bottom-[calc(var(--dock-clearance)+1rem)] right-4 z-30 flex h-14 w-14 items-center justify-center rounded-full shadow-xl shadow-accent-900/25 sm:hidden"
       >
         <PaletteIcon className="h-6 w-6" />
       </button>

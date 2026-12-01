@@ -412,7 +412,7 @@ export function MailboxView({
       )}
 
       {searchResults !== null ? null : switching ? (
-        <div className="flex justify-center py-16">
+        <div className="flex min-h-40 items-center justify-center">
           <Spinner />
         </div>
       ) : box === 'drafts' ? (

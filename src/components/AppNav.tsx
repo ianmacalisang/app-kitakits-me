@@ -20,6 +20,7 @@ import { FollowButton } from './FollowButton'
 import { NotificationsMenu } from './NotificationsMenu'
 import {
   ChevronDownIcon,
+  ChevronLeftIcon,
   CompassIcon,
   ComposeIcon,
   HomeIcon,
@@ -78,6 +79,15 @@ function HeaderSearch() {
   const [pending, startTransition] = useTransition()
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const boxRef = useRef<HTMLFormElement>(null)
+  const overlayInputRef = useRef<HTMLInputElement>(null)
+
+  // Keep the mobile view mounted after the first open so it can slide back
+  // out; its mirrored input takes focus so typing continues seamlessly.
+  const [touched, setTouched] = useState(false)
+  if (open && !touched) setTouched(true)
+  useEffect(() => {
+    if (open) overlayInputRef.current?.focus()
+  }, [open])
 
   // Close the autocomplete dropdown when clicking outside of it.
   useEffect(() => {
@@ -147,6 +157,7 @@ function HeaderSearch() {
     <form
       ref={boxRef}
       role="search"
+      data-search-open={open || undefined}
       className="relative mx-2 min-w-0 flex-1 max-sm:group-has-[[role=search]:focus-within]/header:mx-0"
       onSubmit={(e) => {
         e.preventDefault()
@@ -192,22 +203,58 @@ function HeaderSearch() {
         ) : null}
       </span>
 
-      {open && (
+      {touched && (
         <div
-          id="header-search-results"
-          role="listbox"
-          // Below sm the input is too narrow — pin the dropdown edge-to-edge
-          // between the header bar and the bottom dock, same bounds as the
-          // chat and notifications panels. The glass header's backdrop-filter
-          // makes it the containing block for fixed descendants, so the
-          // bounds are expressed against it: top-full lands just below the
-          // pill (= safe-area + 3.5rem row) and the height subtracts the
-          // pill + dock space from the viewport. From sm up it hugs the
-          // input instead.
-          className="glass-pop motion-safe:animate-menu-pop fixed inset-x-0 top-full z-40 h-[calc(100dvh-env(safe-area-inset-top)-3.5rem-var(--dock-clearance))] origin-top overflow-y-auto rounded-none p-1.5 max-sm:shadow-none sm:absolute sm:inset-x-0 sm:top-full sm:mt-[18px] sm:h-auto sm:max-h-[calc(100dvh-10rem)] sm:rounded-2xl"
+          // Below sm this is a full-screen view that slides in from the
+          // right over the chrome, with a back button + mirrored input.
+          // The glass header's backdrop-filter makes it the containing
+          // block for fixed descendants, so the viewport-covering bounds
+          // are expressed against the header box: top-0 is the screen top
+          // (header is flush at top-0 on mobile) and the negative bottom
+          // stretches it to the screen's bottom edge.
+          className={`glass-pop fixed inset-x-0 top-0 bottom-[calc(100%-100dvh)] z-40 flex flex-col overflow-hidden rounded-none motion-safe:transition motion-safe:duration-300 motion-safe:ease-out max-sm:shadow-none sm:absolute sm:bottom-auto sm:left-auto sm:right-0 sm:top-full sm:mt-[18px] sm:h-auto sm:max-h-[calc(100dvh-10rem)] sm:rounded-2xl sm:origin-top ${
+            open
+              ? 'pointer-events-auto max-sm:motion-safe:animate-view-in sm:motion-safe:animate-menu-pop'
+              : 'pointer-events-none invisible translate-x-full sm:hidden'
+          }`}
         >
+          {/* Mobile top bar — back pops the view; the mirrored field keeps
+              focus so typing (and the soft keyboard) continue inside the
+              overlay. Hidden on sm+ where the dropdown hugs the input. */}
+          <div className="hidden items-center gap-2 border-b border-black/5 px-3 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] max-sm:flex dark:border-white/10">
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              aria-label="Back"
+              className="-ml-1 shrink-0 rounded-full p-1.5 text-neutral-500 transition hover:bg-neutral-100 hover:text-neutral-800 dark:hover:bg-white/10 dark:hover:text-neutral-100"
+            >
+              <ChevronLeftIcon className="h-6 w-6" />
+            </button>
+            <div className="relative min-w-0 flex-1">
+              <SearchIcon className="pointer-events-none absolute left-3.5 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-neutral-400" />
+              <input
+                ref={overlayInputRef}
+                type="search"
+                value={value}
+                onChange={(e) => handleChange(e.target.value)}
+                onKeyDown={handleKeyDown}
+                placeholder="Search"
+                aria-label="Search"
+                autoComplete="off"
+                autoCapitalize="none"
+                autoCorrect="off"
+                enterKeyHint="search"
+                className="glass-input h-10 rounded-full py-0 pl-10 pr-4 text-sm"
+              />
+            </div>
+          </div>
+          <div
+            id="header-search-results"
+            role="listbox"
+            className="min-h-0 flex-1 overflow-y-auto p-1.5"
+          >
           {pending && results.length === 0 ? (
-            <div className="flex items-center justify-center py-4">
+            <div className="flex h-full items-center justify-center py-4">
               <Spinner className="h-4 w-4 text-neutral-400" />
             </div>
           ) : (
@@ -259,6 +306,7 @@ function HeaderSearch() {
               </button>
             </>
           )}
+          </div>
         </div>
       )}
     </form>
@@ -418,42 +466,43 @@ export function AppNav({
     },
   ]
 
-  // Sliding pill — measure the active dock link so the indicator glides
-  // between items instead of blinking on each one independently. Height comes
-  // from the link (not the nav) so icon-only links get a perfect circle.
-  const dockRef = useRef<HTMLElement>(null)
-  const [thumb, setThumb] = useState<{
-    left: number
-    top: number
-    width: number
-    height: number
-  } | null>(null)
-  const activeIndex = links.findIndex((l) => l.href === pathname)
-
+  // Auto-hide the mobile chrome — header slides up and the dock slides down
+  // scrolling down; both return on scroll-up. The anchor only resets when a
+  // decision fires (or near the top), so sub-threshold wiggles accumulate
+  // instead of flickering.
+  const [chromeHidden, setChromeHidden] = useState(false)
   useEffect(() => {
-    const nav = dockRef.current
-    if (!nav) return
-    const measure = () => {
-      const el = nav.querySelectorAll<HTMLElement>('[data-dock-link]')[activeIndex]
-      setThumb(
-        el
-          ? {
-              left: el.offsetLeft,
-              top: el.offsetTop,
-              width: el.offsetWidth,
-              height: el.offsetHeight,
-            }
-          : null,
-      )
+    let lastY = window.scrollY
+    let raf = 0
+    const onScroll = () => {
+      if (raf) return
+      raf = requestAnimationFrame(() => {
+        raf = 0
+        const y = window.scrollY
+        const d = y - lastY
+        if (y < 56 || d < -8) setChromeHidden(false)
+        else if (d > 8) {
+          setChromeHidden(true)
+          // An open menu would ride off-screen with the header — close it.
+          setMenuOpen(false)
+        }
+        if (y < 56 || Math.abs(d) > 8) lastY = y
+      })
     }
-    measure()
-    // Labels appear at lg (changing widths) and the dock width tracks the
-    // viewport — re-measure whenever the nav or a link resizes.
-    const ro = new ResizeObserver(measure)
-    ro.observe(nav)
-    nav.querySelectorAll('[data-dock-link]').forEach((a) => ro.observe(a))
-    return () => ro.disconnect()
-  }, [activeIndex])
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      if (raf) cancelAnimationFrame(raf)
+    }
+  }, [])
+
+  // Flag the hidden state on <html> — globals.css collapses
+  // --dock-clearance under it so dock-anchored FABs drop with it, and the
+  // .chrome-hide pieces (header bar, menu triggers) slide away.
+  useEffect(() => {
+    document.documentElement.toggleAttribute('data-chrome-hidden', chromeHidden)
+    return () => document.documentElement.removeAttribute('data-chrome-hidden')
+  }, [chromeHidden])
 
   const handleLogout = () => {
     setMenuOpen(false)
@@ -491,14 +540,27 @@ export function AppNav({
       {/* Top header — full-width bar flush to the screen edge on mobile
           (padding-top covers the notch/status bar; the chat + bell pills
           overlay its right end); a floating pill matching the bottom dock
-          at sm+. z-40 (above the dock's z-30) so the full-screen mobile
-          chat room — which lives inside this stacking context — can cover
-          the dock. Portaled sheets/modals are appended to body later, so
-          z-40 still stacks under them. */}
-      <div className="group/header fixed inset-x-0 top-0 z-40 mx-auto flex max-w-3xl items-center gap-2 sm:inset-x-4 sm:top-[max(1rem,env(safe-area-inset-top))]">
+          at sm+. On mobile the bar slides up and fades scrolling down,
+          back in scrolling up — only the bar itself hides (plus the menu
+          triggers via `chrome-hide`), never this container: transforming it
+          would make it the containing block for the viewport-fixed menu
+          panels and carry them off-screen too.
+          z-40 (above the dock's z-30) so the full-screen mobile chat room —
+          which lives inside this stacking context — can cover the dock.
+          Portaled sheets/modals are appended to body later, so z-40 still
+          stacks under them. */}
+      <div
+        className={`group/header fixed inset-x-0 top-0 z-40 mx-auto flex max-w-3xl items-center gap-2 sm:inset-x-4 sm:top-[max(1rem,env(safe-area-inset-top))] ${
+          chromeHidden ? 'max-sm:pointer-events-none' : ''
+        }`}
+      >
         <header
           data-app-header
-          className="glass min-w-0 flex-1 rounded-none pt-[env(safe-area-inset-top)] max-sm:border-x-0 sm:rounded-full sm:pt-0"
+          className={`glass min-w-0 flex-1 rounded-none pt-[env(safe-area-inset-top)] max-sm:border-x-0 motion-safe:transition-all motion-safe:duration-300 motion-safe:ease-out sm:rounded-full sm:pt-0 ${
+            chromeHidden
+              ? 'max-sm:pointer-events-none max-sm:invisible max-sm:-translate-y-[calc(100%+1rem)] max-sm:opacity-0'
+              : ''
+          }`}
         >
           {/* pr-40 reserves space for the three overlaid pills (account +
               chat + bell) at the right end; it collapses while the search is
@@ -634,46 +696,40 @@ export function AppNav({
             expand across the full-width bar. Scoped to role=search: a bare
             `form:focus-within` would also match the chat composer and hide
             the panel (blurring its input) the moment it's tapped. */}
-        <div className="flex shrink-0 items-center gap-2 max-sm:absolute max-sm:bottom-2 max-sm:right-16 max-sm:group-has-[[role=search]:focus-within]/header:hidden">
+        <div className="flex shrink-0 items-center gap-2 max-sm:absolute max-sm:bottom-2 max-sm:right-16 max-sm:group-has-[[role=search]:focus-within]/header:hidden max-sm:group-has-[[data-search-open]]/header:hidden">
           <ChatMenu />
           <NotificationsMenu unreadCount={badges.unread} />
         </div>
       </div>
 
-      {/* Bottom dock — full-width bar flush to the screen edge on mobile
-          (no side borders, no safe-area padding); a floating pill matching
-          the content column at sm+. */}
+      {/* Bottom dock — a floating rounded pill on every screen size (a bit
+          tighter to the screen edge on mobile). On small screens it slides
+          and fades out scrolling down, back in scrolling up; `invisible`
+          keeps the hidden pill out of the tab order and off touch targets. */}
       <nav
-        ref={dockRef}
         data-app-dock
-        className="glass fixed inset-x-0 bottom-0 z-30 mx-auto flex max-w-3xl items-center px-3 py-1.5 max-sm:rounded-none max-sm:border-x-0 max-sm:pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:inset-x-4 sm:bottom-[max(1.25rem,env(safe-area-inset-bottom))] sm:rounded-full"
+        className={`glass fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-30 mx-auto flex max-w-3xl items-center rounded-full px-3 py-1.5 motion-safe:transition-all motion-safe:duration-300 motion-safe:ease-out sm:bottom-[max(1.25rem,env(safe-area-inset-bottom))] ${
+          chromeHidden
+            ? 'max-sm:pointer-events-none max-sm:invisible max-sm:translate-y-[calc(100%+max(1rem,env(safe-area-inset-bottom)))] max-sm:opacity-0'
+            : ''
+        }`}
       >
-        {/* Sliding pill — fills the active item's slot, glides on navigation */}
-        <span
-          aria-hidden
-          className={`absolute rounded-full bg-accent-700 shadow-md shadow-accent-900/25 motion-safe:transition-all motion-safe:duration-300 motion-safe:ease-out dark:bg-accent-200 dark:shadow-none ${
-            thumb ? 'opacity-100' : 'opacity-0'
-          }`}
-          style={{
-            left: thumb?.left ?? 0,
-            top: thumb?.top ?? 0,
-            width: thumb?.width ?? 0,
-            height: thumb?.height ?? 0,
-          }}
-        />
         <div className="flex flex-1 justify-around">
-          {links.slice(0, 2).map(({ href, label, icon: Icon }) => (
-            <DockLink key={href} href={href} label={label} active={pathname === href}>
-              <Icon className="h-6 w-6" />
-            </DockLink>
+          {links.slice(0, 2).map(({ href, label, icon }) => (
+            <DockLink key={href} href={href} label={label} icon={icon} active={pathname === href} />
           ))}
         </div>
         <CreatePost avatarUrl={avatarUrl} name={name} defaultVisibility={defaultPostVisibility} />
         <div className="flex flex-1 justify-around">
-          {links.slice(2).map(({ href, label, icon: Icon, badge }) => (
-            <DockLink key={href} href={href} label={label} active={pathname === href} badge={badge}>
-              <Icon className="h-6 w-6" />
-            </DockLink>
+          {links.slice(2).map(({ href, label, icon, badge }) => (
+            <DockLink
+              key={href}
+              href={href}
+              label={label}
+              icon={icon}
+              active={pathname === href}
+              badge={badge}
+            />
           ))}
         </div>
       </nav>
@@ -684,17 +740,19 @@ export function AppNav({
 function DockLink({
   href,
   label,
+  icon: Icon,
   active,
   badge,
-  children,
 }: {
   href: string
   label: string
+  icon: React.ComponentType<React.SVGProps<SVGSVGElement>>
   active: boolean
   badge?: number
-  children: React.ReactNode
 }) {
   return (
+    // Instagram-style tab — plain outline icon, no background indicator;
+    // the active tab just gets a heavier stroke and full-contrast color.
     <Link
       href={href}
       prefetch
@@ -702,21 +760,23 @@ function DockLink({
       aria-label={label}
       title={label}
       aria-current={active ? 'page' : undefined}
-      className={`relative flex items-center justify-center gap-2 rounded-full p-2 transition-colors lg:px-4 ${
+      className={`relative flex items-center justify-center gap-2 rounded-full p-2 motion-safe:transition lg:px-4 ${
         active
-          ? 'text-white dark:text-accent-900'
-          : 'text-neutral-600 hover:bg-black/5 hover:text-neutral-900'
+          ? 'text-neutral-900 dark:text-neutral-100'
+          : 'text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100'
       }`}
     >
-      <span className="relative">
-        {children}
+      <span className="relative motion-safe:transition-transform motion-safe:active:scale-90">
+        <Icon className="h-6 w-6" strokeWidth={active ? 2.6 : 2} />
         {badge ? (
           <span className="absolute -right-1.5 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white">
             {badge > 99 ? '99+' : badge}
           </span>
         ) : null}
       </span>
-      <span className="hidden text-sm font-medium lg:inline">{label}</span>
+      <span className={`hidden text-sm lg:inline ${active ? 'font-semibold' : 'font-medium'}`}>
+        {label}
+      </span>
     </Link>
   )
 }

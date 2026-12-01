@@ -214,7 +214,7 @@ export const CommentsSheet = memo(function CommentsSheet({
                     This post is no longer available.
                   </p>
                 ) : (
-                  <div className="flex justify-center py-4">
+                  <div className="flex items-center justify-center py-4">
                     <Spinner />
                   </div>
                 )

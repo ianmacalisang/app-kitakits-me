@@ -720,7 +720,7 @@ export function Feed({
         {pullIndicator}
         {filterBar}
         {pending ? (
-          <div className="flex justify-center py-16">
+          <div className="flex min-h-[50vh] items-center justify-center">
             <Spinner className="h-6 w-6" />
           </div>
         ) : (
