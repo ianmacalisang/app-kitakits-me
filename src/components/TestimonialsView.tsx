@@ -127,7 +127,11 @@ export function TestimonialsView({
 
   return (
     <div>
-      <div className="glass bleed-x mb-4 flex rounded-full p-1">
+      {/* Sticky on mobile — pins under the header (--chrome-clearance) and
+          floats rounded at the screen top while the chrome auto-hides,
+          same as HomeTabs/ProfileTabs. */}
+      <div className="chrome-float mb-4 max-sm:sticky max-sm:top-[var(--chrome-clearance)] max-sm:z-30">
+        <div className="glass bleed-x flex rounded-full p-1">
         {tabs.map(({ value, label, count }) => (
           <button
             key={value}
@@ -142,6 +146,7 @@ export function TestimonialsView({
             <CountBadge count={count ?? 0} />
           </button>
         ))}
+        </div>
       </div>
 
       {error && <p className="mb-3 text-xs text-red-600">{error}</p>}

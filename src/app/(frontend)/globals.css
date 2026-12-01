@@ -76,13 +76,13 @@ html[data-chrome-hidden] {
 }
 
 /* While the chrome is auto-hidden, sticky tab pills (marked .chrome-float)
-   rise to the screen top and un-bleed — revert-layer hands the margins,
-   side hairlines, and rounded-full corners back to the glass pill. */
+   rise to the screen top and un-bleed — margins return, side hairlines
+   restore at the theme's glass border color (dark mode included), and
+   revert-layer hands the rounded-full corners back to the pill. */
 @media (max-width: 639px) {
   html[data-chrome-hidden] [data-app-column] .chrome-float > .bleed-x {
     margin-inline: 0;
-    border-left: revert-layer;
-    border-right: revert-layer;
+    border-inline-width: 1px;
     border-radius: revert-layer;
   }
 }
@@ -442,9 +442,10 @@ body::after {
     margin-inline: -0.75rem;
     border-radius: 0;
     /* Drop the side hairlines too — against the screen edge they read as a
-       stray 1px line. Top/bottom borders stay as separators. */
-    border-left: 0;
-    border-right: 0;
+       stray 1px line. Top/bottom borders stay as separators. Width only:
+       zeroing the full shorthand would also pin the color, blocking the
+       dark glass border-color from re-applying when un-bled (.chrome-float). */
+    border-inline-width: 0;
   }
 }
 

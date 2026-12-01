@@ -338,7 +338,8 @@ export function NotificationsView({
       {/* All / Unread filter — full view only; the dropdown shows everything
           since opening it is what surfaces unread items. */}
       {!compact && (
-        <div className="glass bleed-x mb-4 flex rounded-full p-1">
+        <div className="chrome-float mb-4 max-sm:sticky max-sm:top-[var(--chrome-clearance)] max-sm:z-30">
+          <div className="glass bleed-x flex rounded-full p-1">
           {(['all', 'unread'] as const).map((value) => (
             <button
               key={value}
@@ -353,6 +354,7 @@ export function NotificationsView({
               {value === 'unread' && <CountBadge count={unread.length} />}
             </button>
           ))}
+          </div>
         </div>
       )}
 

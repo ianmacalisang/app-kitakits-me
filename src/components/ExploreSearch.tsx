@@ -201,9 +201,15 @@ export function ExploreSearch({
       </header>
 
       {/* For You / Hangouts segmented control — same sliding-thumb pill as
-          HomeTabs. Both panels stay mounted so the For You rails keep their
-          scroll position and follow-replacement state. */}
-      <div role="tablist" aria-label="Explore" className="mb-3">
+          HomeTabs, with the same mobile stickiness: pins under the header
+          (--chrome-clearance), floats rounded at the screen top while the
+          chrome auto-hides. Both panels stay mounted so the For You rails
+          keep their scroll position and follow-replacement state. */}
+      <div
+        role="tablist"
+        aria-label="Explore"
+        className="chrome-float mb-3 max-sm:sticky max-sm:top-[var(--chrome-clearance)] max-sm:z-30"
+      >
         <div className="glass bleed-x relative flex rounded-full p-1">
           <span
             aria-hidden

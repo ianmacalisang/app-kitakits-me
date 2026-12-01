@@ -383,8 +383,11 @@ export function MailboxView({
         )
       ) : (
         <>
-          {/* Inbox / Sent / Drafts filter */}
-          <div className="glass bleed-x relative mb-3 flex rounded-full p-1">
+          {/* Inbox / Sent / Drafts filter — sticky on mobile like the other
+              page tab pills: pins under the header (--chrome-clearance),
+              floats rounded at the screen top while the chrome auto-hides. */}
+          <div className="chrome-float mb-3 max-sm:sticky max-sm:top-[var(--chrome-clearance)] max-sm:z-30">
+            <div className="glass bleed-x relative flex rounded-full p-1">
             {/* Sliding gradient thumb — same pattern as HomeTabs */}
             <span
               aria-hidden
@@ -407,6 +410,7 @@ export function MailboxView({
                 )}
               </button>
             ))}
+            </div>
           </div>
         </>
       )}

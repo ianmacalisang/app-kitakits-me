@@ -235,8 +235,9 @@ export const CommentsSheet = memo(function CommentsSheet({
           )}
         </div>
 
-        {/* Pinned comment input — login prompt for signed-out readers */}
-        <div className="shrink-0 border-t border-black/5 px-5 py-3">
+        {/* Pinned comment input — login prompt for signed-out readers.
+            Bottom padding covers the home-indicator area on mobile. */}
+        <div className="shrink-0 border-t border-black/5 px-5 py-3 max-sm:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           {disabled ? (
             <p className="py-1.5 text-center text-sm text-neutral-500">Commenting is disabled</p>
           ) : authenticated ? (
