@@ -94,8 +94,10 @@ export function Feed({
   const [category, setCategory] = useState<CategoryFilter>(initialCategory)
   const [filterOpen, setFilterOpen] = useState(false)
   const [categoryOpen, setCategoryOpen] = useState(false)
+  const [fabOpen, setFabOpen] = useState(false)
   const filterRef = useRef<HTMLDivElement>(null)
   const categoryRef = useRef<HTMLDivElement>(null)
+  const fabRef = useRef<HTMLDivElement>(null)
   const filterRestoredRef = useRef(false)
   const [resetNonce, setResetNonce] = useState(0)
 
@@ -179,14 +181,15 @@ export function Feed({
 
   // Close the filter dropdowns on outside click (same pattern as AppNav).
   useEffect(() => {
-    if (!filterOpen && !categoryOpen) return
+    if (!filterOpen && !categoryOpen && !fabOpen) return
     const close = (e: MouseEvent) => {
       if (!filterRef.current?.contains(e.target as Node)) setFilterOpen(false)
       if (!categoryRef.current?.contains(e.target as Node)) setCategoryOpen(false)
+      if (!fabRef.current?.contains(e.target as Node)) setFabOpen(false)
     }
     document.addEventListener('mousedown', close)
     return () => document.removeEventListener('mousedown', close)
-  }, [filterOpen, categoryOpen])
+  }, [filterOpen, categoryOpen, fabOpen])
 
   // When the server data changes (e.g. after router.refresh()), reconcile: if the
   // refreshed first page matches what we already show, swap in the fresh page but
@@ -405,8 +408,94 @@ export function Feed({
   const ActiveFilterIcon = activeFilter.icon
   const activeCategory = category === 'all' ? undefined : postCategory(category)
   const ActiveCategoryIcon = activeCategory ? CATEGORY_ICONS[activeCategory.icon] : FilterIcon
+
+  const closeFilterMenus = () => {
+    setFilterOpen(false)
+    setCategoryOpen(false)
+    setFabOpen(false)
+  }
+
+  // Option rows shared by the desktop dropdowns and the mobile FAB sheet.
+  const categoryOptions = (
+    <>
+      <button
+        type="button"
+        role="option"
+        aria-selected={category === 'all'}
+        onClick={() => {
+          closeFilterMenus()
+          applyCategory('all')
+        }}
+        className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition-colors ${
+          category === 'all'
+            ? 'bg-accent-500/10 text-accent-700'
+            : 'text-neutral-600 hover:bg-white/70'
+        }`}
+      >
+        <FilterIcon className="h-4 w-4 shrink-0 text-neutral-500" />
+        <span className="min-w-0 flex-1">All</span>
+        {category === 'all' && <CheckIcon className="h-3.5 w-3.5 shrink-0" />}
+      </button>
+      {POST_CATEGORIES.map((c) => {
+        const active = category === c.value
+        const Icon = CATEGORY_ICONS[c.icon]
+        return (
+          <button
+            key={c.value}
+            type="button"
+            role="option"
+            aria-selected={active}
+            onClick={() => {
+              closeFilterMenus()
+              applyCategory(c.value)
+            }}
+            className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition-colors ${
+              active ? 'bg-accent-500/10 text-accent-700' : 'text-neutral-600 hover:bg-white/70'
+            }`}
+          >
+            <Icon className={`h-4 w-4 shrink-0 ${CATEGORY_TINTS[c.tint].icon}`} />
+            <span className="min-w-0 flex-1">{c.label}</span>
+            {active && <CheckIcon className="h-3.5 w-3.5 shrink-0" />}
+          </button>
+        )
+      })}
+    </>
+  )
+  const mediaOptions = MEDIA_FILTERS.map(({ value, label, hint, icon: Icon }) => {
+    const active = mediaFilter === value
+    return (
+      <button
+        key={value}
+        type="button"
+        role="option"
+        aria-selected={active}
+        onClick={() => {
+          closeFilterMenus()
+          applyMediaFilter(value)
+        }}
+        className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left transition-colors ${
+          active ? 'bg-accent-500/10 text-accent-700' : 'text-neutral-600 hover:bg-white/70'
+        }`}
+      >
+        <Icon className="h-4 w-4 shrink-0" />
+        <span className="min-w-0 flex-1">
+          <span className="block text-xs font-semibold">{label}</span>
+          <span
+            className={`block text-[11px] leading-tight ${
+              active ? 'text-accent-600/80' : 'text-neutral-400'
+            }`}
+          >
+            {hint}
+          </span>
+        </span>
+        {active && <CheckIcon className="h-3.5 w-3.5 shrink-0" />}
+      </button>
+    )
+  })
+
+  // Inline filter bar — desktop only; mobile gets the FAB sheet instead.
   const filterBar = filterable ? (
-    <div className="mb-3 flex items-center justify-between gap-2">
+    <div className="mb-3 flex items-center justify-between gap-2 max-sm:hidden">
       {/* Category dropdown — left side of the media filter. */}
       <div className="relative" ref={categoryRef}>
         <button
@@ -437,49 +526,7 @@ export function Feed({
             <p className="px-3 pb-1 pt-1.5 text-[10px] font-semibold uppercase tracking-wide text-neutral-400">
               Category
             </p>
-            <button
-              type="button"
-              role="option"
-              aria-selected={category === 'all'}
-              onClick={() => {
-                setCategoryOpen(false)
-                applyCategory('all')
-              }}
-              className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition-colors ${
-                category === 'all'
-                  ? 'bg-accent-500/10 text-accent-700'
-                  : 'text-neutral-600 hover:bg-white/70'
-              }`}
-            >
-              <FilterIcon className="h-4 w-4 shrink-0 text-neutral-500" />
-              <span className="min-w-0 flex-1">All</span>
-              {category === 'all' && <CheckIcon className="h-3.5 w-3.5 shrink-0" />}
-            </button>
-            {POST_CATEGORIES.map((c) => {
-              const active = category === c.value
-              const Icon = CATEGORY_ICONS[c.icon]
-              return (
-                <button
-                  key={c.value}
-                  type="button"
-                  role="option"
-                  aria-selected={active}
-                  onClick={() => {
-                    setCategoryOpen(false)
-                    applyCategory(c.value)
-                  }}
-                  className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition-colors ${
-                    active
-                      ? 'bg-accent-500/10 text-accent-700'
-                      : 'text-neutral-600 hover:bg-white/70'
-                  }`}
-                >
-                  <Icon className={`h-4 w-4 shrink-0 ${CATEGORY_TINTS[c.tint].icon}`} />
-                  <span className="min-w-0 flex-1">{c.label}</span>
-                  {active && <CheckIcon className="h-3.5 w-3.5 shrink-0" />}
-                </button>
-              )
-            })}
+            {categoryOptions}
           </div>
         )}
       </div>
@@ -508,42 +555,144 @@ export function Feed({
             <p className="px-3 pb-1 pt-1.5 text-[10px] font-semibold uppercase tracking-wide text-neutral-400">
               Filter
             </p>
-            {MEDIA_FILTERS.map(({ value, label, hint, icon: Icon }) => {
-              const active = mediaFilter === value
-              return (
-                <button
-                  key={value}
-                  type="button"
-                  role="option"
-                  aria-selected={active}
-                  onClick={() => {
-                    setFilterOpen(false)
-                    applyMediaFilter(value)
-                  }}
-                  className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left transition-colors ${
-                    active
-                      ? 'bg-accent-500/10 text-accent-700'
-                      : 'text-neutral-600 hover:bg-white/70'
-                  }`}
-                >
-                  <Icon className="h-4 w-4 shrink-0" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-xs font-semibold">{label}</span>
-                    <span
-                      className={`block text-[11px] leading-tight ${
-                        active ? 'text-accent-600/80' : 'text-neutral-400'
-                      }`}
-                    >
-                      {hint}
-                    </span>
-                  </span>
-                  {active && <CheckIcon className="h-3.5 w-3.5 shrink-0" />}
-                </button>
-              )
-            })}
+            {mediaOptions}
           </div>
         )}
       </div>
+    </div>
+  ) : null
+
+  // Mobile sheet options — tinted chips/segments beat the desktop list rows
+  // at thumb size, and reuse the category tint tokens post chips already use.
+  const categoryChips = (
+    <>
+      <button
+        type="button"
+        role="option"
+        aria-selected={category === 'all'}
+        onClick={() => {
+          closeFilterMenus()
+          applyCategory('all')
+        }}
+        className={`flex items-center gap-1.5 rounded-full border px-3 py-2 text-[11px] font-semibold transition-all active:scale-[0.97] ${
+          category === 'all'
+            ? 'border-transparent bg-accent-600 text-white shadow-md shadow-accent-600/30'
+            : 'border-neutral-300/60 bg-white/60 text-neutral-600 hover:bg-white/80'
+        }`}
+      >
+        <ListIcon className="h-3.5 w-3.5 shrink-0" />
+        <span className="truncate">All</span>
+      </button>
+      {POST_CATEGORIES.map((c) => {
+        const active = category === c.value
+        const Icon = CATEGORY_ICONS[c.icon]
+        return (
+          <button
+            key={c.value}
+            type="button"
+            role="option"
+            aria-selected={active}
+            onClick={() => {
+              closeFilterMenus()
+              applyCategory(c.value)
+            }}
+            className={`flex items-center gap-1.5 rounded-full border px-3 py-2 text-[11px] font-semibold transition-all active:scale-[0.97] ${
+              active ? CATEGORY_TINTS[c.tint].chipActive : CATEGORY_TINTS[c.tint].chip
+            }`}
+          >
+            <Icon className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">{c.label}</span>
+          </button>
+        )
+      })}
+    </>
+  )
+  const mediaSegment = MEDIA_FILTERS.map(({ value, label, icon: Icon }) => {
+    const active = mediaFilter === value
+    return (
+      <button
+        key={value}
+        type="button"
+        role="option"
+        aria-selected={active}
+        onClick={() => {
+          closeFilterMenus()
+          applyMediaFilter(value)
+        }}
+        className={`flex flex-col items-center gap-1 rounded-xl px-2 py-2.5 transition-all active:scale-[0.97] ${
+          active
+            ? 'bg-accent-600 text-white shadow-md shadow-accent-600/30'
+            : 'text-neutral-500 hover:bg-white/80 hover:text-neutral-700'
+        }`}
+      >
+        <Icon className="h-5 w-5" />
+        <span className="text-[11px] font-semibold leading-none">{label}</span>
+      </button>
+    )
+  })
+
+  // The FAB icon is the selected media filter's own icon (All/Photos/
+  // Videos); the corner dot is tinted to the selected category's color,
+  // plain white when only the media filter is engaged.
+  const FabIcon = ActiveFilterIcon
+  const fabDot = activeCategory
+    ? CATEGORY_TINTS[activeCategory.tint].dot
+    : mediaFilter !== 'all'
+      ? 'bg-white'
+      : undefined
+
+  // Mobile FAB — replaces the inline bar under sm. Stacks just above the QR
+  // invite FAB (dock clearance + QR's 1rem offset + its 3rem height) with
+  // the same btn-primary treatment; the sheet opens upward and holds both
+  // selectors. The touchstart stop keeps sheet scrolls from registering as
+  // a pull-to-refresh gesture.
+  const filterFab = filterable ? (
+    <div
+      ref={fabRef}
+      onTouchStart={(e) => e.stopPropagation()}
+      style={{ bottom: 'calc(var(--dock-clearance) + 4.5rem)' }}
+      className="fixed right-4 z-30 sm:hidden"
+    >
+      {fabOpen && (
+        <div
+          role="dialog"
+          aria-label="Filter posts"
+          className="glass-pop motion-safe:animate-menu-pop absolute bottom-full right-0 mb-3 max-h-[65vh] w-64 origin-bottom-right overflow-y-auto rounded-3xl p-3"
+        >
+          <p className="px-1 pb-2 text-[10px] font-semibold uppercase tracking-wide text-neutral-400">
+            Category
+          </p>
+          <div role="listbox" aria-label="Category" className="grid grid-cols-2 gap-1.5">
+            {categoryChips}
+          </div>
+          <p className="px-1 pb-2 pt-3.5 text-[10px] font-semibold uppercase tracking-wide text-neutral-400">
+            Filter
+          </p>
+          <div
+            role="listbox"
+            aria-label="Media type"
+            className="grid grid-cols-3 gap-1 rounded-2xl bg-neutral-200/50 p-1"
+          >
+            {mediaSegment}
+          </div>
+        </div>
+      )}
+      <button
+        type="button"
+        aria-label="Filter posts"
+        title="Filter posts"
+        aria-haspopup="dialog"
+        aria-expanded={fabOpen}
+        onClick={() => setFabOpen((open) => !open)}
+        className="btn-primary relative flex h-12 w-12 items-center justify-center rounded-full shadow-xl shadow-accent-900/25 transition-all active:scale-95"
+      >
+        <FabIcon className="h-5 w-5" />
+        {fabDot && (
+          <span
+            className={`absolute -right-1 -top-1 h-5 w-5 rounded-full border-2 border-white ${fabDot}`}
+          />
+        )}
+      </button>
     </div>
   ) : null
 
@@ -719,6 +868,7 @@ export function Feed({
       <div {...ptr.handlers}>
         {pullIndicator}
         {filterBar}
+        {filterFab}
         {pending ? (
           <div className="flex min-h-[50vh] items-center justify-center">
             <Spinner className="h-6 w-6" />
@@ -738,6 +888,7 @@ export function Feed({
         {pullIndicator}
         {newPostsPill}
         {filterBar}
+        {filterFab}
         {/* Photos → Instagram-feed-style cards; Videos → reels-style tall
             cards. A post whose media lives on the embedded share falls back
             to the normal card. */}

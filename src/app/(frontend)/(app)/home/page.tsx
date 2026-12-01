@@ -78,9 +78,9 @@ export default function HomePage({
         href="/invite"
         aria-label="Your invite code"
         title="Your invite code"
-        className="btn-primary fixed bottom-[calc(var(--dock-clearance)+1rem)] right-4 z-30 flex h-14 w-14 items-center justify-center rounded-full shadow-xl shadow-accent-900/25 sm:hidden"
+        className="btn-primary fixed bottom-[calc(var(--dock-clearance)+1rem)] right-4 z-30 flex h-12 w-12 items-center justify-center rounded-full shadow-xl shadow-accent-900/25 sm:hidden"
       >
-        <QrCodeIcon className="h-6 w-6" />
+        <QrCodeIcon className="h-5 w-5" />
       </Link>
       <Suspense fallback={<HomeFeedFallback />}>
         <HomeFeed searchParams={searchParams} />
