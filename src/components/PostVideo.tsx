@@ -8,6 +8,7 @@ import { LIVE_EVENT, type LiveEventDetail } from '@/lib/events'
 import type { PostVideoData } from '@/lib/serialize'
 
 import {
+  ArrowUpRightIcon,
   MaximizeIcon,
   MinimizeIcon,
   PauseIcon,
@@ -15,6 +16,7 @@ import {
   VideoIcon,
   VolumeIcon,
   VolumeXIcon,
+  XIcon,
 } from './icons'
 import { Spinner } from './Spinner'
 
@@ -29,6 +31,15 @@ const CONTROLS_HIDE_MS = 2500
 
 // Only one video in the feed plays at a time — starting one pauses the other.
 let activeVideo: HTMLVideoElement | null = null
+
+// Only one mini-player floats at a time — a new floater dismisses the old.
+let dismissFloater: (() => void) | null = null
+
+// The corner dock a floated player is reparented into — bottom-left on
+// mobile above the nav dock (drops to the safe-area edge when the chrome
+// auto-hides, like the FABs), bottom-right at sm+.
+const FLOAT_DOCK_CLASSES =
+  'fixed bottom-[calc(var(--dock-clearance)+0.75rem)] left-3 z-50 aspect-video w-56 overflow-hidden rounded-xl bg-neutral-950 shadow-2xl shadow-black/40 ring-1 ring-white/15 motion-safe:animate-fade-in sm:bottom-5 sm:left-auto sm:right-5 sm:w-[20rem]'
 
 const fmtTime = (s: number) => {
   if (!Number.isFinite(s) || s < 0) return '0:00'
@@ -69,6 +80,14 @@ export const PostVideo = memo(function PostVideo({
   const [fsSupported, setFsSupported] = useState(false)
   const [showControls, setShowControls] = useState(true)
   const seekingRef = useRef(false)
+  // Mini-player: `floating` is latched once a playing card video scrolls
+  // out of view; `floatingRef` mirrors it for the IntersectionObserver
+  // before the re-render lands.
+  const [floating, setFloating] = useState(false)
+  const floatingRef = useRef(false)
+  const slotRef = useRef<HTMLDivElement>(null)
+  const dockRef = useRef<HTMLDivElement | null>(null)
+  const reel = variant === 'reel'
 
   // Pick up a refreshed video prop (e.g. after router.refresh()).
   useEffect(() => setData(video), [video])
@@ -181,13 +200,19 @@ export const PostVideo = memo(function PostVideo({
     }
   }, [data.status, data.hlsUrl])
 
-  // If this card's video is the active one when it unmounts, release it.
-  useEffect(
-    () => () => {
-      if (activeVideo === videoRef.current) activeVideo = null
-    },
-    [],
-  )
+  // Release the active-video slot, stop playback (a detached <video> can
+  // keep playing audio), and drop the corner dock when unmounting while
+  // floated. `container` is captured at mount — refs are already detached
+  // by the time unmount cleanups run.
+  useEffect(() => {
+    const container = containerRef.current
+    return () => {
+      if (activeVideo && container?.contains(activeVideo)) activeVideo = null
+      container?.querySelector('video')?.pause()
+      dockRef.current?.remove()
+      dockRef.current = null
+    }
+  }, [])
 
   // Auto-hide the control bar while playing; always visible when paused.
   useEffect(() => {
@@ -231,6 +256,73 @@ export const PostVideo = memo(function PostVideo({
       el?.removeEventListener('webkitendfullscreen', onWebkitFs)
     }
   }, [data.status])
+
+  // Float state always flows through this so the ref mirror stays in sync
+  // before the re-render lands (the observer reads it, not the state).
+  const applyFloat = (next: boolean) => {
+    if (floatingRef.current === next) return
+    floatingRef.current = next
+    setFloating(next)
+  }
+
+  const closeFloat = () => {
+    videoRef.current?.pause()
+    applyFloat(false)
+  }
+
+  const returnToPost = () => {
+    slotRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }
+
+  // Float once a playing card video scrolls fully out of view; dock back
+  // the moment any part of the slot re-enters the viewport — even if the
+  // mini-player was left paused. Reels never float.
+  useEffect(() => {
+    if (reel) return
+    const slot = slotRef.current
+    if (!slot) return
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        const el = videoRef.current
+        if (entry.isIntersecting) applyFloat(false)
+        else if (el && !el.paused && !fullscreen) applyFloat(true)
+      },
+      { threshold: 0 },
+    )
+    io.observe(slot)
+    return () => io.disconnect()
+  }, [reel, fullscreen])
+
+  // Reparent the container into the body-level dock while floating —
+  // moving the node keeps the same <video> element, so playback and the
+  // hls.js attachment never skip a beat. (Fixed positioning in place
+  // doesn't work: post cards use content-visibility, whose paint
+  // containment traps fixed descendants inside the card.)
+  useEffect(() => {
+    const container = containerRef.current
+    const slot = slotRef.current
+    if (!container || !slot) return
+    if (!floating) {
+      if (container.parentElement !== slot) slot.appendChild(container)
+      dockRef.current?.remove()
+      dockRef.current = null
+      return
+    }
+    dismissFloater?.()
+    const mine = () => applyFloat(false)
+    dismissFloater = mine
+    let dock = dockRef.current
+    if (!dock) {
+      dock = document.createElement('div')
+      dock.className = FLOAT_DOCK_CLASSES
+      document.body.appendChild(dock)
+      dockRef.current = dock
+    }
+    dock.appendChild(container)
+    return () => {
+      if (dismissFloater === mine) dismissFloater = null
+    }
+  }, [floating])
 
   const handlePlay = () => {
     const el = videoRef.current
@@ -317,7 +409,6 @@ export const PostVideo = memo(function PostVideo({
   }
 
   const ready = data.status === 'ready'
-  const reel = variant === 'reel'
 
   const seekBar = (
     <div
@@ -357,189 +448,237 @@ export const PostVideo = memo(function PostVideo({
   )
 
   return (
+    // The slot owns the layout footprint and never moves — the player
+    // container inside it is reparented into the corner dock while
+    // floating, so this box must keep the space (and hint at where the
+    // video went) to avoid scroll jumps.
     <div
-      ref={containerRef}
-      onPointerMove={() => setShowControls(true)}
-      className={`overflow-hidden bg-neutral-950 ${
+      ref={slotRef}
+      className={
         reel
-          ? 'absolute inset-0 h-full w-full'
-          : `relative mt-3 w-full border border-black/5 ${
-              fullscreen ? 'h-full rounded-none' : 'h-[260px] rounded-2xl sm:h-[420px]'
-            }`
-      } ${ready && playing && !showControls ? 'cursor-none' : ''}`}
+          ? 'absolute inset-0'
+          : 'relative mt-3 h-[260px] w-full overflow-hidden rounded-2xl border border-black/5 bg-neutral-950 sm:h-[420px]'
+      }
     >
-      {/* Blurred thumbnail backdrop — fills the letterbox space for portrait
-          or odd-aspect videos instead of plain black bars. */}
-      {data.thumbnailUrl && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={data.thumbnailUrl}
-          alt=""
-          aria-hidden
-          // Very short clips may have fewer than 3 generated thumbnails —
-          // fall back to Bunny's default thumbnail rather than showing nothing.
-          onError={(e) => {
-            const el = e.currentTarget
-            if (!el.src.endsWith('/thumbnail.jpg')) {
-              el.src = data.thumbnailUrl.replace('thumbnail_3.jpg', 'thumbnail.jpg')
-            }
-          }}
-          className="absolute inset-0 h-full w-full scale-125 object-cover opacity-50 blur-2xl"
-        />
-      )}
-      {ready ? (
-        <>
-          <video
-            ref={videoRef}
-            playsInline
-            preload="metadata"
-            poster={data.thumbnailUrl || undefined}
-            onPlay={handlePlay}
-            onPause={handlePause}
-            onEnded={handleEnded}
-            onClick={togglePlay}
-            onTimeUpdate={(e) => {
-              if (!seekingRef.current) setCurrentTime(e.currentTarget.currentTime)
+      <div
+        ref={containerRef}
+        onPointerMove={() => setShowControls(true)}
+        className={`h-full w-full overflow-hidden bg-neutral-950 ${
+          reel ? 'absolute inset-0' : 'relative'
+        } ${ready && playing && !showControls && !floating ? 'cursor-none' : ''}`}
+      >
+        {/* Blurred thumbnail backdrop — fills the letterbox space for portrait
+            or odd-aspect videos instead of plain black bars. */}
+        {data.thumbnailUrl && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={data.thumbnailUrl}
+            alt=""
+            aria-hidden
+            // Very short clips may have fewer than 3 generated thumbnails —
+            // fall back to Bunny's default thumbnail rather than showing nothing.
+            onError={(e) => {
+              const el = e.currentTarget
+              if (!el.src.endsWith('/thumbnail.jpg')) {
+                el.src = data.thumbnailUrl.replace('thumbnail_3.jpg', 'thumbnail.jpg')
+              }
             }}
-            onLoadedMetadata={(e) => setDuration(e.currentTarget.duration || 0)}
-            onDurationChange={(e) => setDuration(e.currentTarget.duration || 0)}
-            onVolumeChange={(e) => setMuted(e.currentTarget.muted)}
-            onWaiting={() => setBuffering(true)}
-            onPlaying={() => setBuffering(false)}
-            onCanPlay={() => setBuffering(false)}
-            onError={() => {
-              const err = videoRef.current?.error
-              console.error('[PostVideo] media error:', err?.code, err?.message)
-            }}
-            className="relative h-full w-full object-contain"
+            className="absolute inset-0 h-full w-full scale-125 object-cover opacity-50 blur-2xl"
           />
-
-          {/* Center affordance — big play button when paused, spinner while
-              buffering. Clicking anywhere on the video also toggles. */}
-          {buffering ? (
-            <span className="pointer-events-none absolute inset-0 flex items-center justify-center">
-              <span className="flex h-16 w-16 items-center justify-center rounded-full bg-black/40 backdrop-blur-md">
-                <Spinner className="h-6 w-6 text-white" />
-              </span>
-            </span>
-          ) : (
-            !playing && (
-              <button
-                type="button"
-                onClick={togglePlay}
-                aria-label="Play video"
-                className="absolute inset-0 flex items-center justify-center"
-              >
-                <span className="flex h-16 w-16 items-center justify-center rounded-full bg-white/15 ring-1 ring-white/30 backdrop-blur-md transition-transform hover:scale-105 active:scale-95">
-                  <PlayIcon className="ml-1 h-7 w-7 text-white" />
+        )}
+        {ready ? (
+          <>
+            <video
+              ref={videoRef}
+              playsInline
+              preload="metadata"
+              poster={data.thumbnailUrl || undefined}
+              onPlay={handlePlay}
+              onPause={handlePause}
+              onEnded={handleEnded}
+              onClick={togglePlay}
+              onTimeUpdate={(e) => {
+                if (!seekingRef.current) setCurrentTime(e.currentTarget.currentTime)
+              }}
+              onLoadedMetadata={(e) => setDuration(e.currentTarget.duration || 0)}
+              onDurationChange={(e) => setDuration(e.currentTarget.duration || 0)}
+              onVolumeChange={(e) => setMuted(e.currentTarget.muted)}
+              onWaiting={() => setBuffering(true)}
+              onPlaying={() => setBuffering(false)}
+              onCanPlay={() => setBuffering(false)}
+              onError={() => {
+                const err = videoRef.current?.error
+                console.error('[PostVideo] media error:', err?.code, err?.message)
+              }}
+              className="relative h-full w-full object-contain"
+            />
+  
+            {/* Center affordance — big play button when paused, spinner while
+                buffering. Clicking anywhere on the video also toggles. */}
+            {buffering ? (
+              <span className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                <span className="flex h-16 w-16 items-center justify-center rounded-full bg-black/40 backdrop-blur-md">
+                  <Spinner className="h-6 w-6 text-white" />
                 </span>
-              </button>
-            )
-          )}
-
-          {/* Reel mode: slim always-visible progress bar + mute toggle —
-              transport controls live in the card player only. */}
-          {reel ? (
-            <>
-              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 to-transparent px-3 pb-1.5 pt-6">
-                {seekBar}
-              </div>
-              <button
-                type="button"
-                onClick={toggleMute}
-                aria-label={muted ? 'Unmute' : 'Mute'}
-                className="absolute left-3 top-3 flex h-8 w-8 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-sm transition-colors hover:bg-black/70"
-              >
-                {muted ? <VolumeXIcon className="h-4 w-4" /> : <VolumeIcon className="h-4 w-4" />}
-              </button>
-            </>
-          ) : (
-            /* Bottom control bar — gradient scrim + seek + transport */
-            <div
-              className={`absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent px-3 pb-2.5 pt-8 transition-opacity duration-200 ${
-                showControls || !playing ? 'opacity-100' : 'pointer-events-none opacity-0'
-              }`}
-            >
-              {seekBar}
-
-              <div className="mt-0.5 flex items-center gap-2 text-white">
+              </span>
+            ) : (
+              !playing && (
                 <button
                   type="button"
                   onClick={togglePlay}
-                  aria-label={playing ? 'Pause' : 'Play'}
-                  className="flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-white/15"
+                  aria-label="Play video"
+                  className="absolute inset-0 flex items-center justify-center"
                 >
-                  {playing ? (
-                    <PauseIcon className="h-4.5 w-4.5" />
-                  ) : (
-                    <PlayIcon className="h-4.5 w-4.5" />
-                  )}
+                  <span className="flex h-16 w-16 items-center justify-center rounded-full bg-white/15 ring-1 ring-white/30 backdrop-blur-md transition-transform hover:scale-105 active:scale-95">
+                    <PlayIcon className="ml-1 h-7 w-7 text-white" />
+                  </span>
                 </button>
+              )
+            )}
+  
+            {/* Reel mode: slim always-visible progress bar + mute toggle —
+                transport controls live in the card player only. */}
+            {reel ? (
+              <>
+                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 to-transparent px-3 pb-1.5 pt-6">
+                  {seekBar}
+                </div>
                 <button
                   type="button"
                   onClick={toggleMute}
                   aria-label={muted ? 'Unmute' : 'Mute'}
-                  className="flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-white/15"
+                  className="absolute left-3 top-3 flex h-8 w-8 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-sm transition-colors hover:bg-black/70"
                 >
-                  {muted ? (
-                    <VolumeXIcon className="h-4.5 w-4.5" />
-                  ) : (
-                    <VolumeIcon className="h-4.5 w-4.5" />
-                  )}
+                  {muted ? <VolumeXIcon className="h-4 w-4" /> : <VolumeIcon className="h-4 w-4" />}
                 </button>
-                <span className="text-[11px] font-medium tabular-nums text-white/85">
-                  {fmtTime(currentTime)} / {fmtTime(duration)}
-                </span>
-                {fsSupported && (
+              </>
+            ) : floating ? (
+              /* Mini-player chrome — tap the video to toggle play; the
+                 corner buttons scroll back to the post or close (pause +
+                 dock back). */
+              <>
+                <div className="absolute right-1.5 top-1.5 flex gap-1">
                   <button
                     type="button"
-                    onClick={toggleFullscreen}
-                    aria-label={fullscreen ? 'Exit fullscreen' : 'Fullscreen'}
-                    className="ml-auto flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-white/15"
+                    onClick={returnToPost}
+                    aria-label="Back to post"
+                    className="flex h-7 w-7 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-sm transition-colors hover:bg-black/70"
                   >
-                    {fullscreen ? (
-                      <MinimizeIcon className="h-4.5 w-4.5" />
+                    <ArrowUpRightIcon className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={closeFloat}
+                    aria-label="Close mini player"
+                    className="flex h-7 w-7 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-sm transition-colors hover:bg-black/70"
+                  >
+                    <XIcon className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 to-transparent px-2 pb-1 pt-5">
+                  {seekBar}
+                </div>
+              </>
+            ) : (
+              /* Bottom control bar — gradient scrim + seek + transport */
+              <div
+                className={`absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent px-3 pb-2.5 pt-8 transition-opacity duration-200 ${
+                  showControls || !playing ? 'opacity-100' : 'pointer-events-none opacity-0'
+                }`}
+              >
+                {seekBar}
+  
+                <div className="mt-0.5 flex items-center gap-2 text-white">
+                  <button
+                    type="button"
+                    onClick={togglePlay}
+                    aria-label={playing ? 'Pause' : 'Play'}
+                    className="flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-white/15"
+                  >
+                    {playing ? (
+                      <PauseIcon className="h-4.5 w-4.5" />
                     ) : (
-                      <MaximizeIcon className="h-4.5 w-4.5" />
+                      <PlayIcon className="h-4.5 w-4.5" />
                     )}
                   </button>
-                )}
+                  <button
+                    type="button"
+                    onClick={toggleMute}
+                    aria-label={muted ? 'Unmute' : 'Mute'}
+                    className="flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-white/15"
+                  >
+                    {muted ? (
+                      <VolumeXIcon className="h-4.5 w-4.5" />
+                    ) : (
+                      <VolumeIcon className="h-4.5 w-4.5" />
+                    )}
+                  </button>
+                  <span className="text-[11px] font-medium tabular-nums text-white/85">
+                    {fmtTime(currentTime)} / {fmtTime(duration)}
+                  </span>
+                  {fsSupported && (
+                    <button
+                      type="button"
+                      onClick={toggleFullscreen}
+                      aria-label={fullscreen ? 'Exit fullscreen' : 'Fullscreen'}
+                      className="ml-auto flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-white/15"
+                    >
+                      {fullscreen ? (
+                        <MinimizeIcon className="h-4.5 w-4.5" />
+                      ) : (
+                        <MaximizeIcon className="h-4.5 w-4.5" />
+                      )}
+                    </button>
+                  )}
+                </div>
               </div>
-            </div>
-          )}
-        </>
-      ) : data.status === 'processing' ? (
-        <div className="relative flex h-full w-full flex-col items-center justify-center gap-3 overflow-hidden">
-          {/* Breathing accent wash behind the icon */}
-          <div className="absolute -inset-10 bg-[radial-gradient(ellipse_at_center,rgba(64,64,64,0.22),rgba(20,20,20,0.1)_45%,transparent_70%)] motion-safe:animate-processing-glow" />
-
-          <span className="relative flex h-14 w-14 items-center justify-center rounded-full bg-white/10 ring-1 ring-white/20 backdrop-blur-md">
-            <VideoIcon className="h-6 w-6 text-accent-300" />
-          </span>
-          <div className="relative flex flex-col items-center gap-0.5 px-4 text-center">
-            <span className="text-[13px] font-medium text-white">Processing video…</span>
-            <span className="text-[11px] text-white/50">
-              It&apos;ll start playing here once it&apos;s ready
+            )}
+          </>
+        ) : data.status === 'processing' ? (
+          <div className="relative flex h-full w-full flex-col items-center justify-center gap-3 overflow-hidden">
+            {/* Breathing accent wash behind the icon */}
+            <div className="absolute -inset-10 bg-[radial-gradient(ellipse_at_center,rgba(64,64,64,0.22),rgba(20,20,20,0.1)_45%,transparent_70%)] motion-safe:animate-processing-glow" />
+  
+            <span className="relative flex h-14 w-14 items-center justify-center rounded-full bg-white/10 ring-1 ring-white/20 backdrop-blur-md">
+              <VideoIcon className="h-6 w-6 text-accent-300" />
             </span>
+            <div className="relative flex flex-col items-center gap-0.5 px-4 text-center">
+              <span className="text-[13px] font-medium text-white">Processing video…</span>
+              <span className="text-[11px] text-white/50">
+                It&apos;ll start playing here once it&apos;s ready
+              </span>
+            </div>
+  
+            {/* Indeterminate sweep — Bunny doesn't report encode progress */}
+            <div className="absolute inset-x-0 bottom-0 h-1 bg-white/10">
+              <div className="h-full w-1/3 rounded-full bg-gradient-to-r from-accent-400 to-accent-400 motion-safe:animate-processing-sweep" />
+            </div>
           </div>
-
-          {/* Indeterminate sweep — Bunny doesn't report encode progress */}
-          <div className="absolute inset-x-0 bottom-0 h-1 bg-white/10">
-            <div className="h-full w-1/3 rounded-full bg-gradient-to-r from-accent-400 to-accent-400 motion-safe:animate-processing-sweep" />
+        ) : (
+          <div className="relative flex h-full w-full flex-col items-center justify-center gap-2 text-neutral-400">
+            <VideoIcon className="h-6 w-6" />
+            <span className="text-xs">Video unavailable</span>
           </div>
-        </div>
-      ) : (
-        <div className="relative flex h-full w-full flex-col items-center justify-center gap-2 text-neutral-400">
-          <VideoIcon className="h-6 w-6" />
-          <span className="text-xs">Video unavailable</span>
-        </div>
-      )}
-      {ready && data.playCount > 0 && (
-        <span className="pointer-events-none absolute right-3 top-3 flex items-center gap-1.5 rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-sm">
-          <PlayIcon className="h-3 w-3" />
-          {data.playCount}
-        </span>
-      )}
+        )}
+        {ready && data.playCount > 0 && !floating && (
+          <span className="pointer-events-none absolute right-3 top-3 flex items-center gap-1.5 rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-sm">
+            <PlayIcon className="h-3 w-3" />
+            {data.playCount}
+          </span>
+        )}
+      </div>
+      {/* Slot placeholder — shown while the player floats in the corner
+          dock. Rendered after the container and toggled by class only, so
+          React never needs the moved node as an insertion anchor. */}
+      <span
+        aria-hidden
+        className={`pointer-events-none absolute inset-0 items-center justify-center gap-1.5 text-xs font-medium text-white/50 ${
+          floating ? 'flex' : 'hidden'
+        }`}
+      >
+        <VideoIcon className="h-4 w-4" />
+        Playing in mini player
+      </span>
     </div>
   )
 })
