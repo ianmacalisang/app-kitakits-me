@@ -9,6 +9,8 @@ import {
   ArrowUpRightIcon,
   CardIcon,
   LockIcon,
+  SparklesIcon,
+  StarIcon,
   TagIcon,
   UsersIcon,
 } from '@/components/icons'
@@ -78,8 +80,11 @@ const PAYOUT_METHODS: Record<string, string> = {
   other: 'Other',
 }
 
-const HERO_GLOW = (
+const HERO_BARS = [10, 16, 13, 22, 18, 30, 25, 38, 33, 46]
+
+const HERO_DECOR = (
   <>
+    {/* Soft light blooms */}
     <span
       className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-white/10 blur-3xl"
       aria-hidden="true"
@@ -88,7 +93,52 @@ const HERO_GLOW = (
       className="pointer-events-none absolute -bottom-24 -left-10 h-48 w-48 rounded-full bg-white/5 blur-3xl"
       aria-hidden="true"
     />
+    {/* Orbit rings clipped by the card's top-right corner */}
+    <span
+      className="pointer-events-none absolute -right-24 -top-28 h-72 w-72 rounded-full border border-white/10"
+      aria-hidden="true"
+    />
+    <span
+      className="pointer-events-none absolute -right-10 -top-16 h-48 w-48 rounded-full border border-white/[0.07]"
+      aria-hidden="true"
+    />
+    {/* Periodic sheen sweeping across the card */}
+    <span
+      className="pointer-events-none absolute inset-y-0 w-1/2 bg-gradient-to-r from-transparent via-white/[0.07] to-transparent motion-safe:animate-shimmer"
+      aria-hidden="true"
+    />
+    {/* Floating glyphs */}
+    <SparklesIcon
+      className="pointer-events-none absolute right-20 top-14 h-3.5 w-3.5 text-white/25 motion-safe:animate-float"
+      aria-hidden="true"
+    />
+    <StarIcon
+      className="pointer-events-none absolute right-9 top-24 h-2.5 w-2.5 text-white/20 motion-safe:animate-float"
+      style={{ animationDelay: '1.4s' }}
+      aria-hidden="true"
+    />
+    <SparklesIcon
+      className="pointer-events-none absolute right-36 top-8 h-2.5 w-2.5 text-white/15 motion-safe:animate-float"
+      style={{ animationDelay: '2.6s' }}
+      aria-hidden="true"
+    />
+    {/* Ascending bars — growth motif along the bottom edge */}
+    <span
+      className="pointer-events-none absolute bottom-0 right-6 flex items-end gap-1"
+      aria-hidden="true"
+    >
+      {HERO_BARS.map((h) => (
+        <span key={h} className="w-1.5 rounded-t-sm bg-white/15" style={{ height: h }} />
+      ))}
+    </span>
   </>
+)
+
+const HeroCard = ({ children }: { children: ReactNode }) => (
+  <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-accent-600 via-accent-900 to-accent-950 p-5 text-white shadow-xl shadow-accent-950/25 ring-1 ring-inset ring-white/10 sm:p-6">
+    {HERO_DECOR}
+    <div className="relative">{children}</div>
+  </div>
 )
 
 const SectionLabel = ({ children }: { children: ReactNode }) => (
@@ -144,54 +194,35 @@ export default async function CreatorHubPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex items-start justify-between gap-3 px-1">
-        <div>
-          <h1 className="text-xl font-bold">Creator Hub</h1>
-          <p className="mt-0.5 text-sm text-neutral-500">
-            Turn your profile into a subscription — fans pay monthly for subscriber-only posts.
-          </p>
-        </div>
-        {creator ? (
-          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-emerald-500/10 px-3 py-1 text-[11px] font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-500/25 dark:text-emerald-400">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-            Active
-          </span>
-        ) : (
-          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-black/[0.04] px-3 py-1 text-[11px] font-semibold text-neutral-500 ring-1 ring-inset ring-black/5">
-            <LockIcon className="h-3 w-3" />
-            {supporter ? 'Eligible' : 'Supporters only'}
-          </span>
-        )}
-      </div>
-
       {creator ? (
         <>
           {/* Hero — headline metric on the brand's charcoal gradient */}
-          <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-accent-700 via-accent-900 to-accent-950 p-5 text-white shadow-lg shadow-accent-950/20 sm:p-6">
-            {HERO_GLOW}
-            <div className="relative">
-              <div className="flex items-center justify-between gap-3">
-                <span className="text-[11px] font-semibold uppercase tracking-widest text-white/60">
-                  {`@${fullUser.username}`}
+          <HeroCard>
+            <div className="flex items-center justify-between gap-3">
+              <span className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-widest text-white/60">
+                <span className="relative flex h-2 w-2">
+                  <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-60 motion-safe:animate-ping" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
                 </span>
-                <Link
-                  href={`/profile/${fullUser.username}`}
-                  className="inline-flex items-center gap-1 rounded-full bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-white ring-1 ring-inset ring-white/20 transition hover:bg-white/20"
-                >
-                  View profile
-                  <ArrowUpRightIcon className="h-3.5 w-3.5" />
-                </Link>
-              </div>
-              <p className="mt-5 text-4xl font-bold tracking-tight tabular-nums sm:text-5xl">
-                {peso(earnings!.netMonthly)}
-              </p>
-              <p className="mt-1 text-sm text-white/60">Estimated monthly payout</p>
-              <p className="mt-4 border-t border-white/10 pt-4 text-sm text-white/70">
-                {peso(pricePoint)}/month plan · {earnings!.activeSubscribers}{' '}
-                {earnings!.activeSubscribers === 1 ? 'subscriber' : 'subscribers'}
-              </p>
+                {`@${fullUser.username}`}
+              </span>
+              <Link
+                href={`/profile/${fullUser.username}`}
+                className="inline-flex items-center gap-1 rounded-full bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-white ring-1 ring-inset ring-white/20 transition hover:bg-white/20"
+              >
+                View profile
+                <ArrowUpRightIcon className="h-3.5 w-3.5" />
+              </Link>
             </div>
-          </div>
+            <p className="mt-5 text-4xl font-bold tracking-tight tabular-nums sm:text-5xl">
+              {peso(earnings!.netMonthly)}
+            </p>
+            <p className="mt-1 text-sm text-white/60">Estimated monthly payout</p>
+            <p className="mt-4 border-t border-white/10 pt-4 text-sm text-white/70">
+              {peso(pricePoint)}/month plan · {earnings!.activeSubscribers}{' '}
+              {earnings!.activeSubscribers === 1 ? 'subscriber' : 'subscribers'}
+            </p>
+          </HeroCard>
 
           {/* KPI strip */}
           <div className="grid grid-cols-3 gap-3">
@@ -329,21 +360,18 @@ export default async function CreatorHubPage() {
         </>
       ) : supporter ? (
         <>
-          <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-accent-700 via-accent-900 to-accent-950 p-5 text-white shadow-lg shadow-accent-950/20 sm:p-6">
-            {HERO_GLOW}
-            <div className="relative">
-              <span className="text-[11px] font-semibold uppercase tracking-widest text-white/60">
-                Kitakits Creators
-              </span>
-              <h2 className="mt-4 max-w-sm text-2xl font-bold tracking-tight">
-                Become a Kitakits Creator
-              </h2>
-              <p className="mt-1.5 max-w-md text-sm leading-relaxed text-white/70">
-                Your supporter plan unlocks creator tools. Enable a subscription profile and
-                earn directly from the people who already follow you.
-              </p>
-            </div>
-          </div>
+          <HeroCard>
+            <span className="text-[11px] font-semibold uppercase tracking-widest text-white/60">
+              Kitakits Creators
+            </span>
+            <h2 className="mt-4 max-w-sm text-2xl font-bold tracking-tight">
+              Become a Kitakits Creator
+            </h2>
+            <p className="mt-1.5 max-w-md text-sm leading-relaxed text-white/70">
+              Your supporter plan unlocks creator tools. Enable a subscription profile and
+              earn directly from the people who already follow you.
+            </p>
+          </HeroCard>
 
           <section>
             <SectionLabel>How it works</SectionLabel>
@@ -357,9 +385,8 @@ export default async function CreatorHubPage() {
         </>
       ) : (
         <>
-          <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-accent-700 via-accent-900 to-accent-950 p-5 text-white shadow-lg shadow-accent-950/20 sm:p-8">
-            {HERO_GLOW}
-            <div className="relative max-w-md">
+          <HeroCard>
+            <div className="max-w-md">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold text-white/80 ring-1 ring-inset ring-white/20">
                 <LockIcon className="h-3 w-3" />
                 Supporters only
@@ -372,7 +399,7 @@ export default async function CreatorHubPage() {
                 price you choose for access to subscriber-only posts.
               </p>
             </div>
-          </div>
+          </HeroCard>
 
           <div className="grid gap-3 sm:grid-cols-3">
             {FEATURES.map(({ icon: Icon, title, body }) => (

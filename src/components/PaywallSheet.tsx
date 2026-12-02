@@ -112,7 +112,7 @@ export function PaywallSheet({ viewerId }: { viewerId: number }) {
               {name}
             </span>
             {recommended && (
-              <span className="rounded-full bg-white px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-accent-800">
+              <span className="rounded-full bg-white px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-accent-900">
                 Recommended
               </span>
             )}
