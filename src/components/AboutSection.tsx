@@ -526,37 +526,74 @@ const AboutBlock = ({
           </dl>
         </BlockCard>
       )
-    case 'gallery':
+    case 'gallery': {
+      const photos = block.items.filter((item) => item.url)
+      const count = photos.length
+      // Balanced mosaic on a 6-col desktop grid: 5+ photos get a featured
+      // 2×2 lead tile (two square tiles fill the column beside it), then
+      // rows of 3 — a lone leftover pulls one tile down so the last row
+      // never ends with an empty slot.
+      const featured = count >= 5
+      const rowsFor = (n: number) => {
+        const rows: number[] = []
+        let rem = n
+        while (rem > 3) {
+          rows.push(3)
+          rem -= 3
+        }
+        if (rem === 1 && rows.length) {
+          rows[rows.length - 1] = 2
+          rem = 2
+        }
+        if (rem) rows.push(rem)
+        return rows
+      }
+      const spanFor: Record<number, string> = {
+        1: 'sm:col-span-6',
+        2: 'sm:col-span-3',
+        3: 'sm:col-span-2',
+      }
+      const spans = new Array<string>(count)
+      let si = 0
+      if (featured) {
+        spans[0] = 'sm:col-span-4 sm:row-span-2'
+        spans[1] = spans[2] = 'sm:col-span-2'
+        si = 3
+      }
+      for (const len of rowsFor(count - si)) {
+        for (let k = 0; k < len; k++) spans[si++] = spanFor[len]
+      }
+      // Mobile 2-col grid: a tile left alone at the end stretches to fill.
+      const lastFull = featured ? count % 2 === 0 : count % 2 === 1
       return (
         <BlockCard full>
           {block.heading && <BlockHeader icon={ImageIcon}>{block.heading}</BlockHeader>}
-          {/* 4+ photos → first tile becomes a featured 2×2 mosaic cell
-              (aspect-square keeps it square since its width = 2 cols + gap). */}
-          <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-            {block.items.map((item, i) =>
-              item.url ? (
-                <li
-                  key={i}
-                  className={`group relative overflow-hidden rounded-2xl shadow-sm ring-1 ring-black/5 ${
-                    i === 0 && block.items.length >= 4 ? 'col-span-2 row-span-2' : ''
-                  }`}
-                >
-                  <BlurImage
-                    src={toCdnUrl(item.url) ?? item.url}
-                    alt={item.caption || 'About photo'}
-                    className="aspect-square w-full object-cover transition-transform duration-500 ease-out motion-safe:group-hover:scale-[1.03]"
-                  />
-                  {item.caption && (
-                    <span className="pointer-events-none absolute inset-x-0 bottom-0 line-clamp-1 bg-gradient-to-t from-black/60 via-black/25 to-transparent px-2.5 pb-1.5 pt-6 text-[11px] font-medium text-white opacity-0 transition-opacity duration-200 group-hover:opacity-100">
-                      {item.caption}
-                    </span>
-                  )}
-                </li>
-              ) : null,
-            )}
+          <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-6">
+            {photos.map((item, i) => (
+              <li
+                key={i}
+                className={`group relative overflow-hidden rounded-2xl shadow-sm ring-1 ring-black/5 ${
+                  featured && i === 0 ? 'col-span-2 row-span-2 ' : ''
+                }${lastFull && i === count - 1 ? 'col-span-2 ' : ''}${spans[i]}`}
+              >
+                <BlurImage
+                  src={toCdnUrl(item.url) ?? item.url}
+                  alt={item.caption || 'About photo'}
+                  className={`${
+                    spans[i] === 'sm:col-span-6' ? 'aspect-[2/1]' : 'aspect-square'
+                  } w-full object-cover transition-transform duration-500 ease-out motion-safe:group-hover:scale-[1.03]`}
+                />
+                {item.caption && (
+                  <span className="pointer-events-none absolute inset-x-0 bottom-0 line-clamp-1 bg-gradient-to-t from-black/60 via-black/25 to-transparent px-2.5 pb-1.5 pt-6 text-[11px] font-medium text-white opacity-0 transition-opacity duration-200 group-hover:opacity-100">
+                    {item.caption}
+                  </span>
+                )}
+              </li>
+            ))}
           </ul>
         </BlockCard>
       )
+    }
     default:
       return null
   }
