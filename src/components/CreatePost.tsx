@@ -11,17 +11,19 @@ import { createVideoUpload, discardVideo, markVideoUploaded } from '@/actions/vi
 import { CATEGORY_TINTS, type PostCategory, postCategory } from '@/lib/categories'
 import { toast } from '@/lib/events'
 import { compressImage } from '@/lib/image'
-import type { PostVisibility } from '@/lib/serialize'
+import type { PostTagData, PostVisibility } from '@/lib/serialize'
 
 import { Avatar } from './Avatar'
 import { CategoryPicker } from './CategoryPicker'
 import { BlurImage } from './BlurImage'
+import { MutualTagSheet } from './MutualTagSheet'
 import {
   CheckIcon,
   ChevronDownIcon,
   EyeIcon,
   ImageIcon,
   PlusIcon,
+  TagIcon,
   UserIcon,
   UsersIcon,
   VideoIcon,
@@ -85,6 +87,8 @@ export const CreatePost = memo(function CreatePost({
   const [video, setVideo] = useState<PickedVideo | null>(null)
   const [visibility, setVisibility] = useState<PostVisibility>(defaultVisibility)
   const [category, setCategory] = useState<PostCategory | null>('kwento')
+  const [tagged, setTagged] = useState<PostTagData[]>([])
+  const [tagOpen, setTagOpen] = useState(false)
   const [audienceOpen, setAudienceOpen] = useState(false)
   const [pending, startTransition] = useTransition()
   const formRef = useRef<HTMLFormElement>(null)
@@ -101,6 +105,15 @@ export const CreatePost = memo(function CreatePost({
     void updateDefaultPostVisibility(value)
   }
 
+  // The sheet caps the count — toggling just adds/removes here.
+  const toggleTag = (user: PostTagData) => {
+    setTagged((prev) =>
+      prev.some((u) => u.id === user.id)
+        ? prev.filter((u) => u.id !== user.id)
+        : [...prev, { id: user.id, name: user.name, username: user.username }],
+    )
+  }
+
   const addFiles = (files: FileList | null) => {
     if (!files) return
     const slots = MAX_IMAGES - images.length
@@ -111,12 +124,12 @@ export const CreatePost = memo(function CreatePost({
     setError(null)
     removeVideo()
     void Promise.all(picked.map((file) => compressImage(file))).then((compressed) => {
-      // GIFs, SVGs and files the browser can't decode come back at full size.
-      const kept = compressed.filter((file) => {
-        // A still-HEIC result means the browser could not decode it — only
-        // Safari can, so it would render broken for most viewers.
-        if (file.type.startsWith('image/hei')) {
-          setError('HEIC photos are not supported in this browser — save as JPEG first.')
+      // GIFs and SVGs come back at full size; files the browser can't decode
+      // (e.g. Android HEIC with an empty MIME that slips the type filter)
+      // come back null — most browsers can't render them.
+      const kept = compressed.filter((file): file is File => {
+        if (!file || file.type.startsWith('image/hei')) {
+          setError('This photo format is not supported — save as JPEG or PNG first.')
           return false
         }
         if (file.size > MAX_IMAGE_BYTES) {
@@ -125,7 +138,10 @@ export const CreatePost = memo(function CreatePost({
         }
         return true
       })
-      setImages((prev) => [...prev, ...kept.map((file) => ({ file, url: URL.createObjectURL(file) }))])
+      setImages((prev) => [
+        ...prev,
+        ...kept.map((file) => ({ file, url: URL.createObjectURL(file) })),
+      ])
     })
   }
 
@@ -233,7 +249,10 @@ export const CreatePost = memo(function CreatePost({
     }, CLOSE_MS)
   }, [closing])
 
-  const sheetDrag = useSheetDragClose(close)
+  // No drag-to-dismiss — a stray swipe down while composing would wipe the
+  // draft. The sheet still closes via Cancel, Escape, and the hardware back
+  // button (see the data-sheet wiring in useSheetDragClose).
+  const sheetDrag = useSheetDragClose(close, { draggable: false })
 
   // Lock scroll and support Escape while the composer modal is open.
   useEffect(() => {
@@ -286,6 +305,7 @@ export const CreatePost = memo(function CreatePost({
           return null
         })
         setContent('')
+        setTagged([])
         setError(null)
         setCategory('kwento')
         toast('Posted!')
@@ -327,7 +347,7 @@ export const CreatePost = memo(function CreatePost({
             />
             <div
               {...sheetDrag}
-              className={`glass relative flex h-full w-full max-w-lg flex-col overflow-y-auto overscroll-none rounded-t-[28px] px-5 pb-5 pt-2 sm:h-auto sm:max-h-[85vh] sm:rounded-[28px] sm:pt-4 ${
+              className={`glass relative flex h-full w-full max-w-lg flex-col overflow-hidden rounded-t-[28px] sm:h-auto sm:max-h-[85vh] sm:rounded-[28px] ${
                 closing
                   ? 'motion-safe:animate-sheet-down sm:motion-safe:animate-dialog-out'
                   : 'motion-safe:animate-sheet-up sm:motion-safe:animate-dialog-in'
@@ -336,14 +356,14 @@ export const CreatePost = memo(function CreatePost({
               {/* iOS sheet drag handle (mobile) */}
               <div
                 data-sheet-handle
-                className="mx-auto mb-2 h-1.5 w-10 shrink-0 rounded-full bg-neutral-300/80 sm:hidden"
+                className="mx-auto mb-1 mt-2 h-1.5 w-10 shrink-0 rounded-full bg-neutral-300/80 sm:hidden"
               />
 
-              <form ref={formRef} onSubmit={handleSubmit}>
+              <form ref={formRef} onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
                 {/* Header: Cancel / title / Post — iOS compose bar */}
                 <div
                   data-sheet-handle
-                  className="flex items-center justify-between border-b border-black/5 pb-3"
+                  className="flex shrink-0 items-center justify-between border-b border-black/5 px-5 pb-3 pt-1 sm:pt-3"
                 >
                   <button
                     type="button"
@@ -363,171 +383,200 @@ export const CreatePost = memo(function CreatePost({
                   </button>
                 </div>
 
-                {/* Identity row */}
-                <div className="flex items-center gap-3 pt-4">
-                  <Avatar src={avatarUrl} name={name} />
-                  <div className="min-w-0">
-                    <p className="truncate text-[15px] font-semibold leading-tight">{name}</p>
-
-                    {/* Audience picker */}
-                    <div ref={audienceRef} className="relative mt-1 w-fit">
-                      <button
-                        type="button"
-                        onClick={() => setAudienceOpen((v) => !v)}
-                        className="flex items-center gap-1 rounded-full bg-accent-500/10 py-1 pl-2.5 pr-2 text-xs font-medium text-accent-700 transition-colors hover:bg-accent-500/20 active:scale-95"
-                      >
-                        <audienceEntry.Icon className="h-3.5 w-3.5" />
-                        {audienceEntry.label}
-                        <ChevronDownIcon className="h-3 w-3 opacity-60" />
-                      </button>
-                      {audienceOpen && (
-                        <div className="glass-pop absolute left-0 top-full z-20 mt-1.5 w-60 rounded-2xl p-1.5 motion-safe:animate-menu-pop">
-                          {AUDIENCE.map(({ value, label, Icon, description }) => (
-                            <button
-                              key={value}
-                              type="button"
-                              onClick={() => {
-                                chooseVisibility(value)
-                                setAudienceOpen(false)
-                              }}
-                              className="flex w-full items-start gap-2.5 rounded-xl px-3 py-2 text-left transition-colors hover:bg-white/70"
-                            >
-                              <Icon className="mt-0.5 h-4 w-4 shrink-0 text-neutral-500" />
-                              <span className="min-w-0">
-                                <span className="block text-sm font-medium">{label}</span>
-                                <span className="block text-xs leading-snug text-neutral-500">
-                                  {description}
-                                </span>
-                              </span>
-                              {visibility === value && (
-                                <CheckIcon className="ml-auto mt-0.5 h-3.5 w-3.5 shrink-0 text-accent-600" />
-                              )}
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Composer card — textarea and attachments share one tinted
-                    surface so the whole thing reads as a single unit */}
+                {/* Scrollable body — the software keyboard squeezes this
+                    region while the header and toolbar stay pinned. */}
                 <div
-                  className={`mt-3 rounded-3xl border bg-white/80 transition-shadow focus-within:ring-4 focus-within:ring-accent-500/10 ${
-                    categoryEntry
-                      ? CATEGORY_TINTS[categoryEntry.tint].card
-                      : 'border-neutral-200/60'
-                  }`}
+                  data-sheet-scroll
+                  className="min-h-0 flex-1 overflow-y-auto overscroll-none px-5 pb-4"
                 >
-                  <textarea
-                    name="content"
-                    value={content}
-                    onChange={(e) => setContent(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (
-                        (e.metaKey || e.ctrlKey) &&
-                        e.key === 'Enter' &&
-                        canPost &&
-                        !video?.uploading
-                      )
-                        formRef.current?.requestSubmit()
-                    }}
-                    maxLength={MAX_CHARS}
-                    rows={3}
-                    autoFocus
-                    placeholder={(categoryEntry?.prompt ?? "What's on your mind, {name}…").replace(
-                      '{name}',
-                      name.split(' ')[0],
-                    )}
-                    className="field-sizing-content min-h-[110px] w-full resize-none bg-transparent px-4 pt-3.5 text-[15px] leading-relaxed outline-none placeholder:text-neutral-400"
-                  />
+                  {/* Identity row */}
+                  <div className="flex items-center gap-3 pt-4">
+                    <Avatar src={avatarUrl} name={name} />
+                    <div className="min-w-0">
+                      <p className="truncate text-[15px] font-semibold leading-tight">{name}</p>
 
-                  {video && (
-                    <div className="px-3 pb-3">
-                      <div className="relative aspect-video overflow-hidden rounded-2xl border border-black/5 bg-neutral-950">
-                        <video
-                          src={video.previewUrl}
-                          muted
-                          playsInline
-                          className="h-full w-full object-contain"
-                        />
-                        {video.uploading && (
-                          <>
-                            <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-black/50 text-white">
-                              <Spinner className="h-5 w-5" />
-                              <span className="text-xs font-medium">
-                                Uploading video… {video.progress}%
-                              </span>
-                            </div>
-                            <div className="absolute inset-x-0 bottom-0 h-1 bg-white/20">
-                              <div
-                                className="h-full bg-white/90 transition-[width] duration-200"
-                                style={{ width: `${video.progress}%` }}
-                              />
-                            </div>
-                          </>
-                        )}
+                      {/* Audience picker */}
+                      <div ref={audienceRef} className="relative mt-1 w-fit">
                         <button
                           type="button"
-                          onClick={removeVideo}
-                          className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur transition-transform hover:scale-105 active:scale-95"
-                          aria-label="Remove video"
+                          onClick={() => setAudienceOpen((v) => !v)}
+                          className="flex items-center gap-1 rounded-full bg-accent-500/10 py-1 pl-2.5 pr-2 text-xs font-medium text-accent-700 transition-colors hover:bg-accent-500/20 active:scale-95"
                         >
-                          <XIcon className="h-3.5 w-3.5" />
+                          <audienceEntry.Icon className="h-3.5 w-3.5" />
+                          {audienceEntry.label}
+                          <ChevronDownIcon className="h-3 w-3 opacity-60" />
                         </button>
+                        {audienceOpen && (
+                          <div className="glass-pop absolute left-0 top-full z-20 mt-1.5 w-60 rounded-2xl p-1.5 motion-safe:animate-menu-pop">
+                            {AUDIENCE.map(({ value, label, Icon, description }) => (
+                              <button
+                                key={value}
+                                type="button"
+                                onClick={() => {
+                                  chooseVisibility(value)
+                                  setAudienceOpen(false)
+                                }}
+                                className="flex w-full items-start gap-2.5 rounded-xl px-3 py-2 text-left transition-colors hover:bg-white/70"
+                              >
+                                <Icon className="mt-0.5 h-4 w-4 shrink-0 text-neutral-500" />
+                                <span className="min-w-0">
+                                  <span className="block text-sm font-medium">{label}</span>
+                                  <span className="block text-xs leading-snug text-neutral-500">
+                                    {description}
+                                  </span>
+                                </span>
+                                {visibility === value && (
+                                  <CheckIcon className="ml-auto mt-0.5 h-3.5 w-3.5 shrink-0 text-accent-600" />
+                                )}
+                              </button>
+                            ))}
+                          </div>
+                        )}
                       </div>
                     </div>
-                  )}
+                  </div>
 
-                  {images.length > 0 && (
-                    <div
-                      className={`grid gap-2 px-3 pb-3 ${
-                        images.length === 1 ? 'grid-cols-1' : 'grid-cols-2'
-                      }`}
-                    >
-                      {images.map((item, i) => (
-                        <div
-                          key={item.url}
-                          className={`relative overflow-hidden rounded-2xl border border-black/5 ${
-                            images.length === 1 ? 'aspect-[4/3] max-h-72' : 'aspect-square'
-                          }`}
-                        >
-                          <BlurImage
-                            src={item.url}
-                            alt="Selected image"
-                            className="h-full w-full object-cover"
+                  {/* Composer card — textarea and attachments share one tinted
+                    surface so the whole thing reads as a single unit */}
+                  <div
+                    className={`mt-3 rounded-3xl border bg-white/80 transition-shadow focus-within:ring-4 focus-within:ring-accent-500/10 ${
+                      categoryEntry
+                        ? CATEGORY_TINTS[categoryEntry.tint].card
+                        : 'border-neutral-200/60'
+                    }`}
+                  >
+                    <textarea
+                      name="content"
+                      value={content}
+                      onChange={(e) => setContent(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (
+                          (e.metaKey || e.ctrlKey) &&
+                          e.key === 'Enter' &&
+                          canPost &&
+                          !video?.uploading
+                        )
+                          formRef.current?.requestSubmit()
+                      }}
+                      maxLength={MAX_CHARS}
+                      rows={3}
+                      autoFocus
+                      placeholder={(
+                        categoryEntry?.prompt ?? "What's on your mind, {name}…"
+                      ).replace('{name}', name.split(' ')[0])}
+                      className="field-sizing-content min-h-[110px] w-full resize-none bg-transparent px-4 pt-3.5 text-[15px] leading-relaxed outline-none placeholder:text-neutral-400"
+                    />
+
+                    {video && (
+                      <div className="px-3 pb-3">
+                        <div className="relative aspect-video overflow-hidden rounded-2xl border border-black/5 bg-neutral-950">
+                          <video
+                            src={video.previewUrl}
+                            muted
+                            playsInline
+                            className="h-full w-full object-contain"
                           />
+                          {video.uploading && (
+                            <>
+                              <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-black/50 text-white">
+                                <Spinner className="h-5 w-5" />
+                                <span className="text-xs font-medium">
+                                  Uploading video… {video.progress}%
+                                </span>
+                              </div>
+                              <div className="absolute inset-x-0 bottom-0 h-1 bg-white/20">
+                                <div
+                                  className="h-full bg-white/90 transition-[width] duration-200"
+                                  style={{ width: `${video.progress}%` }}
+                                />
+                              </div>
+                            </>
+                          )}
                           <button
                             type="button"
-                            onClick={() => removeImage(i)}
+                            onClick={removeVideo}
                             className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur transition-transform hover:scale-105 active:scale-95"
-                            aria-label="Remove image"
+                            aria-label="Remove video"
                           >
                             <XIcon className="h-3.5 w-3.5" />
                           </button>
                         </div>
+                      </div>
+                    )}
+
+                    {images.length > 0 && (
+                      <div
+                        className={`grid gap-2 px-3 pb-3 ${
+                          images.length === 1 ? 'grid-cols-1' : 'grid-cols-2'
+                        }`}
+                      >
+                        {images.map((item, i) => (
+                          <div
+                            key={item.url}
+                            className={`relative overflow-hidden rounded-2xl border border-black/5 ${
+                              images.length === 1 ? 'aspect-[4/3] max-h-72' : 'aspect-square'
+                            }`}
+                          >
+                            <BlurImage
+                              src={item.url}
+                              alt="Selected image"
+                              className="h-full w-full object-cover"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => removeImage(i)}
+                              className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur transition-transform hover:scale-105 active:scale-95"
+                              aria-label="Remove image"
+                            >
+                              <XIcon className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Tagged mutuals — removable chips, Facebook-style "with" */}
+                  {tagged.length > 0 && (
+                    <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                      <span className="flex items-center gap-1 text-xs text-neutral-500">
+                        <TagIcon className="h-3.5 w-3.5" /> with
+                      </span>
+                      {tagged.map((user) => (
+                        <button
+                          key={user.id}
+                          type="button"
+                          onClick={() => toggleTag(user)}
+                          title={`Untag ${user.name}`}
+                          className="flex items-center gap-1 rounded-full bg-accent-500/10 py-1 pl-2.5 pr-2 text-xs font-medium text-accent-700 transition-colors hover:bg-accent-500/20 active:scale-95"
+                        >
+                          {user.name}
+                          <XIcon className="h-3 w-3 opacity-60" />
+                        </button>
                       ))}
                     </div>
                   )}
+
+                  <div className="mt-3">
+                    <CategoryPicker value={category} onChange={setCategory} />
+                  </div>
+
+                  {error && (
+                    <p className="mt-3 rounded-xl bg-red-500/10 px-3 py-2 text-sm text-red-600">
+                      {error}
+                    </p>
+                  )}
                 </div>
 
-                <div className="mt-3">
-                  <CategoryPicker value={category} onChange={setCategory} />
-                </div>
-
-                {error && (
-                  <p className="mt-3 rounded-xl bg-red-500/10 px-3 py-2 text-sm text-red-600">
-                    {error}
-                  </p>
-                )}
-
-                {/* Bottom toolbar */}
+                {/* Bottom toolbar — pinned above the keyboard and the gesture
+                    bar instead of scrolling away with the content. */}
                 <input type="hidden" name="visibility" value={visibility} />
                 <input type="hidden" name="category" value={category ?? ''} />
+                <input type="hidden" name="tagged" value={tagged.map((u) => u.id).join(',')} />
                 {video && !video.uploading && video.videoId !== null && (
                   <input type="hidden" name="video" value={video.videoId} />
                 )}
-                <div className="mt-4 flex items-center justify-between gap-3 border-t border-black/5 pt-3">
+                <div className="flex shrink-0 items-center justify-between gap-3 border-t border-black/5 px-5 pb-5 pt-3 max-sm:pb-[max(1.25rem,env(safe-area-inset-bottom))]">
                   <div className="flex items-center gap-2">
                     <label
                       aria-label={images.length >= MAX_IMAGES ? 'Max 4 images' : 'Add images'}
@@ -574,6 +623,17 @@ export const CreatePost = memo(function CreatePost({
                         }}
                       />
                     </label>
+                    <button
+                      type="button"
+                      onClick={() => setTagOpen(true)}
+                      aria-label="Tag mutuals"
+                      title="Tag mutuals"
+                      className={`btn-accent-soft flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-transform active:scale-90 ${
+                        tagged.length > 0 ? 'text-accent-700' : ''
+                      }`}
+                    >
+                      <TagIcon className="h-5 w-5" />
+                    </button>
                   </div>
 
                   {/* Character ring — fills as you type, amber near the cap,
@@ -622,6 +682,13 @@ export const CreatePost = memo(function CreatePost({
           </div>,
           document.body,
         )}
+
+      <MutualTagSheet
+        open={tagOpen}
+        selected={tagged}
+        onToggleAction={toggleTag}
+        onCloseAction={() => setTagOpen(false)}
+      />
     </>
   )
 })

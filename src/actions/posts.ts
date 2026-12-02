@@ -13,12 +13,14 @@ import { getPayloadClient } from '@/lib/payload'
 import {
   FEED_PAGE_SIZE,
   categoryFilterClauses,
+  dateRangeClauses,
   getSavedPosts,
   hydratePosts,
   mediaFilterClauses,
   publicPostClauses,
 } from '@/lib/posts'
 import {
+  type FeedSort,
   type MediaFilter,
   type Paged,
   type PostCardData,
@@ -91,6 +93,17 @@ async function ownedVideoId(
   }
 }
 
+// Comma-separated user ids the composer/edit forms submit — the collection's
+// beforeValidate rejects any id that isn't a mutual of the author.
+const taggedIds = (value: FormDataEntryValue | null): number[] => [
+  ...new Set(
+    String(value ?? '')
+      .split(',')
+      .map((entry) => Number(entry))
+      .filter((id) => Number.isInteger(id) && id > 0),
+  ),
+]
+
 export async function createPost(_prev: FormState, formData: FormData): Promise<FormState> {
   const user = await getCurrentUser()
   if (!user) redirect('/login')
@@ -114,6 +127,7 @@ export async function createPost(_prev: FormState, formData: FormData): Promise<
         category,
         content: content || undefined,
         image: imageIds,
+        taggedUsers: taggedIds(formData.get('tagged')),
         video: videoId,
         visibility,
       },
@@ -162,6 +176,8 @@ export async function updatePost(postId: number, formData: FormData): Promise<Fo
   if (!Array.isArray(uploaded)) return uploaded
   const newIds = uploaded
   const videoId = await ownedVideoId(payload, user, formData.get('video'))
+  // 'tagged' absent means the edit left tags alone — the form always sends it.
+  const rawTagged = formData.get('tagged')
 
   try {
     await payload.update({
@@ -172,6 +188,7 @@ export async function updatePost(postId: number, formData: FormData): Promise<Fo
         content,
         visibility,
         image: [...keepIds, ...newIds],
+        ...(rawTagged === null ? {} : { taggedUsers: taggedIds(rawTagged) }),
         video: videoId,
       },
       user,
@@ -728,8 +745,10 @@ export async function getNewerPosts(options: {
   feed?: 'following' | 'saved'
   mediaFilter?: MediaFilter
   category?: PostCategory | 'all'
+  from?: string
+  to?: string
 }): Promise<FeedPage> {
-  const { afterId, afterCreatedAt, authorId, feed, mediaFilter, category } = options
+  const { afterId, afterCreatedAt, authorId, feed, mediaFilter, category, from, to } = options
   if (!authorId && feed === 'saved') return { posts: [], hasMore: false }
 
   const user = await getCurrentUser()
@@ -759,16 +778,17 @@ export async function getNewerPosts(options: {
   // Cheap existence check before the hydrated find — polls almost always
   // come back empty, and pushed feed:new events can trigger a burst of
   // refetches that race the cursor.
+  const dates = dateRangeClauses(from, to)
   const newer = await payload.count({
     collection: 'posts',
-    where: { and: [where, fresh] },
+    where: { and: [where, fresh, ...dates] },
     ...access,
   })
   if (newer.totalDocs === 0) return { posts: [], hasMore: false }
 
   const result = await payload.find({
     collection: 'posts',
-    where: { and: [where, fresh] },
+    where: { and: [where, fresh, ...dates] },
     sort: '-createdAt',
     limit: NEW_POSTS_LIMIT,
     depth: 2,
@@ -785,11 +805,16 @@ export async function loadMorePosts(options: {
   feed?: 'following' | 'saved'
   mediaFilter?: MediaFilter
   category?: PostCategory | 'all'
+  sort?: FeedSort
+  from?: string
+  to?: string
 }): Promise<FeedPage> {
   const user = await getCurrentUser()
 
   const payload = await getPayloadClient()
-  const { page, authorId, feed, mediaFilter, category } = options
+  const { page, authorId, feed, mediaFilter, category, sort, from, to } = options
+  const orderBy = sort === 'oldest' ? 'createdAt' : '-createdAt'
+  const dates = dateRangeClauses(from, to)
 
   // Signed-out readers only arrive here from public profiles — serve the
   // author's public posts with the same limits anonymous canReadPosts applies.
@@ -798,9 +823,15 @@ export async function loadMorePosts(options: {
     const result = await payload.find({
       collection: 'posts',
       where: {
-        and: [{ author: { equals: authorId } }, ...publicPostClauses()],
+        and: [
+          { author: { equals: authorId } },
+          ...publicPostClauses(),
+          ...mediaFilterClauses(mediaFilter),
+          ...categoryFilterClauses(category),
+          ...dates,
+        ],
       },
-      sort: '-createdAt',
+      sort: orderBy,
       page,
       limit: FEED_PAGE_SIZE,
       depth: 2,
@@ -815,8 +846,8 @@ export async function loadMorePosts(options: {
 
   const result = await payload.find({
     collection: 'posts',
-    where,
-    sort: '-createdAt',
+    where: dates.length > 0 ? { and: [where, ...dates] } : where,
+    sort: orderBy,
     page,
     limit: FEED_PAGE_SIZE,
     depth: 2,

@@ -60,6 +60,7 @@ export const Notifications: CollectionConfig = {
         'badge',
         'hangout_invite',
         'hangout_request',
+        'tag',
       ],
       required: true,
       access: {

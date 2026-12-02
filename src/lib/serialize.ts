@@ -49,6 +49,16 @@ export function mediaUrl(media: Media | number | null | undefined) {
 // image or video attachment, 'images'/'videos' require that specific kind.
 export type MediaFilter = 'all' | 'media' | 'images' | 'videos'
 
+export const isMediaFilter = (value: unknown): value is MediaFilter =>
+  value === 'all' || value === 'media' || value === 'images' || value === 'videos'
+
+// Feed ordering — 'newest' is the default timeline order, 'oldest' walks the
+// author's history from the first post forward.
+export type FeedSort = 'newest' | 'oldest'
+
+export const isFeedSort = (value: unknown): value is FeedSort =>
+  value === 'newest' || value === 'oldest'
+
 // Post audience — 'public' is visible to everyone, 'followers' to the
 // author's followers, 'mutuals' to users the author follows who also
 // follow back.
@@ -103,6 +113,14 @@ export interface EmbeddedPostData {
   authorBadge?: BadgeData
 }
 
+// A mutual tagged on a post — rendered as the "with …" line on cards and as
+// the editable selection in the composer/edit forms.
+export interface PostTagData {
+  id: number
+  name: string
+  username: string
+}
+
 export interface PostCardData {
   id: number
   content: string | null
@@ -113,6 +131,7 @@ export interface PostCardData {
   authorUsername: string
   authorAvatarUrl?: string
   authorBadge?: BadgeData
+  taggedUsers: PostTagData[]
   likeCount: number
   commentCount: number
   likedByMe: boolean
@@ -185,6 +204,9 @@ export function toPostCardData(
     authorUsername: author.username,
     authorAvatarUrl: avatarUrl(author),
     authorBadge,
+    taggedUsers: (Array.isArray(post.taggedUsers) ? post.taggedUsers : [])
+      .filter((u): u is User => isObj(u))
+      .map((u) => ({ id: u.id, name: u.name, username: u.username })),
     likeCount,
     commentCount,
     likedByMe,
@@ -542,7 +564,14 @@ export function toTestimonialData(
 export interface NotificationData {
   id: number
   type:
-    'like' | 'comment' | 'follow' | 'testimonial' | 'badge' | 'hangout_invite' | 'hangout_request'
+    | 'like'
+    | 'comment'
+    | 'follow'
+    | 'testimonial'
+    | 'badge'
+    | 'hangout_invite'
+    | 'hangout_request'
+    | 'tag'
   read: boolean
   createdAt: string
   actorName: string

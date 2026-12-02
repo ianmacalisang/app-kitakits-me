@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, type TouchEvent } from 'react'
+import { useCallback, useEffect, useRef, type TouchEvent } from 'react'
 
 // Drag-down-to-dismiss for bottom sheets. Spread the returned props onto the
 // sheet root. A drag engages when it starts on a [data-sheet-handle] element,
@@ -9,7 +9,27 @@ import { useRef, type TouchEvent } from 'react'
 // sheet hands off to the caller's animated close() — sheet-down keyframes
 // start from the current computed transform, so the slide-out continues
 // seamlessly from the finger. Backdrop opacity tracks the drag distance.
-export function useSheetDragClose(close: () => void) {
+// Pass { draggable: false } to keep the sheet marker/back-dismissal but drop
+// the gesture — for sheets where a stray swipe could discard user input.
+export function useSheetDragClose(
+  close: () => void,
+  { draggable = true }: { draggable?: boolean } = {},
+) {
+  const closeRef = useRef(close)
+  useEffect(() => {
+    closeRef.current = close
+  }, [close])
+
+  // Android hardware back — NativeBridge's backButton handler dispatches
+  // app:close-sheet on the topmost [data-sheet] element instead of routing
+  // the page out from under the open sheet. This must be a callback ref, not
+  // an effect-time lookup: sheets mount conditionally on open, so the element
+  // doesn't exist yet when the hook's effects run. The listener dies with the
+  // element on unmount.
+  const sheetRef = useCallback((el: HTMLDivElement | null) => {
+    el?.addEventListener('app:close-sheet', () => closeRef.current())
+  }, [])
+
   const drag = useRef({
     startY: 0,
     dy: 0,
@@ -86,5 +106,11 @@ export function useSheetDragClose(close: () => void) {
     d.dy = 0
   }
 
-  return { onTouchStart, onTouchMove, onTouchEnd: finish, onTouchCancel: finish }
+  return {
+    ref: sheetRef,
+    'data-sheet': '',
+    ...(draggable
+      ? { onTouchStart, onTouchMove, onTouchEnd: finish, onTouchCancel: finish }
+      : {}),
+  }
 }

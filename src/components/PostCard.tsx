@@ -37,6 +37,7 @@ import {
   HeartIcon,
   LockIcon,
   PinIcon,
+  TagIcon,
   TrashIcon,
   UsersIcon,
 } from './icons'
@@ -87,6 +88,8 @@ export const PostCard = memo(function PostCard({
   }>({ timer: null, sx: 0, sy: 0 })
 
   const imageUrls = useMemo(() => post.images.map((i) => i.url), [post.images])
+  // Stale router-cache payloads can predate the field — default to untagged.
+  const tagged = post.taggedUsers ?? []
   const closeComments = useCallback(() => setCommentsOpen(false), [])
   const openComments = useCallback(() => setCommentsOpen(true), [])
 
@@ -125,10 +128,16 @@ export const PostCard = memo(function PostCard({
       else closeEdit()
     }
     document.addEventListener('keydown', onKey)
+    // overflow:hidden on <body> resets the page's scroll offset on some
+    // mobile browsers — pin it back while locked so the page can't jump to
+    // the top, and restore on unlock for browsers that reset on removal.
+    const scrollY = window.scrollY
     document.body.style.overflow = 'hidden'
+    if (window.scrollY !== scrollY) window.scrollTo(0, scrollY)
     return () => {
       document.removeEventListener('keydown', onKey)
       document.body.style.overflow = ''
+      if (window.scrollY !== scrollY) window.scrollTo(0, scrollY)
     }
   }, [editOpen, deleteOpen, closeEdit, closeDelete])
 
@@ -374,6 +383,28 @@ export const PostCard = memo(function PostCard({
         </div>
       </div>
 
+      {/* Tagged mutuals — Facebook-style "with" line; share cards skip it
+          since tags live on the original post. */}
+      {tagged.length > 0 && !post.sharedPost && (
+        <p className="mt-2 flex items-center gap-1.5 text-xs text-neutral-500">
+          <TagIcon className="h-3.5 w-3.5 shrink-0" />
+          <span className="min-w-0">
+            with{' '}
+            {tagged.map((user, i) => (
+              <span key={user.id}>
+                {i > 0 && (i === tagged.length - 1 ? ' and ' : ', ')}
+                <Link
+                  href={profileHref(user.username)}
+                  className="font-medium text-neutral-700 hover:underline"
+                >
+                  {user.name}
+                </Link>
+              </span>
+            ))}
+          </span>
+        </p>
+      )}
+
       {post.sharedPost ? (
         // Share card — the original post embedded read-only, tinted and
         // badged with the original's category.
@@ -562,6 +593,7 @@ export const PostCard = memo(function PostCard({
                   initialContent={post.content ?? ''}
                   initialVisibility={post.visibility}
                   initialCategory={post.category}
+                  initialTagged={post.taggedUsers ?? []}
                   images={post.images}
                   video={post.video}
                   onDoneAction={closeEdit}

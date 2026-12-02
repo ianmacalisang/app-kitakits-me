@@ -69,16 +69,17 @@ export function ProfileMedia({
   }, [avatarPreview])
 
   const upload = (kind: 'avatar' | 'cover', file: File | null | undefined) => {
-    if (!file || !file.type.startsWith('image/')) return
+    // Empty MIME is allowed through — Android pickers hand HEIC over that
+    // way; compressImage's null result is what actually reports undecodable.
+    if (!file || (file.type !== '' && !file.type.startsWith('image/'))) return
     setError(null)
     const setPreview = kind === 'cover' ? setCoverPreview : setAvatarPreview
     startTransition(async () => {
       const compressed = await compressImage(file, {
         maxSize: kind === 'cover' ? 1920 : 800,
       })
-      // Still HEIC means the browser could not decode it — only Safari can.
-      if (compressed.type.startsWith('image/hei')) {
-        setError('HEIC photos are not supported in this browser — save as JPEG first.')
+      if (!compressed || compressed.type.startsWith('image/hei')) {
+        setError('This photo format is not supported — save as JPEG or PNG first.')
         return
       }
       const objectUrl = URL.createObjectURL(compressed)

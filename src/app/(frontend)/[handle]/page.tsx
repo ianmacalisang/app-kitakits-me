@@ -16,9 +16,15 @@ import { PublicProfileHero } from '@/components/PublicProfileHero'
 import { ShareProfileButton } from '@/components/ShareProfileButton'
 import { ProductionCredit } from '@/components/ProductionCredit'
 import { getCurrentUser } from '@/lib/auth'
+import { isPostCategory } from '@/lib/categories'
 import { getBadgeProgressForUser, getUserGamification } from '@/lib/gamification'
 import { getPayloadClient } from '@/lib/payload'
-import { FEED_PAGE_SIZE, hydratePosts } from '@/lib/posts'
+import {
+  FEED_PAGE_SIZE,
+  categoryFilterClauses,
+  hydratePosts,
+  mediaFilterClauses,
+} from '@/lib/posts'
 import {
   profileAccentValue,
   profileCardStyleValue,
@@ -30,6 +36,8 @@ import { PROFILE_FONT_FAMILIES } from '@/lib/profileFonts'
 import {
   avatarUrl,
   coverUrl,
+  isFeedSort,
+  isMediaFilter,
   mediaUrl,
   toAboutBlocks,
   toTestimonialData,
@@ -83,12 +91,20 @@ export default async function PublicProfilePage({
   searchParams,
 }: {
   params: Promise<{ handle: string }>
-  searchParams: Promise<{ tab?: string; media?: string }>
+  searchParams: Promise<{
+    tab?: string
+    media?: string
+    type?: string
+    category?: string
+    sort?: string
+  }>
 }) {
   const { handle } = await params
-  const { tab: rawTab, media: rawMedia } = await searchParams
+  const { tab: rawTab, media: rawMedia, type: rawType, category: rawCategory, sort: rawSort } =
+    await searchParams
   // ?tab= deep-links a profile section (e.g. /@user?tab=media); the hidden
-  // Connections tab resolves to About.
+  // Connections tab resolves to About. ?type=/?category=/?sort= are the
+  // Posts tab's filters — applied here so the first paint already matches.
   const initialTab: ProfileTab | undefined = (PUBLIC_PROFILE_TABS as readonly string[]).includes(
     rawTab ?? '',
   )
@@ -99,6 +115,9 @@ export default async function PublicProfilePage({
   ).includes(rawMedia ?? '')
     ? (rawMedia as MediaGridTab)
     : undefined
+  const postsMediaFilter = isMediaFilter(rawType) ? rawType : 'all'
+  const postsCategory = isPostCategory(rawCategory) ? rawCategory : 'all'
+  const postsSort = isFeedSort(rawSort) ? rawSort : 'newest'
   const profileUser = await findProfileByHandle(decodeURIComponent(handle))
   if (!profileUser) notFound()
 
@@ -186,14 +205,22 @@ export default async function PublicProfilePage({
           // equivalent to what signed-out readers may see. An authorized
           // viewer of a private profile instead defers to access control.
           where: restrictedView
-            ? { author: { equals: profileUser.id } }
+            ? {
+                and: [
+                  { author: { equals: profileUser.id } },
+                  ...mediaFilterClauses(postsMediaFilter),
+                  ...categoryFilterClauses(postsCategory),
+                ],
+              }
             : {
                 and: [
                   { author: { equals: profileUser.id } },
                   { visibility: { not_in: ['followers', 'mutuals'] } },
+                  ...mediaFilterClauses(postsMediaFilter),
+                  ...categoryFilterClauses(postsCategory),
                 ],
               },
-          sort: '-createdAt',
+          sort: postsSort === 'oldest' ? 'createdAt' : '-createdAt',
           page: 1,
           limit: FEED_PAGE_SIZE,
           depth: 2,
@@ -397,6 +424,9 @@ export default async function PublicProfilePage({
                 mediaPublicOnly={!restrictedView}
                 initialTab={initialTab}
                 initialMediaType={initialMediaType}
+                initialMediaFilter={postsMediaFilter}
+                initialCategory={postsCategory}
+                initialSort={postsSort}
               />
             </>
           ) : (

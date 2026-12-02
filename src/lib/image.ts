@@ -1,14 +1,45 @@
 // Client-side image optimization — downscale + re-encode to WebP before upload.
-// Keeps animated GIFs and SVGs as-is; falls back to the original file if the
-// browser can't decode it or the re-encode isn't smaller.
+// Keeps animated GIFs and SVGs as-is; falls back to the original file when the
+// re-encode isn't smaller. HEIC is decoded through a bundled libheif build
+// (see decodeBitmap); null means neither path produced a usable image.
 
 const SKIP_TYPES = new Set(['image/gif', 'image/svg+xml'])
 
 // iPhone photos arrive as HEIC — browsers other than Safari can't render
 // them, so always re-encode even when the file is already small enough.
-const FORCE_TYPES = new Set(['image/heic', 'image/heif', 'image/heic-sequence', 'image/heif-sequence'])
+const FORCE_TYPES = new Set([
+  'image/heic',
+  'image/heif',
+  'image/heic-sequence',
+  'image/heif-sequence',
+])
 
-const TARGET_BYTES = 300 * 1024
+// Android pickers often hand HEIC over with an empty or generic MIME, so the
+// type set alone isn't a reliable detector — check the extension too, and
+// let untyped files try (heicTo sniffs the ftyp box and throws otherwise).
+const couldBeHeic = (file: File) =>
+  file.type === '' || FORCE_TYPES.has(file.type) || /\.hei[cf]$/i.test(file.name)
+
+// createImageBitmap covers everything browsers render natively; HEIC outside
+// Safari needs the bundled libheif decoder (heic-to — ~3MB incl. WASM), kept
+// behind a dynamic import so it only downloads when a HEIC file is picked.
+const decodeBitmap = async (file: File): Promise<ImageBitmap | null> => {
+  try {
+    return await createImageBitmap(file)
+  } catch {
+    if (!couldBeHeic(file)) return null
+    try {
+      const { heicTo } = await import('heic-to')
+      return await heicTo({ blob: file, type: 'bitmap' })
+    } catch {
+      return null
+    }
+  }
+}
+
+// Output budget per image — the encode loop below trades quality, then
+// dimensions, until the WebP lands under this (usually ~60–100KB).
+const TARGET_BYTES = 100 * 1024
 const MAX_ATTEMPTS = 8
 const MIN_DIMENSION = 240
 
@@ -19,13 +50,14 @@ export async function compressImage(
     targetBytes = TARGET_BYTES,
     quality = 0.82,
   }: { maxSize?: number; targetBytes?: number; quality?: number } = {},
-): Promise<File> {
+): Promise<File | null> {
   if (SKIP_TYPES.has(file.type) || (file.type !== '' && !file.type.startsWith('image/'))) {
     return file
   }
 
   try {
-    const bitmap = await createImageBitmap(file)
+    const bitmap = await decodeBitmap(file)
+    if (!bitmap) return null
 
     // Small enough in both dimensions and bytes — keep the original.
     if (
@@ -70,11 +102,16 @@ export async function compressImage(
     }
     bitmap.close()
 
-    if (!best || best.size >= file.size) return file
+    // HEIC and untyped sources can't go out raw — they render nowhere or
+    // only on Safari — so for them the WebP re-encode is mandatory even when
+    // it isn't smaller than the original.
+    if (!best || (best.size >= file.size && !couldBeHeic(file))) return file
 
     const name = file.name.replace(/\.[^.]+$/, '') || 'image'
     return new File([best], `${name}.webp`, { type: 'image/webp' })
   } catch {
-    return file
+    // Undecodable here means undecodable for most viewers — uploading the raw
+    // file would produce posts that only render on Safari.
+    return null
   }
 }

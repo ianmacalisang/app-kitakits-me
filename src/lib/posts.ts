@@ -46,6 +46,21 @@ export function categoryFilterClauses(category?: PostCategory | 'all'): Where[] 
   return [{ category: { equals: category } }]
 }
 
+// Where-clauses bounding a feed to a created_at range — powers the profile
+// posts date filter. Bounds arrive as ISO timestamps resolved client-side
+// (the viewer's local day edges); `to` is exclusive — the client sends the
+// start of the day after the picked end date. Invalid bounds are dropped.
+export function dateRangeClauses(from?: string, to?: string): Where[] {
+  const clauses: Where[] = []
+  if (from && !Number.isNaN(Date.parse(from))) {
+    clauses.push({ createdAt: { greater_than_equal: from } })
+  }
+  if (to && !Number.isNaN(Date.parse(to))) {
+    clauses.push({ createdAt: { less_than: to } })
+  }
+  return clauses
+}
+
 // Where-clauses restricting a feed to posts a signed-out reader may see —
 // mirrors the anonymous constraint in canReadPosts. Powers public surfaces
 // (Discover, public profiles) for anonymous and signed-in viewers alike.

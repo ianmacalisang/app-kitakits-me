@@ -114,10 +114,12 @@ export function ProfileDesignControls({
   const shown = preview ?? (removed ? null : (backgroundUrl ?? null))
 
   const pickFile = async (file: File | null | undefined) => {
-    if (!file || !file.type.startsWith('image/')) return
+    // Empty MIME is allowed through — Android pickers hand HEIC over that
+    // way; compressImage's null result is what actually reports undecodable.
+    if (!file || (file.type !== '' && !file.type.startsWith('image/'))) return
     const compressed = await compressImage(file, { maxSize: 1920 })
-    if (compressed.type.startsWith('image/hei')) {
-      toast('HEIC photos are not supported in this browser — save as JPEG first.')
+    if (!compressed || compressed.type.startsWith('image/hei')) {
+      toast('This photo format is not supported — save as JPEG or PNG first.')
       return
     }
     const input = inputRef.current

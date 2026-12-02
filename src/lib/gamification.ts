@@ -78,14 +78,27 @@ const idOf = (value: unknown): number | null => {
 // conflict aborts the whole tx ("current transaction is aborted"), which would
 // roll back the follow/like that triggered the award. Its own transaction
 // keeps the dedupe conflict contained to this insert.
+//
+// `inTransaction` opts out: it threads `req` so the insert sees the
+// caller's uncommitted rows. Required when `postId` is the very doc being
+// created (e.g. `post:{newPostId}`) — a separate connection can't satisfy
+// the post FK. Only safe for keys that can never pre-exist, since a
+// conflict would abort the caller's transaction.
 export const awardPoints = async (
-  { payload }: Ctx,
+  { payload, req }: Ctx,
   {
     userId,
     kind,
     key,
     postId,
-  }: { userId: number | null | undefined; kind: PointKind; key: string; postId?: number | null },
+    inTransaction,
+  }: {
+    userId: number | null | undefined
+    kind: PointKind
+    key: string
+    postId?: number | null
+    inTransaction?: boolean
+  },
 ): Promise<void> => {
   try {
     if (!userId || userId <= 0) return
@@ -101,6 +114,7 @@ export const awardPoints = async (
         key,
         ...(postId ? { post: postId } : {}),
       },
+      ...(inTransaction && req ? { req } : {}),
     })
   } catch (err) {
     // Unique conflict on `key` = already awarded — expected, not an error.

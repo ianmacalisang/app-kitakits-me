@@ -13,7 +13,14 @@ import { BadgeMark } from './BadgeMark'
 import { CategoryChip } from './CategoryChip'
 import { BlurImage } from './BlurImage'
 import { CommentsSheet } from './CommentsSheet'
-import { ChevronLeftIcon, ChevronRightIcon, CommentIcon, LockIcon, UsersIcon } from './icons'
+import {
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  CommentIcon,
+  LockIcon,
+  TagIcon,
+  UsersIcon,
+} from './icons'
 import { ImageLightbox } from './ImageLightbox'
 import { LikeButton } from './LikeButton'
 import { RelativeTime } from './RelativeTime'
@@ -39,6 +46,8 @@ export const PhotoPost = memo(function PhotoPost({ post }: { post: PostCardData 
   }
 
   const images = post.images
+  // Stale router-cache payloads can predate the field — default to untagged.
+  const tagged = post.taggedUsers ?? []
   const urls = images.map((i) => i.url)
   const many = images.length > 1
   const categoryEntry = postCategory(post.category)
@@ -70,6 +79,26 @@ export const PhotoPost = memo(function PhotoPost({ post }: { post: PostCardData 
         </Link>
         {post.category && <CategoryChip category={post.category} className="ml-auto shrink-0" />}
       </div>
+
+      {tagged.length > 0 && (
+        <p className="-mt-1 flex items-center gap-1.5 px-4 pb-2.5 text-xs text-neutral-500">
+          <TagIcon className="h-3.5 w-3.5 shrink-0" />
+          <span className="min-w-0">
+            with{' '}
+            {tagged.map((user, i) => (
+              <span key={user.id}>
+                {i > 0 && (i === tagged.length - 1 ? ' and ' : ', ')}
+                <Link
+                  href={`/profile/${user.username}`}
+                  className="font-medium text-neutral-700 hover:underline"
+                >
+                  {user.name}
+                </Link>
+              </span>
+            ))}
+          </span>
+        </p>
+      )}
 
       {/* Full-bleed media — single image or IG-style swipe carousel */}
       {many ? (

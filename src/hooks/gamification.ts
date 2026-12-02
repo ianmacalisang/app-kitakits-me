@@ -23,9 +23,12 @@ export const postPoints: CollectionAfterChangeHook = async ({ doc, req, operatio
   if (operation !== 'create') return
 
   const authorId = idOf(doc.author)
+  // `post:{id}` keys a brand-new doc — a conflict can't happen, and the
+  // ledger row's post FK is this in-flight insert, so the award must run
+  // inside this transaction to see it.
   await awardPoints(
     { payload: req.payload, req },
-    { userId: authorId, kind: 'post', key: `post:${doc.id}`, postId: doc.id },
+    { userId: authorId, kind: 'post', key: `post:${doc.id}`, postId: doc.id, inTransaction: true },
   )
 
   const sharedPostId = idOf(doc.sharedPost)

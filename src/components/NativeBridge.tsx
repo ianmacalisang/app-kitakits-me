@@ -67,8 +67,7 @@ export function NativeBridge({
       // cold loads; readyState 'complete' covers SPA mounts. The timeout
       // is the guarantee it can never stick if the load stalls.
       const hideSplash = () => SplashScreen.hide().catch(() => {})
-      const hideAfterPaint = () =>
-        requestAnimationFrame(() => requestAnimationFrame(hideSplash))
+      const hideAfterPaint = () => requestAnimationFrame(() => requestAnimationFrame(hideSplash))
       if (document.readyState === 'complete') {
         hideAfterPaint()
       } else {
@@ -88,17 +87,45 @@ export function NativeBridge({
       // Hardware back: pseudo-fullscreen video claims it first (the Android
       // WebView declines the Fullscreen API, so PostVideo fakes it with a
       // fixed overlay — see .video-pseudo-fs), then web history; at the app
-      // roots the app backgrounds instead of exiting.
-      const backSub = App.addListener('backButton', ({ canGoBack }) => {
+      // roots the app backgrounds instead of exiting. The event's canGoBack
+      // is ignored on purpose: it reads the native WebView's back-forward
+      // list, which doesn't observe renderer-side history.pushState entries
+      // (a known Android WebView gap — issuetracker 311440496), so it stays
+      // false across every client-side route and every press would fall
+      // through to minimizeApp. history.back() traverses the same session
+      // history the router pushed, so the pathname check alone decides.
+      const backSub = App.addListener('backButton', () => {
         if (document.querySelector('.video-pseudo-fs')) {
           window.dispatchEvent(new CustomEvent('app:exit-pseudo-fs'))
           return
         }
-        if (canGoBack && !APP_ROOTS.includes(window.location.pathname)) {
-          window.history.back()
-        } else {
-          App.minimizeApp()
+        // An open sheet claims back before route navigation — useSheetDragClose
+        // marks sheet roots [data-sheet] and listens for this event on the
+        // element itself. Portals mount in order, so the last match is the
+        // topmost sheet.
+        const sheets = document.querySelectorAll<HTMLElement>('[data-sheet]')
+        if (sheets.length > 0) {
+          sheets[sheets.length - 1].dispatchEvent(new CustomEvent('app:close-sheet'))
+          return
         }
+        if (APP_ROOTS.includes(window.location.pathname)) {
+          App.minimizeApp().catch(() => {})
+          return
+        }
+        // history.back() is a no-op when the session stack is genuinely
+        // empty (e.g. a deep page restored after process death). If no
+        // popstate arrives, land on the app root instead of dropping the
+        // press.
+        let popped = false
+        const onPop = () => {
+          popped = true
+        }
+        window.addEventListener('popstate', onPop, { once: true })
+        window.history.back()
+        setTimeout(() => {
+          window.removeEventListener('popstate', onPop)
+          if (!popped && !cancelled) router.replace('/home')
+        }, 400)
       })
       cleanups.push(() => void backSub.then((s) => s.remove()))
 

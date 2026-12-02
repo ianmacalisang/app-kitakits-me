@@ -390,6 +390,10 @@ export interface Post {
   image?: (number | Media)[] | null;
   video?: (number | null) | Video;
   sharedPost?: (number | null) | Post;
+  /**
+   * Mutuals tagged in this post — validated in beforeValidate.
+   */
+  taggedUsers?: (number | User)[] | null;
   pinned?: boolean | null;
   likeCount?: number | null;
   commentCount?: number | null;
@@ -473,7 +477,7 @@ export interface Notification {
   id: number;
   recipient: number | User;
   actor: number | User;
-  type: 'like' | 'comment' | 'follow' | 'testimonial' | 'badge' | 'hangout_invite' | 'hangout_request';
+  type: 'like' | 'comment' | 'follow' | 'testimonial' | 'badge' | 'hangout_invite' | 'hangout_request' | 'tag';
   post?: (number | null) | Post;
   comment?: (number | null) | Comment;
   testimonial?: (number | null) | Testimonial;
@@ -1368,6 +1372,7 @@ export interface PostsSelect<T extends boolean = true> {
   image?: T;
   video?: T;
   sharedPost?: T;
+  taggedUsers?: T;
   pinned?: T;
   likeCount?: T;
   commentCount?: T;

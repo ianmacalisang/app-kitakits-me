@@ -9,7 +9,7 @@ import { Avatar } from './Avatar'
 import { BadgeMark } from './BadgeMark'
 import { CategoryChip } from './CategoryChip'
 import { CommentsSheet } from './CommentsSheet'
-import { CommentIcon, LockIcon, UsersIcon } from './icons'
+import { CommentIcon, LockIcon, TagIcon, UsersIcon } from './icons'
 import { LikeButton } from './LikeButton'
 import { PostVideo } from './PostVideo'
 import { RelativeTime } from './RelativeTime'
@@ -22,6 +22,8 @@ import { ShareButton } from './ShareButton'
 export function ReelPost({ post }: { post: PostCardData }) {
   const [commentsOpen, setCommentsOpen] = useState(false)
   const closeComments = useCallback(() => setCommentsOpen(false), [])
+  // Stale router-cache payloads can predate the field — default to untagged.
+  const tagged = post.taggedUsers ?? []
 
   return (
     <article className="post-card-cv bleed-x relative h-[75dvh] w-full overflow-hidden rounded-3xl bg-neutral-950">
@@ -96,6 +98,25 @@ export function ReelPost({ post }: { post: PostCardData }) {
             </p>
           </div>
         </Link>
+        {tagged.length > 0 && (
+          <p className="flex items-center gap-1.5 text-xs text-white/60">
+            <TagIcon className="h-3.5 w-3.5 shrink-0" />
+            <span className="min-w-0 truncate">
+              with{' '}
+              {tagged.map((user, i) => (
+                <span key={user.id}>
+                  {i > 0 && (i === tagged.length - 1 ? ' and ' : ', ')}
+                  <Link
+                    href={`/profile/${user.username}`}
+                    className="font-medium text-white/85 hover:underline"
+                  >
+                    {user.name}
+                  </Link>
+                </span>
+              ))}
+            </span>
+          </p>
+        )}
         {post.content && (
           <p className="line-clamp-2 whitespace-pre-wrap text-sm leading-snug text-white/90">
             {post.content}

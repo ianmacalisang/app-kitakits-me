@@ -95,9 +95,9 @@ export function ProfileDesignSheet({
         onClick={() => setOpen(true)}
         aria-label="Change your profile design"
         title="Change your profile design"
-        className="btn-primary fixed bottom-[calc(var(--dock-clearance)+1rem)] right-4 z-30 flex h-14 w-14 items-center justify-center rounded-full shadow-xl shadow-accent-900/25 sm:hidden"
+        className="btn-primary fixed bottom-[calc(var(--dock-clearance)+1rem)] right-4 z-30 flex h-12 w-12 items-center justify-center rounded-full shadow-xl shadow-accent-900/25 transition-all active:scale-95 sm:hidden"
       >
-        <PaletteIcon className="h-6 w-6" />
+        <PaletteIcon className="h-5 w-5" />
       </button>
 
       {/* Sheet — portaled so glass card backdrop-filters can't trap it */}

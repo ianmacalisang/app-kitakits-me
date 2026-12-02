@@ -2,7 +2,20 @@
 
 import { useEffect, useRef, useState } from 'react'
 
-import type { AboutBlockData, PostCardData, TestimonialData } from '@/lib/serialize'
+import type { PostCategory } from '@/lib/categories'
+import {
+  POST_DELETED,
+  POST_UPDATED,
+  type PostDeletedDetail,
+  type PostUpdatedDetail,
+} from '@/lib/events'
+import type {
+  AboutBlockData,
+  FeedSort,
+  MediaFilter,
+  PostCardData,
+  TestimonialData,
+} from '@/lib/serialize'
 import { PROFILE_TABS, PUBLIC_PROFILE_TABS, type MediaGridTab, type ProfileTab } from '@/lib/tabs'
 
 import { AboutSection } from './AboutSection'
@@ -59,6 +72,9 @@ export function ProfileTabs({
   mediaPublicOnly,
   initialTab,
   initialMediaType,
+  initialMediaFilter,
+  initialCategory,
+  initialSort,
 }: {
   initialPosts: PostCardData[]
   initialHasMore: boolean
@@ -77,6 +93,12 @@ export function ProfileTabs({
   mediaPublicOnly?: boolean
   initialTab?: Tab
   initialMediaType?: MediaGridTab
+  // Server-applied posts filters — the page validates ?type=/?category=/
+  // ?sort= so the first paint already matches (the date range is applied
+  // client-side — day bounds live in the viewer's timezone).
+  initialMediaFilter?: MediaFilter
+  initialCategory?: PostCategory | 'all'
+  initialSort?: FeedSort
 }) {
   // The public page hides Connections — only signed-in users see it.
   const tabs = isPublicPage ? TABS.filter((t) => t.value !== 'connections') : TABS
@@ -99,6 +121,50 @@ export function ProfileTabs({
   }
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([])
 
+  // The pinned rail mirrors the server prop but patches in place on post
+  // events (edit/delete) like every other card surface — post edits no longer
+  // refresh the page, and prop changes (e.g. a pin toggle) re-sync it.
+  const [pinned, setPinned] = useState(pinnedPosts)
+  const [prevPinned, setPrevPinned] = useState(pinnedPosts)
+  if (pinnedPosts !== prevPinned) {
+    setPrevPinned(pinnedPosts)
+    setPinned(pinnedPosts)
+  }
+  useEffect(() => {
+    const onDeleted = (e: Event) => {
+      const postId = (e as CustomEvent<PostDeletedDetail>).detail?.postId
+      if (postId != null) setPinned((prev) => prev.filter((p) => p.id !== postId))
+    }
+    const onUpdated = (e: Event) => {
+      const post = (e as CustomEvent<PostUpdatedDetail>).detail?.post
+      if (!post) return
+      setPinned((prev) =>
+        prev.map((p) => {
+          if (p.id === post.id) return post
+          if (p.sharedPost?.id === post.id) {
+            return {
+              ...p,
+              sharedPost: {
+                ...p.sharedPost,
+                content: post.content,
+                imageUrls: post.images.map((i) => i.url),
+                video: post.video,
+                category: post.category ?? 'kwento',
+              },
+            }
+          }
+          return p
+        }),
+      )
+    }
+    window.addEventListener(POST_DELETED, onDeleted)
+    window.addEventListener(POST_UPDATED, onUpdated)
+    return () => {
+      window.removeEventListener(POST_DELETED, onDeleted)
+      window.removeEventListener(POST_UPDATED, onUpdated)
+    }
+  }, [])
+
   // Pinned-posts carousel — chevron buttons scroll the rail and hide at the
   // edges so there's no visible scrollbar.
   const pinnedRailRef = useRef<HTMLDivElement>(null)
@@ -112,7 +178,7 @@ export function ProfileTabs({
     setCanScrollRight(rail.scrollLeft + rail.clientWidth < rail.scrollWidth - 4)
   }
 
-  useEffect(updateRailEdges, [pinnedPosts.length, tab])
+  useEffect(updateRailEdges, [pinned.length, tab])
 
   const scrollRail = (dir: 1 | -1) => {
     pinnedRailRef.current?.scrollBy({
@@ -209,7 +275,7 @@ export function ProfileTabs({
           hidden={tab !== 'posts'}
         >
           <div className="flex flex-col gap-4">
-            {pinnedPosts.length > 0 && (
+            {pinned.length > 0 && (
               <section>
                 <h2 className="mb-3 flex items-center gap-2 px-1">
                   <span className="flex h-6 w-6 items-center justify-center rounded-full bg-gradient-to-br from-accent-500 to-accent-600 text-white shadow-md shadow-accent-600/30">
@@ -218,14 +284,14 @@ export function ProfileTabs({
                   <span className="text-xs font-semibold uppercase tracking-wide text-accent-700/70">
                     Pinned posts
                   </span>
-                  {pinnedPosts.length > 1 && (
+                  {pinned.length > 1 && (
                     <span className="rounded-full bg-accent-500/10 px-2 py-0.5 text-[11px] font-semibold text-accent-700">
-                      {pinnedPosts.length}
+                      {pinned.length}
                     </span>
                   )}
                 </h2>
-                {pinnedPosts.length === 1 ? (
-                  <PostCard post={pinnedPosts[0]} />
+                {pinned.length === 1 ? (
+                  <PostCard post={pinned[0]} />
                 ) : (
                   /* Horizontal snap carousel — 85% cards peek the next one into
                      view, the mask fades the right edge, chevrons navigate. */
@@ -235,7 +301,7 @@ export function ProfileTabs({
                       onScroll={updateRailEdges}
                       className="no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 [mask-image:linear-gradient(to_right,black_calc(100%-3rem),transparent)]"
                     >
-                      {pinnedPosts.map((post) => (
+                      {pinned.map((post) => (
                         <div
                           key={post.id}
                           className="w-[85%] max-w-sm shrink-0 snap-start rounded-3xl ring-1 ring-accent-500/20 [&>article]:h-full"
@@ -281,6 +347,21 @@ export function ProfileTabs({
               }
               live
               timeline
+              filterable
+              sortable
+              dateFilter
+              mediaParam="type"
+              // The owner's design FAB (h-12 at +1rem) occupies the low
+              // slot — the filter FAB stacks above it like the feed's QR
+              // FAB pair. Without it the filter FAB takes the low slot.
+              fabOffset={
+                isSelf && !isPublicPage
+                  ? 'calc(var(--dock-clearance) + 4.5rem)'
+                  : 'calc(var(--dock-clearance) + 1rem)'
+              }
+              initialMediaFilter={initialMediaFilter}
+              initialCategory={initialCategory}
+              initialSort={initialSort}
             />
           </div>
         </div>

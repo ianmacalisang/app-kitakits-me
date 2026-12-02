@@ -24,6 +24,9 @@ export function LandingUserSearch() {
   const [pending, startTransition] = useTransition()
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const boxRef = useRef<HTMLFormElement>(null)
+  // Latest input value — lets an in-flight request detect it's been
+  // superseded and drop its results.
+  const queryRef = useRef('')
 
   // Close the autocomplete dropdown when clicking outside of it.
   useEffect(() => {
@@ -47,6 +50,7 @@ export function LandingUserSearch() {
 
   const handleChange = (next: string) => {
     setValue(next)
+    queryRef.current = next
     setActive(-1)
     if (timer.current) clearTimeout(timer.current)
     const q = next.trim()
@@ -55,17 +59,21 @@ export function LandingUserSearch() {
       setOpen(false)
       return
     }
+    // Only fire once typing has settled; a response that lands after the
+    // input moved on is discarded.
     timer.current = setTimeout(() => {
       startTransition(async () => {
         const items = await searchPublicUsers(q)
+        if (queryRef.current.trim() !== q) return
         setResults(items)
         setOpen(true)
       })
-    }, 300)
+    }, 450)
   }
 
   const clear = () => {
     setValue('')
+    queryRef.current = ''
     setResults([])
     setOpen(false)
     if (timer.current) clearTimeout(timer.current)

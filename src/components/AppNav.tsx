@@ -80,6 +80,9 @@ function HeaderSearch() {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const boxRef = useRef<HTMLFormElement>(null)
   const overlayInputRef = useRef<HTMLInputElement>(null)
+  // Latest input value — lets an in-flight request detect it's been
+  // superseded and drop its results.
+  const queryRef = useRef('')
 
   // Keep the mobile view mounted after the first open so it can slide back
   // out; its mirrored input takes focus so typing continues seamlessly.
@@ -111,6 +114,7 @@ function HeaderSearch() {
 
   const handleChange = (next: string) => {
     setValue(next)
+    queryRef.current = next
     setActive(-1)
     if (timer.current) clearTimeout(timer.current)
     const q = next.trim()
@@ -119,17 +123,21 @@ function HeaderSearch() {
       setOpen(false)
       return
     }
+    // Only fire once typing has settled; a response that lands after the
+    // input moved on is discarded.
     timer.current = setTimeout(() => {
       startTransition(async () => {
         const result = await searchUsers(q, 1)
+        if (queryRef.current.trim() !== q) return
         setResults(result.items.slice(0, 6))
         setOpen(true)
       })
-    }, 300)
+    }, 450)
   }
 
   const clear = () => {
     setValue('')
+    queryRef.current = ''
     setResults([])
     setOpen(false)
     if (timer.current) clearTimeout(timer.current)
@@ -212,7 +220,7 @@ function HeaderSearch() {
           // are expressed against the header box: top-0 is the screen top
           // (header is flush at top-0 on mobile) and the negative bottom
           // stretches it to the screen's bottom edge.
-          className={`glass-pop fixed inset-x-0 top-0 bottom-[calc(100%-100dvh)] z-40 flex flex-col overflow-hidden rounded-none motion-safe:transition motion-safe:duration-300 motion-safe:ease-out max-sm:shadow-none sm:absolute sm:bottom-auto sm:left-auto sm:right-0 sm:top-full sm:mt-[18px] sm:h-auto sm:max-h-[calc(100dvh-10rem)] sm:rounded-2xl sm:origin-top ${
+          className={`glass-pop fixed inset-x-0 top-0 bottom-[calc(100%-100dvh)] z-40 flex flex-col overflow-hidden rounded-none motion-safe:transition motion-safe:duration-300 motion-safe:ease-out max-sm:shadow-none sm:absolute sm:bottom-auto sm:inset-x-0 sm:top-full sm:mt-[18px] sm:h-auto sm:max-h-[calc(100dvh-10rem)] sm:rounded-2xl sm:origin-top ${
             open
               ? 'pointer-events-auto max-sm:motion-safe:animate-view-in sm:motion-safe:animate-menu-pop'
               : 'pointer-events-none invisible translate-x-full sm:hidden'
@@ -753,6 +761,8 @@ function DockLink({
   return (
     // Instagram-style tab — plain outline icon, no background indicator;
     // the active tab just gets a heavier stroke and full-contrast color.
+    // Re-tapping it scrolls the page back to the top instead of stacking a
+    // duplicate history entry for the URL you're already on.
     <Link
       href={href}
       prefetch
@@ -760,6 +770,14 @@ function DockLink({
       aria-label={label}
       title={label}
       aria-current={active ? 'page' : undefined}
+      onClick={
+        active
+          ? (e) => {
+              e.preventDefault()
+              window.scrollTo({ top: 0, behavior: 'smooth' })
+            }
+          : undefined
+      }
       className={`relative flex items-center justify-center gap-2 rounded-full p-2 motion-safe:transition lg:px-4 ${
         active
           ? 'text-neutral-900 dark:text-neutral-100'

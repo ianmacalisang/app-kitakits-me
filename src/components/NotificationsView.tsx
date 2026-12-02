@@ -24,6 +24,7 @@ import {
   MedalIcon,
   MicIcon,
   QuoteIcon,
+  TagIcon,
   UserIcon,
 } from './icons'
 import { PostSheet } from './PostSheet'
@@ -38,6 +39,7 @@ const typeIcon = {
   badge: <MedalIcon className="h-2.5 w-2.5" />,
   hangout_invite: <MicIcon className="h-2.5 w-2.5" />,
   hangout_request: <MicIcon className="h-2.5 w-2.5" />,
+  tag: <TagIcon className="h-2.5 w-2.5" />,
 }
 
 // Larger variant for the timeline icons inside expanded stacks.
@@ -49,6 +51,7 @@ const typeIconLg = {
   badge: <MedalIcon className="h-3 w-3" />,
   hangout_invite: <MicIcon className="h-3 w-3" />,
   hangout_request: <MicIcon className="h-3 w-3" />,
+  tag: <TagIcon className="h-3 w-3" />,
 }
 
 const notificationText = (n: NotificationData) => {
@@ -63,6 +66,7 @@ const notificationText = (n: NotificationData) => {
     const name = n.cardRoomName ?? n.nhieRoomName ?? n.spinRoomName ?? n.videokeRoomName
     return name ? `asked to join your ${name} hangout` : 'asked to join your hangout'
   }
+  if (n.type === 'tag') return 'tagged you in a post'
   return n.testimonialEvent === 'approved' ? 'approved your testimonial' : 'wrote you a testimonial'
 }
 
@@ -128,6 +132,13 @@ const stackText = (items: NotificationData[]) => {
           : `asked to join ${hangoutRequests.length} hangouts`,
     })
   }
+  const tags = items.filter((n) => n.type === 'tag')
+  if (tags.length > 0) {
+    parts.push({
+      idx: items.findIndex((n) => n.type === 'tag'),
+      text: tags.length === 1 ? 'tagged you in a post' : `tagged you in ${tags.length} posts`,
+    })
+  }
 
   parts.sort((a, b) => a.idx - b.idx)
   const phrases = parts.map((p) => p.text)
@@ -143,6 +154,7 @@ const typeColor = {
   badge: 'bg-amber-500 text-white',
   hangout_invite: 'bg-accent-500 text-white',
   hangout_request: 'bg-violet-500 text-white',
+  tag: 'bg-sky-500 text-white',
 }
 
 const sectionLabel = 'mb-2 text-xs font-semibold uppercase tracking-wide text-neutral-400'
@@ -291,7 +303,8 @@ export function NotificationsView({
                   : '/hangouts',
         )
       } else if (notification.postId) {
-        if (notification.type === 'like') setViewPostId(notification.postId)
+        if (notification.type === 'like' || notification.type === 'tag')
+          setViewPostId(notification.postId)
         else setOpenPostId(notification.postId)
       }
     },

@@ -2,12 +2,22 @@ import type { CollectionConfig } from 'payload'
 
 import { canReadPosts, isAdminField, isAuthenticated, isOwner } from '../access'
 import { POST_CATEGORIES } from '../lib/categories'
+import { getMutualFollowIds } from '../lib/chat'
+import { MAX_TAGGED_USERS } from '../lib/tags'
 import { parallelAfterChange } from '../hooks/afterChangeParallel'
+import { createTagNotifications } from '../hooks/createTagNotifications'
 import { deletePostDependents } from '../hooks/deletePostDependents'
 import { deletePostMedia, deleteRemovedPostMedia } from '../hooks/deletePostMedia'
 import { deletePostVideo, deleteRemovedPostVideo } from '../hooks/deletePostVideo'
 import { shareCounterCreate, shareCounterDelete } from '../hooks/postCounters'
 import { postPoints } from '../hooks/gamification'
+
+const relIdOf = (value: unknown): number | null => {
+  if (typeof value === 'number') return value
+  if (typeof value === 'string') return Number(value) || null
+  if (typeof value === 'object' && value !== null) return (value as { id: number }).id
+  return null
+}
 
 export const Posts: CollectionConfig = {
   slug: 'posts',
@@ -22,12 +32,32 @@ export const Posts: CollectionConfig = {
   },
   hooks: {
     beforeValidate: [
-      ({ data, req, operation, originalDoc }) => {
+      async ({ data, req, operation, originalDoc }) => {
         if (!data) return data
         if (operation === 'create' && req.user) {
           if (!data.author || req.user.role !== 'admin') {
             data.author = req.user.id
           }
+        }
+
+        // Tagging is mutuals-only — anyone else the author names gets
+        // rejected here so the REST API can't sneak arbitrary users in.
+        if (data.taggedUsers !== undefined && req.user?.role !== 'admin') {
+          const tagged = (Array.isArray(data.taggedUsers) ? data.taggedUsers : [])
+            .map(relIdOf)
+            .filter((id): id is number => id !== null)
+          if (tagged.length > MAX_TAGGED_USERS) {
+            throw new Error(`You can tag up to ${MAX_TAGGED_USERS} mutuals.`)
+          }
+          if (tagged.length > 0) {
+            const authorId = relIdOf(data.author ?? originalDoc?.author)
+            if (authorId === null) throw new Error('You can only tag mutuals.')
+            const mutuals = new Set(await getMutualFollowIds(req.payload, authorId))
+            if (tagged.some((id) => !mutuals.has(id))) {
+              throw new Error('You can only tag mutuals.')
+            }
+          }
+          data.taggedUsers = [...new Set(tagged)]
         }
 
         const content = data?.content ?? originalDoc?.content
@@ -49,6 +79,7 @@ export const Posts: CollectionConfig = {
         deleteRemovedPostMedia,
         deleteRemovedPostVideo,
         shareCounterCreate,
+        createTagNotifications,
         postPoints,
       ),
     ],
@@ -105,6 +136,15 @@ export const Posts: CollectionConfig = {
       type: 'relationship',
       relationTo: 'posts',
       index: true,
+    },
+    {
+      name: 'taggedUsers',
+      type: 'relationship',
+      relationTo: 'users',
+      hasMany: true,
+      admin: {
+        description: 'Mutuals tagged in this post — validated in beforeValidate.',
+      },
     },
     {
       name: 'pinned',

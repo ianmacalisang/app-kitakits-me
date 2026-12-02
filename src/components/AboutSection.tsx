@@ -2,7 +2,6 @@
 
 import { useRouter } from 'next/navigation'
 import {
-  Fragment,
   memo,
   useEffect,
   useMemo,
@@ -280,29 +279,49 @@ const StatValue = memo(function StatValue({ value }: { value: string }) {
   return <span ref={ref}>{match ? `${match[1]}${display ?? match[2]}${match[3]}` : value}</span>
 })
 
-// Hairline between sections — fades out at both edges with a subtle center dot.
-const SectionDivider = () => (
-  <div aria-hidden className="flex items-center gap-3">
-    <span className="h-px flex-1 bg-gradient-to-r from-transparent via-accent-600/15 to-transparent" />
-    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent-400/25" />
-    <span className="h-px flex-1 bg-gradient-to-l from-transparent via-accent-600/15 to-transparent" />
-  </div>
+// One bento cell — a glass card spanning one grid column (two for `full`).
+const BlockCard = ({
+  full,
+  className = '',
+  children,
+}: {
+  full?: boolean
+  className?: string
+  children: ReactNode
+}) => (
+  <section
+    className={`glass bleed-x relative flex flex-col gap-4 overflow-hidden rounded-3xl p-5 sm:p-6 ${
+      full ? 'sm:col-span-2' : ''
+    } ${className}`}
+  >
+    {children}
+  </section>
 )
 
-// One section inside the about card.
+// One block in the bento grid. Compact blocks sit two-up on sm+; editorial
+// blocks (text, quote, stats, gallery, embed) span the full row.
 const AboutBlock = ({
   block,
   index: _index,
   hero,
+  full,
 }: {
   block: AboutBlockData
   index: number
   hero: boolean
+  full: boolean
 }) => {
   switch (block.type) {
     case 'section':
       return (
-        <section className="flex flex-col gap-5 py-8">
+        <BlockCard full>
+          {/* Lead card gets the accent strip the old sheet header had */}
+          {hero && (
+            <span
+              aria-hidden
+              className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-accent-500 via-accent-400/70 to-transparent"
+            />
+          )}
           {block.heading && (
             <BlockHeader icon={TextIcon} hero={hero}>
               {block.heading}
@@ -311,19 +330,19 @@ const AboutBlock = ({
           {block.body && (
             <p
               className={`max-w-prose whitespace-pre-wrap text-neutral-600 ${
-                hero ? 'text-[17px] leading-[1.8]' : 'text-base leading-[1.85]'
+                hero ? 'text-[17px] leading-[1.8]' : 'text-[15px] leading-[1.8]'
               }`}
             >
               {block.body}
             </p>
           )}
-        </section>
+        </BlockCard>
       )
     case 'list': {
       // Items with descriptions → checklist rows; title-only → pill chips.
       const hasDescriptions = block.items.some((item) => item.description)
       return (
-        <section className="flex flex-col gap-5 py-8">
+        <BlockCard full={full}>
           {block.heading && <BlockHeader icon={ListIcon}>{block.heading}</BlockHeader>}
           {hasDescriptions ? (
             <ul className="flex flex-col divide-y divide-black/5">
@@ -364,35 +383,38 @@ const AboutBlock = ({
               ))}
             </ul>
           )}
-        </section>
+        </BlockCard>
       )
     }
     case 'links':
       return (
-        <section className="flex flex-col gap-5 py-8">
+        <BlockCard full={full}>
           {block.heading && <BlockHeader icon={LinkIcon}>{block.heading}</BlockHeader>}
           <div className="flex flex-col gap-2">
             {block.items.map((item, i) => (
               <LinkRow key={i} label={item.label} url={item.url} />
             ))}
           </div>
-        </section>
+        </BlockCard>
       )
     case 'image':
+      // Edge-to-edge media card — the image is the tile.
       return (
-        <figure className="group py-6">
-          <div className="relative overflow-hidden rounded-3xl shadow-md shadow-neutral-900/5 ring-1 ring-black/5">
-            <BlurImage
-              src={toCdnUrl(block.url) ?? block.url}
-              alt={block.caption || 'About photo'}
-              className="w-full bg-neutral-200/70 object-cover transition-transform duration-500 ease-out motion-safe:group-hover:scale-[1.02]"
-            />
-            {block.caption && (
-              <figcaption className="absolute inset-x-0 bottom-0 line-clamp-2 bg-gradient-to-t from-black/65 via-black/25 to-transparent px-4 pb-3 pt-10 text-[13px] font-medium leading-snug text-white">
-                {block.caption}
-              </figcaption>
-            )}
-          </div>
+        <figure
+          className={`glass bleed-x group relative overflow-hidden rounded-3xl ${
+            full ? 'sm:col-span-2' : ''
+          }`}
+        >
+          <BlurImage
+            src={toCdnUrl(block.url) ?? block.url}
+            alt={block.caption || 'About photo'}
+            className="w-full bg-neutral-200/70 object-cover transition-transform duration-500 ease-out motion-safe:group-hover:scale-[1.02]"
+          />
+          {block.caption && (
+            <figcaption className="absolute inset-x-0 bottom-0 line-clamp-2 bg-gradient-to-t from-black/65 via-black/25 to-transparent px-4 pb-3 pt-10 text-[13px] font-medium leading-snug text-white">
+              {block.caption}
+            </figcaption>
+          )}
         </figure>
       )
     case 'embed': {
@@ -400,13 +422,13 @@ const AboutBlock = ({
       if (!embed) {
         // Unknown provider — fall back to a plain link card.
         return (
-          <div className="py-6">
+          <BlockCard full className="gap-0">
             <LinkRow label={block.caption} url={block.url} />
-          </div>
+          </BlockCard>
         )
       }
       return (
-        <figure className="flex flex-col gap-3.5 py-6">
+        <BlockCard full className="gap-3.5">
           <span className="flex w-fit items-center gap-1.5 rounded-full bg-accent-500/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-accent-700 ring-1 ring-inset ring-accent-500/20">
             <CodeIcon className="h-3 w-3" />
             {embed.provider}
@@ -422,22 +444,20 @@ const AboutBlock = ({
             className={`w-full rounded-2xl border-0 bg-black/5 shadow-sm ring-1 ring-black/5 ${embed.frameClass}`}
           />
           {block.caption && (
-            <figcaption className="text-center text-xs text-neutral-500">
-              {block.caption}
-            </figcaption>
+            <figcaption className="text-center text-xs text-neutral-500">{block.caption}</figcaption>
           )}
-        </figure>
+        </BlockCard>
       )
     }
     case 'details':
       return (
-        <section className="flex flex-col gap-5 py-8">
+        <BlockCard full={full}>
           {block.heading && <BlockHeader icon={UserIcon}>{block.heading}</BlockHeader>}
-          <dl className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <dl className="grid grid-cols-2 gap-2">
             {block.items.map((item, i) => (
               <div
                 key={i}
-                className="rounded-2xl bg-white/50 px-4 py-3 ring-1 ring-black/5 transition-shadow duration-200 hover:shadow-sm hover:shadow-accent-600/5"
+                className="rounded-2xl bg-white/50 px-3.5 py-2.5 ring-1 ring-black/5 transition-shadow duration-200 hover:shadow-sm hover:shadow-accent-600/5"
               >
                 <dt className="text-[11px] font-semibold uppercase tracking-wide text-accent-700/60">
                   {item.label}
@@ -448,15 +468,15 @@ const AboutBlock = ({
               </div>
             ))}
           </dl>
-        </section>
+        </BlockCard>
       )
     case 'quote':
       return (
-        <figure className="relative my-6 overflow-hidden rounded-3xl bg-gradient-to-br from-accent-500/[0.09] via-accent-400/[0.04] to-transparent px-6 py-12 ring-1 ring-inset ring-accent-500/15 sm:px-12">
+        <figure className="glass bleed-x relative overflow-hidden rounded-3xl bg-gradient-to-br from-accent-500/[0.09] via-accent-400/[0.04] to-transparent px-5 py-10 ring-1 ring-inset ring-accent-500/15 sm:col-span-2 sm:px-10">
           {/* Giant ghost mark — classic editorial pull-quote */}
           <span
             aria-hidden
-            className="pointer-events-none absolute -top-2 left-4 select-none font-serif text-[7rem] leading-none text-accent-500/15"
+            className="pointer-events-none absolute -top-3 left-4 select-none font-serif text-[6rem] leading-none text-accent-500/15"
           >
             “
           </span>
@@ -482,13 +502,13 @@ const AboutBlock = ({
       )
     case 'stats':
       return (
-        <section className="flex flex-col gap-5 py-8">
+        <BlockCard full>
           {block.heading && <BlockHeader icon={ActivityIcon}>{block.heading}</BlockHeader>}
           <dl className="grid grid-cols-[repeat(auto-fit,minmax(8.75rem,1fr))] gap-3">
             {block.items.map((item, i) => (
               <div
                 key={i}
-                className="group relative flex flex-col items-center gap-1.5 overflow-hidden rounded-2xl bg-white/70 px-4 py-6 text-center shadow-sm ring-1 ring-black/5 transition-all duration-300 hover:-translate-y-1 hover:bg-white/90 hover:shadow-lg hover:shadow-accent-600/15"
+                className="group relative flex flex-col items-center gap-1.5 overflow-hidden rounded-2xl bg-white/70 px-4 py-5 text-center shadow-sm ring-1 ring-black/5 transition-all duration-300 hover:-translate-y-1 hover:bg-white/90 hover:shadow-lg hover:shadow-accent-600/15"
               >
                 {/* Accent strip across the top of each metric card */}
                 <span
@@ -504,11 +524,11 @@ const AboutBlock = ({
               </div>
             ))}
           </dl>
-        </section>
+        </BlockCard>
       )
     case 'gallery':
       return (
-        <section className="flex flex-col gap-5 py-6">
+        <BlockCard full>
           {block.heading && <BlockHeader icon={ImageIcon}>{block.heading}</BlockHeader>}
           {/* 4+ photos → first tile becomes a featured 2×2 mosaic cell
               (aspect-square keeps it square since its width = 2 cols + gap). */}
@@ -535,35 +555,58 @@ const AboutBlock = ({
               ) : null,
             )}
           </ul>
-        </section>
+        </BlockCard>
       )
     default:
       return null
   }
 }
 
-// Read-only rendering of the about page blocks — one card, divided sections.
-// bleed-x stretches it edge-to-edge on mobile inside the app column.
+// Block types that always span the full row.
+const FULL_BLOCKS = new Set<AboutBlockData['type']>([
+  'section',
+  'quote',
+  'stats',
+  'gallery',
+  'embed',
+])
+
+// Read-only rendering of the about page blocks — a bento grid of glass cards.
+// Each card carries bleed-x so it runs edge-to-edge on mobile.
 const AboutBlocks = memo(function AboutBlocks({ blocks }: { blocks: AboutBlockData[] }) {
+  // Simulate the grid's auto-placement: a half card that would sit alone in a
+  // row (one partner or a wrapped full block either side) is promoted to full
+  // width so no row — including the last — is left dangling.
+  const spans = useMemo(() => {
+    const full = blocks.map((b) => FULL_BLOCKS.has(b.type))
+    let pendingHalf = -1
+    for (let i = 0; i < blocks.length; i++) {
+      if (full[i]) {
+        if (pendingHalf >= 0) {
+          full[pendingHalf] = true
+          pendingHalf = -1
+        }
+      } else if (pendingHalf >= 0) {
+        pendingHalf = -1
+      } else {
+        pendingHalf = i
+      }
+    }
+    if (pendingHalf >= 0) full[pendingHalf] = true
+    return full
+  }, [blocks])
+
   return (
-    <div className="glass bleed-x relative overflow-hidden rounded-3xl">
-      {/* Accent bar + soft ambient tint across the top of the card */}
-      <span
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 z-10 h-[3px] bg-gradient-to-r from-accent-500 via-accent-400/70 to-transparent"
-      />
-      <span
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-accent-500/[0.06] to-transparent"
-      />
-      <div className="relative flex flex-col px-7 pb-6 sm:px-10">
-        {blocks.map((block, index) => (
-          <Fragment key={block.key}>
-            {index > 0 && <SectionDivider />}
-            <AboutBlock block={block} index={index} hero={index === 0} />
-          </Fragment>
-        ))}
-      </div>
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      {blocks.map((block, index) => (
+        <AboutBlock
+          key={block.key}
+          block={block}
+          index={index}
+          hero={index === 0}
+          full={spans[index]}
+        />
+      ))}
     </div>
   )
 })
@@ -735,10 +778,11 @@ export function AboutEditor({
   }
 
   const pickImage = (index: number, file: File | undefined) => {
-    if (!file || !file.type.startsWith('image/')) return
+    // Empty MIME allowed through — Android pickers hand HEIC over that way.
+    if (!file || (file.type !== '' && !file.type.startsWith('image/'))) return
     void compressImage(file).then((compressed) => {
-      if (compressed.type.startsWith('image/hei')) {
-        setError('HEIC photos are not supported in this browser — save as JPEG first.')
+      if (!compressed || compressed.type.startsWith('image/hei')) {
+        setError('This photo format is not supported — save as JPEG or PNG first.')
         return
       }
       patch(index, (b) => {
@@ -758,10 +802,11 @@ export function AboutEditor({
   const pickGalleryImages = (index: number, files: FileList | null) => {
     if (!files?.length) return
     Array.from(files).forEach((f) => {
-      if (!f.type.startsWith('image/')) return
+      // Empty MIME allowed through — Android pickers hand HEIC over that way.
+      if (f.type !== '' && !f.type.startsWith('image/')) return
       void compressImage(f).then((compressed) => {
-        if (compressed.type.startsWith('image/hei')) {
-          setError('HEIC photos are not supported in this browser — save as JPEG first.')
+        if (!compressed || compressed.type.startsWith('image/hei')) {
+          setError('This photo format is not supported — save as JPEG or PNG first.')
           return
         }
         patch(index, (b) =>

@@ -20,11 +20,22 @@ import {
   type PostSaveToggledDetail,
   type PostUpdatedDetail,
 } from '@/lib/events'
-import type { MediaFilter, PostCardData } from '@/lib/serialize'
+import type { FeedSort, MediaFilter, PostCardData } from '@/lib/serialize'
+import { isFeedSort, isMediaFilter } from '@/lib/serialize'
 
 import { CATEGORY_ICONS } from './CategoryChip'
+import { DateRangePicker } from './DateRangePicker'
 import { EmptyState } from './EmptyState'
-import { CheckIcon, ChevronDownIcon, FilterIcon, ImageIcon, ListIcon, VideoIcon } from './icons'
+import {
+  CalendarIcon,
+  CheckIcon,
+  ChevronDownIcon,
+  ChevronUpIcon,
+  FilterIcon,
+  ImageIcon,
+  ListIcon,
+  VideoIcon,
+} from './icons'
 import { LoadSentinel } from './LoadSentinel'
 import { PhotoPost } from './PhotoPost'
 import { PostCard } from './PostCard'
@@ -33,6 +44,35 @@ import { Spinner } from './Spinner'
 import { usePullToRefresh } from './usePullToRefresh'
 
 type CategoryFilter = PostCategory | 'all'
+
+// The full filter state driving a fetch — media/category come from the
+// shared filterable controls, sort/date range from the profile controls.
+interface ActiveFilters {
+  mediaFilter: MediaFilter
+  category: CategoryFilter
+  sort: FeedSort
+  // Picked YYYY-MM-DD values — converted to local-day ISO bounds at fetch.
+  from: string
+  to: string
+}
+
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
+
+// A picked YYYY-MM-DD means that calendar day in the viewer's timezone, so
+// the bounds are resolved client-side — the server receives plain ISO
+// timestamps (`to` is exclusive: the start of the day after the end date).
+const dayStartIso = (d: string) => {
+  const [y, m, dd] = d.split('-').map(Number)
+  return new Date(y, m - 1, dd).toISOString()
+}
+const dayEndIso = (d: string) => {
+  const [y, m, dd] = d.split('-').map(Number)
+  return new Date(y, m - 1, dd + 1).toISOString()
+}
+const isoRange = (from: string, to: string) => ({
+  from: from && DATE_RE.test(from) ? dayStartIso(from) : undefined,
+  to: to && DATE_RE.test(to) ? dayEndIso(to) : undefined,
+})
 
 // Live feed — new posts arrive instantly via the pushed 'feed:new' event;
 // the interval is only a fallback for a dead/missing socket. AT_TOP_PX is
@@ -62,6 +102,11 @@ export function Feed({
   timeline = false,
   feed,
   filterable = false,
+  sortable = false,
+  dateFilter = false,
+  initialSort = 'newest',
+  mediaParam = 'media',
+  fabOffset = 'calc(var(--dock-clearance) + 4.5rem)',
   initialMediaFilter = 'all',
   initialCategory = 'all',
   live = false,
@@ -76,8 +121,25 @@ export function Feed({
   timeline?: boolean
   feed?: 'following' | 'saved'
   filterable?: boolean
-  // Server-applied media filter — the page reads ?media= so the first paint
-  // is already filtered (no client flash of the All layout).
+  // Newest/Oldest toggle — persisted in ?sort=, SSR-applied like the other
+  // filters.
+  sortable?: boolean
+  // From/To date pickers — persisted in ?from=/?to=. Bounds are resolved in
+  // the viewer's timezone, so SSR can't apply them: the mount restore reads
+  // the params and refetches (first paint may show unfiltered posts).
+  dateFilter?: boolean
+  // Server-applied sort — the page reads ?sort= so the first paint is
+  // already ordered.
+  initialSort?: FeedSort
+  // URL param the media filter reads/writes — the profile passes 'type'
+  // because the Media tab's sub-selector already owns ?media= there.
+  mediaParam?: string
+  // Bottom offset for the mobile filter FAB — defaults to clearing the
+  // home page's QR invite FAB; profile pages position it relative to the
+  // profile designer FAB (stacked above it, or in its slot when absent).
+  fabOffset?: string
+  // Server-applied media filter — the page reads the media param so the
+  // first paint is already filtered (no client flash of the All layout).
   initialMediaFilter?: MediaFilter
   // Same, for ?category= — the page filters by post category server-side.
   initialCategory?: CategoryFilter
@@ -92,11 +154,16 @@ export function Feed({
   const [prevInitial, setPrevInitial] = useState(initialPosts)
   const [mediaFilter, setMediaFilter] = useState<MediaFilter>(initialMediaFilter)
   const [category, setCategory] = useState<CategoryFilter>(initialCategory)
+  const [sort, setSort] = useState<FeedSort>(initialSort)
+  const [dateFrom, setDateFrom] = useState('')
+  const [dateTo, setDateTo] = useState('')
   const [filterOpen, setFilterOpen] = useState(false)
   const [categoryOpen, setCategoryOpen] = useState(false)
+  const [dateOpen, setDateOpen] = useState(false)
   const [fabOpen, setFabOpen] = useState(false)
   const filterRef = useRef<HTMLDivElement>(null)
   const categoryRef = useRef<HTMLDivElement>(null)
+  const dateRef = useRef<HTMLDivElement>(null)
   const fabRef = useRef<HTMLDivElement>(null)
   const filterRestoredRef = useRef(false)
   const [resetNonce, setResetNonce] = useState(0)
@@ -121,12 +188,13 @@ export function Feed({
     pendingNewRef.current = pendingNew
   }, [pendingNew])
 
-  // Media filter persists in the URL (?media=videos) so refreshes and
-  // shared links keep it. The page applies it server-side, so this only
-  // refetches when the URL disagrees with what SSR shipped.
+  // Media filter persists in the URL (?media=videos, or the param named by
+  // mediaParam) so refreshes and shared links keep it. The page applies it
+  // server-side, so this only refetches when the URL disagrees with what
+  // SSR shipped.
   const urlMediaFilter = (): MediaFilter => {
-    const v = new URLSearchParams(window.location.search).get('media')
-    return MEDIA_FILTERS.some((f) => f.value === v) ? (v as MediaFilter) : 'all'
+    const v = new URLSearchParams(window.location.search).get(mediaParam)
+    return isMediaFilter(v) ? v : 'all'
   }
 
   const urlCategory = (): CategoryFilter => {
@@ -134,8 +202,42 @@ export function Feed({
     return isPostCategory(v) ? v : 'all'
   }
 
+  const urlSort = (): FeedSort => {
+    const v = new URLSearchParams(window.location.search).get('sort')
+    return isFeedSort(v) ? v : 'newest'
+  }
+
+  const urlDate = (key: 'from' | 'to'): string => {
+    const v = new URLSearchParams(window.location.search).get(key) ?? ''
+    return DATE_RE.test(v) ? v : ''
+  }
+
+  // Writes a single param (null deletes it) while preserving siblings —
+  // shared by the media/category/sort/date controls.
+  const setParam = (name: string, value: string | null) => {
+    const params = new URLSearchParams(window.location.search)
+    if (value === null) params.delete(name)
+    else params.set(name, value)
+    const query = params.toString()
+    window.history.replaceState(
+      null,
+      '',
+      `${window.location.pathname}${query ? `?${query}` : ''}`,
+    )
+  }
+
+  // URL is the source of truth for persisted controls; flags gate which
+  // ones exist on this feed, state covers the rest.
+  const currentFilters = (): ActiveFilters => ({
+    mediaFilter: filterable ? urlMediaFilter() : mediaFilter,
+    category: filterable ? urlCategory() : category,
+    sort: sortable ? urlSort() : sort,
+    from: dateFilter ? urlDate('from') : dateFrom,
+    to: dateFilter ? urlDate('to') : dateTo,
+  })
+
   const refetchPageOne = useCallback(
-    (nextMedia: MediaFilter, nextCategory: CategoryFilter) => {
+    (next: ActiveFilters) => {
       pendingNewRef.current = []
       setPendingNew([])
       startTransition(async () => {
@@ -143,8 +245,10 @@ export function Feed({
           page: 1,
           authorId,
           feed,
-          mediaFilter: nextMedia,
-          category: nextCategory,
+          mediaFilter: next.mediaFilter,
+          category: next.category,
+          sort: next.sort,
+          ...isoRange(next.from, next.to),
         })
         setPosts(result.posts)
         setHasMore(result.hasMore)
@@ -154,42 +258,65 @@ export function Feed({
     [authorId, feed],
   )
 
+  // Any of the filter controls enables URL persistence + restore.
+  const filtersEnabled = filterable || sortable || dateFilter
+
   useEffect(() => {
-    if (!filterable || filterRestoredRef.current) return
+    if (!filtersEnabled || filterRestoredRef.current) return
     filterRestoredRef.current = true
-    const nextMedia = urlMediaFilter()
-    const nextCategory = urlCategory()
-    if (nextMedia === initialMediaFilter && nextCategory === initialCategory) return
+    const next = currentFilters()
+    if (
+      next.mediaFilter === initialMediaFilter &&
+      next.category === initialCategory &&
+      next.sort === initialSort &&
+      next.from === '' &&
+      next.to === ''
+    )
+      return
     // eslint-disable-next-line react-hooks/set-state-in-effect -- syncing state with the URL param read on mount
-    setMediaFilter(nextMedia)
-    setCategory(nextCategory)
-    refetchPageOne(nextMedia, nextCategory)
+    setMediaFilter(next.mediaFilter)
+    setCategory(next.category)
+    setSort(next.sort)
+    setDateFrom(next.from)
+    setDateTo(next.to)
+    refetchPageOne(next)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only URL restoration; SSR values are the baseline
-  }, [filterable, refetchPageOne])
+  }, [filtersEnabled, refetchPageOne])
 
   // After a server refresh resets the list to the unfiltered first page,
   // re-apply the URL filter instead of silently dropping it.
   useEffect(() => {
-    if (!filterable || resetNonce === 0) return
-    const nextMedia = urlMediaFilter()
-    const nextCategory = urlCategory()
+    if (!filtersEnabled || resetNonce === 0) return
+    const next = currentFilters()
     // eslint-disable-next-line react-hooks/set-state-in-effect -- re-syncing state with the URL param after a server refresh
-    setMediaFilter(nextMedia)
-    setCategory(nextCategory)
-    if (nextMedia !== 'all' || nextCategory !== 'all') refetchPageOne(nextMedia, nextCategory)
-  }, [resetNonce, filterable, refetchPageOne])
+    setMediaFilter(next.mediaFilter)
+    setCategory(next.category)
+    setSort(next.sort)
+    setDateFrom(next.from)
+    setDateTo(next.to)
+    if (
+      next.mediaFilter !== 'all' ||
+      next.category !== 'all' ||
+      next.sort !== 'newest' ||
+      next.from !== '' ||
+      next.to !== ''
+    )
+      refetchPageOne(next)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- resetNonce-triggered re-sync; SSR values are the baseline
+  }, [resetNonce, filtersEnabled, refetchPageOne])
 
   // Close the filter dropdowns on outside click (same pattern as AppNav).
   useEffect(() => {
-    if (!filterOpen && !categoryOpen && !fabOpen) return
+    if (!filterOpen && !categoryOpen && !dateOpen && !fabOpen) return
     const close = (e: MouseEvent) => {
       if (!filterRef.current?.contains(e.target as Node)) setFilterOpen(false)
       if (!categoryRef.current?.contains(e.target as Node)) setCategoryOpen(false)
+      if (!dateRef.current?.contains(e.target as Node)) setDateOpen(false)
       if (!fabRef.current?.contains(e.target as Node)) setFabOpen(false)
     }
     document.addEventListener('mousedown', close)
     return () => document.removeEventListener('mousedown', close)
-  }, [filterOpen, categoryOpen, fabOpen])
+  }, [filterOpen, categoryOpen, dateOpen, fabOpen])
 
   // When the server data changes (e.g. after router.refresh()), reconcile: if the
   // refreshed first page matches what we already show, swap in the fresh page but
@@ -217,7 +344,15 @@ export function Feed({
     if (pending) return
     startTransition(async () => {
       const next = page + 1
-      const result = await loadMorePosts({ page: next, authorId, feed, mediaFilter, category })
+      const result = await loadMorePosts({
+        page: next,
+        authorId,
+        feed,
+        mediaFilter,
+        category,
+        sort,
+        ...isoRange(dateFrom, dateTo),
+      })
       setPosts((prev) => {
         const seen = new Set(prev.map((p) => p.id))
         return [...prev, ...result.posts.filter((p) => !seen.has(p.id))]
@@ -225,7 +360,7 @@ export function Feed({
       setHasMore(result.hasMore)
       setPage(next)
     })
-  }, [pending, page, authorId, feed, mediaFilter, category])
+  }, [pending, page, authorId, feed, mediaFilter, category, sort, dateFrom, dateTo])
 
   // Full head reconcile — refetches page 1 with the active filters and merges
   // it over the loaded window: fresh data replaces matching posts (edits),
@@ -240,13 +375,16 @@ export function Feed({
   // reconciles by position instead: loaded items up to the deepest one still
   // present in the fresh page are window-covered, anything deeper is kept.
   const reconcileHead = useCallback(async () => {
+    // The URL is the filter source of truth — state can lag a restore.
+    const next = currentFilters()
     const result = await loadMorePosts({
       page: 1,
       authorId,
       feed,
-      // The URL is the filter source of truth — state can lag a restore.
-      mediaFilter: filterable ? urlMediaFilter() : mediaFilter,
-      category: filterable ? urlCategory() : category,
+      mediaFilter: next.mediaFilter,
+      category: next.category,
+      sort: next.sort,
+      ...isoRange(next.from, next.to),
     })
     const freshIds = new Set(result.posts.map((p) => p.id))
     let kept: PostCardData[]
@@ -265,7 +403,11 @@ export function Feed({
         ? postsRef.current.filter(
             (p) =>
               !freshIds.has(p.id) &&
-              (p.createdAt < tail.createdAt || (p.createdAt === tail.createdAt && p.id < tail.id)),
+              (next.sort === 'oldest'
+                ? p.createdAt > tail.createdAt ||
+                  (p.createdAt === tail.createdAt && p.id > tail.id)
+                : p.createdAt < tail.createdAt ||
+                  (p.createdAt === tail.createdAt && p.id < tail.id)),
           )
         : []
     }
@@ -277,7 +419,8 @@ export function Feed({
     // Queued "new posts" are inside the fresh page now — drop covered ids.
     pendingNewRef.current = pendingNewRef.current.filter((p) => !freshIds.has(p.id))
     setPendingNew(pendingNewRef.current)
-  }, [authorId, feed, mediaFilter, category, filterable])
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- currentFilters reads the URL (source of truth); flags and fallback state are the deps
+  }, [authorId, feed, mediaFilter, category, sort, dateFrom, dateTo, filterable])
 
   // Mount reconcile — SPA back-navigation can remount this feed from the
   // router cache with stale data; one page-1 fetch brings it current. On a
@@ -382,26 +525,40 @@ export function Feed({
   const applyMediaFilter = (next: MediaFilter) => {
     if (next === mediaFilter || pending) return
     setMediaFilter(next)
-    const params = new URLSearchParams(window.location.search)
-    if (next === 'all') params.delete('media')
-    else params.set('media', next)
-    const query = params.toString()
-    window.history.replaceState(null, '', `${window.location.pathname}${query ? `?${query}` : ''}`)
+    setParam(mediaParam, next === 'all' ? null : next)
     setPosts([]) // clear the view — a loader shows while the refetch runs
-    refetchPageOne(next, category)
+    refetchPageOne({ ...currentFilters(), mediaFilter: next })
   }
 
   // Category chips — same URL-persist + refetch flow as the media filter.
   const applyCategory = (next: CategoryFilter) => {
     if (next === category || pending) return
     setCategory(next)
-    const params = new URLSearchParams(window.location.search)
-    if (next === 'all') params.delete('category')
-    else params.set('category', next)
-    const query = params.toString()
-    window.history.replaceState(null, '', `${window.location.pathname}${query ? `?${query}` : ''}`)
+    setParam('category', next === 'all' ? null : next)
     setPosts([])
-    refetchPageOne(mediaFilter, next)
+    refetchPageOne({ ...currentFilters(), category: next })
+  }
+
+  // Newest/Oldest toggle — ?sort=oldest persists; 'newest' drops the param.
+  const applySort = (next: FeedSort) => {
+    if (next === sort || pending) return
+    setSort(next)
+    setParam('sort', next === 'newest' ? null : next)
+    setPosts([])
+    refetchPageOne({ ...currentFilters(), sort: next })
+  }
+
+  // Date-range pickers — ?from=/?to= persist as YYYY-MM-DD; an inverted
+  // range (from after to) is swapped rather than erroring.
+  const applyDates = (nextFrom: string, nextTo: string) => {
+    if (nextFrom && nextTo && nextFrom > nextTo) [nextFrom, nextTo] = [nextTo, nextFrom]
+    if ((nextFrom === dateFrom && nextTo === dateTo) || pending) return
+    setDateFrom(nextFrom)
+    setDateTo(nextTo)
+    setParam('from', nextFrom || null)
+    setParam('to', nextTo || null)
+    setPosts([])
+    refetchPageOne({ ...currentFilters(), from: nextFrom, to: nextTo })
   }
 
   const activeFilter = MEDIA_FILTERS.find((f) => f.value === mediaFilter) ?? MEDIA_FILTERS[0]
@@ -412,8 +569,21 @@ export function Feed({
   const closeFilterMenus = () => {
     setFilterOpen(false)
     setCategoryOpen(false)
+    setDateOpen(false)
     setFabOpen(false)
   }
+
+  // Compact label for the date pill — "Jan 5 – 20", "From Jan 5", "Dates".
+  const fmtDay = (d: string) =>
+    new Date(`${d}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+  const dateLabel =
+    dateFrom && dateTo
+      ? `${fmtDay(dateFrom)} – ${fmtDay(dateTo)}`
+      : dateFrom
+        ? `From ${fmtDay(dateFrom)}`
+        : dateTo
+          ? `Until ${fmtDay(dateTo)}`
+          : 'Dates'
 
   // Option rows shared by the desktop dropdowns and the mobile FAB sheet.
   const categoryOptions = (
@@ -494,17 +664,18 @@ export function Feed({
   })
 
   // Inline filter bar — desktop only; mobile gets the FAB sheet instead.
-  const filterBar = filterable ? (
-    <div className="mb-3 flex items-center justify-between gap-2 max-sm:hidden">
+  const filterBar = filtersEnabled ? (
+    <div className="mb-3 flex flex-wrap items-center justify-between gap-2 max-sm:hidden">
       {/* Category dropdown — left side of the media filter. */}
-      <div className="relative" ref={categoryRef}>
-        <button
-          type="button"
-          aria-haspopup="listbox"
-          aria-expanded={categoryOpen}
-          onClick={() => setCategoryOpen((open) => !open)}
-          className="glass flex items-center gap-1.5 rounded-full py-1.5 pl-3 pr-2.5 text-xs font-semibold text-neutral-600 transition-all hover:text-neutral-800 active:scale-[0.97]"
-        >
+      {filterable && (
+        <div className="relative" ref={categoryRef}>
+          <button
+            type="button"
+            aria-haspopup="listbox"
+            aria-expanded={categoryOpen}
+            onClick={() => setCategoryOpen((open) => !open)}
+            className="glass flex items-center gap-1.5 rounded-full py-1.5 pl-3 pr-2.5 text-xs font-semibold text-neutral-600 transition-all hover:text-neutral-800 active:scale-[0.97]"
+          >
           <ActiveCategoryIcon
             className={`h-3.5 w-3.5 ${
               activeCategory ? CATEGORY_TINTS[activeCategory.tint].icon : 'text-accent-600'
@@ -517,46 +688,110 @@ export function Feed({
             }`}
           />
         </button>
-        {categoryOpen && (
-          <div
-            role="listbox"
-            aria-label="Filter posts by category"
-            className="glass-pop motion-safe:animate-menu-pop absolute left-0 top-full z-20 mt-2 w-48 origin-top-left rounded-2xl p-1.5"
-          >
-            <p className="px-3 pb-1 pt-1.5 text-[10px] font-semibold uppercase tracking-wide text-neutral-400">
-              Category
-            </p>
-            {categoryOptions}
+          {categoryOpen && (
+            <div
+              role="listbox"
+              aria-label="Filter posts by category"
+              className="glass-pop motion-safe:animate-menu-pop absolute left-0 top-full z-20 mt-2 w-48 origin-top-left rounded-2xl p-1.5"
+            >
+              <p className="px-3 pb-1 pt-1.5 text-[10px] font-semibold uppercase tracking-wide text-neutral-400">
+                Category
+              </p>
+              {categoryOptions}
+            </div>
+          )}
+        </div>
+      )}
+      <div className="flex items-center gap-2">
+        {filterable && (
+          <div className="relative" ref={filterRef}>
+            <button
+              type="button"
+              aria-haspopup="listbox"
+              aria-expanded={filterOpen}
+              onClick={() => setFilterOpen((open) => !open)}
+              className="glass flex items-center gap-1.5 rounded-full py-1.5 pl-3 pr-2.5 text-xs font-semibold text-neutral-600 transition-all hover:text-neutral-800 active:scale-[0.97]"
+            >
+              <ActiveFilterIcon className="h-3.5 w-3.5 text-accent-600" />
+              {activeFilter.label}
+              <ChevronDownIcon
+                className={`h-3.5 w-3.5 text-neutral-400 transition-transform duration-200 ${
+                  filterOpen ? 'rotate-180' : ''
+                }`}
+              />
+            </button>
+            {filterOpen && (
+              <div
+                role="listbox"
+                aria-label="Filter posts by media"
+                className="glass-pop motion-safe:animate-menu-pop absolute right-0 top-full z-20 mt-2 w-56 origin-top-right rounded-2xl p-1.5"
+              >
+                <p className="px-3 pb-1 pt-1.5 text-[10px] font-semibold uppercase tracking-wide text-neutral-400">
+                  Filter
+                </p>
+                {mediaOptions}
+              </div>
+            )}
           </div>
         )}
-      </div>
-      <div className="relative" ref={filterRef}>
-        <button
-          type="button"
-          aria-haspopup="listbox"
-          aria-expanded={filterOpen}
-          onClick={() => setFilterOpen((open) => !open)}
-          className="glass flex items-center gap-1.5 rounded-full py-1.5 pl-3 pr-2.5 text-xs font-semibold text-neutral-600 transition-all hover:text-neutral-800 active:scale-[0.97]"
-        >
-          <ActiveFilterIcon className="h-3.5 w-3.5 text-accent-600" />
-          {activeFilter.label}
-          <ChevronDownIcon
-            className={`h-3.5 w-3.5 text-neutral-400 transition-transform duration-200 ${
-              filterOpen ? 'rotate-180' : ''
-            }`}
-          />
-        </button>
-        {filterOpen && (
-          <div
-            role="listbox"
-            aria-label="Filter posts by media"
-            className="glass-pop motion-safe:animate-menu-pop absolute right-0 top-full z-20 mt-2 w-56 origin-top-right rounded-2xl p-1.5"
-          >
-            <p className="px-3 pb-1 pt-1.5 text-[10px] font-semibold uppercase tracking-wide text-neutral-400">
-              Filter
-            </p>
-            {mediaOptions}
+        {dateFilter && (
+          <div className="relative" ref={dateRef}>
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              aria-expanded={dateOpen}
+              onClick={() => setDateOpen((open) => !open)}
+              className={`glass flex items-center gap-1.5 rounded-full py-1.5 pl-3 pr-2.5 text-xs font-semibold transition-all active:scale-[0.97] ${
+                dateFrom || dateTo
+                  ? 'text-accent-700'
+                  : 'text-neutral-600 hover:text-neutral-800'
+              }`}
+            >
+              <CalendarIcon className="h-3.5 w-3.5 text-accent-600" />
+              {dateLabel}
+              <ChevronDownIcon
+                className={`h-3.5 w-3.5 text-neutral-400 transition-transform duration-200 ${
+                  dateOpen ? 'rotate-180' : ''
+                }`}
+              />
+            </button>
+            {dateOpen && (
+              <div
+                role="dialog"
+                aria-label="Filter posts by date"
+                className="glass-pop motion-safe:animate-menu-pop absolute right-0 top-full z-20 mt-2 w-64 origin-top-right rounded-2xl p-3"
+              >
+                <DateRangePicker
+                  from={dateFrom}
+                  to={dateTo}
+                  onApplyAction={(f, t) => {
+                    closeFilterMenus()
+                    applyDates(f, t)
+                  }}
+                  onClearAction={() => {
+                    closeFilterMenus()
+                    applyDates('', '')
+                  }}
+                />
+              </div>
+            )}
           </div>
+        )}
+        {sortable && (
+          <button
+            type="button"
+            aria-pressed={sort === 'oldest'}
+            title={sort === 'oldest' ? 'Showing oldest first' : 'Showing newest first'}
+            onClick={() => applySort(sort === 'oldest' ? 'newest' : 'oldest')}
+            className="glass flex items-center gap-1.5 rounded-full py-1.5 pl-3 pr-2.5 text-xs font-semibold text-neutral-600 transition-all hover:text-neutral-800 active:scale-[0.97]"
+          >
+            {sort === 'oldest' ? (
+              <ChevronUpIcon className="h-3.5 w-3.5 text-accent-600" />
+            ) : (
+              <ChevronDownIcon className="h-3.5 w-3.5 text-accent-600" />
+            )}
+            {sort === 'oldest' ? 'Oldest' : 'Newest'}
+          </button>
         )}
       </div>
     </div>
@@ -574,13 +809,13 @@ export function Feed({
           closeFilterMenus()
           applyCategory('all')
         }}
-        className={`flex items-center gap-1.5 rounded-full border px-3 py-2 text-[11px] font-semibold transition-all active:scale-[0.97] ${
+        className={`flex items-center gap-1 rounded-full border px-2 py-1.5 text-[10px] font-semibold transition-all active:scale-[0.97] ${
           category === 'all'
             ? 'border-transparent bg-accent-600 text-white shadow-md shadow-accent-600/30'
             : 'border-neutral-300/60 bg-white/60 text-neutral-600 hover:bg-white/80'
         }`}
       >
-        <ListIcon className="h-3.5 w-3.5 shrink-0" />
+        <ListIcon className="h-3 w-3 shrink-0" />
         <span className="truncate">All</span>
       </button>
       {POST_CATEGORIES.map((c) => {
@@ -596,17 +831,23 @@ export function Feed({
               closeFilterMenus()
               applyCategory(c.value)
             }}
-            className={`flex items-center gap-1.5 rounded-full border px-3 py-2 text-[11px] font-semibold transition-all active:scale-[0.97] ${
+            className={`flex items-center gap-1 rounded-full border px-2 py-1.5 text-[10px] font-semibold transition-all active:scale-[0.97] ${
               active ? CATEGORY_TINTS[c.tint].chipActive : CATEGORY_TINTS[c.tint].chip
             }`}
           >
-            <Icon className="h-3.5 w-3.5 shrink-0" />
+            <Icon className="h-3 w-3 shrink-0" />
             <span className="truncate">{c.label}</span>
           </button>
         )
       })}
     </>
   )
+  const segmentButton = (active: boolean) =>
+    `flex items-center justify-center gap-1 rounded-lg px-1 py-2 transition-all active:scale-[0.97] ${
+      active
+        ? 'bg-accent-600 text-white shadow-md shadow-accent-600/30'
+        : 'text-neutral-500 hover:bg-white/80 hover:text-neutral-700'
+    }`
   const mediaSegment = MEDIA_FILTERS.map(({ value, label, icon: Icon }) => {
     const active = mediaFilter === value
     return (
@@ -619,25 +860,21 @@ export function Feed({
           closeFilterMenus()
           applyMediaFilter(value)
         }}
-        className={`flex flex-col items-center gap-1 rounded-xl px-2 py-2.5 transition-all active:scale-[0.97] ${
-          active
-            ? 'bg-accent-600 text-white shadow-md shadow-accent-600/30'
-            : 'text-neutral-500 hover:bg-white/80 hover:text-neutral-700'
-        }`}
+        className={segmentButton(active)}
       >
-        <Icon className="h-5 w-5" />
-        <span className="text-[11px] font-semibold leading-none">{label}</span>
+        <Icon className="h-3.5 w-3.5" />
+        <span className="text-[10px] font-semibold leading-none">{label}</span>
       </button>
     )
   })
 
   // The FAB icon is the selected media filter's own icon (All/Photos/
   // Videos); the corner dot is tinted to the selected category's color,
-  // plain white when only the media filter is engaged.
+  // plain white when any other control is engaged.
   const FabIcon = ActiveFilterIcon
   const fabDot = activeCategory
     ? CATEGORY_TINTS[activeCategory.tint].dot
-    : mediaFilter !== 'all'
+    : mediaFilter !== 'all' || sort !== 'newest' || dateFrom !== '' || dateTo !== ''
       ? 'bg-white'
       : undefined
 
@@ -646,35 +883,93 @@ export function Feed({
   // the same btn-primary treatment; the sheet opens upward and holds both
   // selectors. The touchstart stop keeps sheet scrolls from registering as
   // a pull-to-refresh gesture.
-  const filterFab = filterable ? (
+  const filterFab = filtersEnabled ? (
     <div
       ref={fabRef}
       onTouchStart={(e) => e.stopPropagation()}
-      style={{ bottom: 'calc(var(--dock-clearance) + 4.5rem)' }}
+      style={{ bottom: fabOffset }}
       className="fixed right-4 z-30 sm:hidden"
     >
       {fabOpen && (
         <div
           role="dialog"
           aria-label="Filter posts"
-          className="glass-pop motion-safe:animate-menu-pop absolute bottom-full right-0 mb-3 max-h-[65vh] w-64 origin-bottom-right overflow-y-auto rounded-3xl p-3"
+          className="glass-pop motion-safe:animate-menu-pop absolute bottom-full right-0 mb-2.5 max-h-[65vh] w-64 origin-bottom-right overflow-y-auto rounded-3xl p-2.5"
         >
-          <p className="px-1 pb-2 text-[10px] font-semibold uppercase tracking-wide text-neutral-400">
-            Category
-          </p>
-          <div role="listbox" aria-label="Category" className="grid grid-cols-2 gap-1.5">
-            {categoryChips}
-          </div>
-          <p className="px-1 pb-2 pt-3.5 text-[10px] font-semibold uppercase tracking-wide text-neutral-400">
-            Filter
-          </p>
-          <div
-            role="listbox"
-            aria-label="Media type"
-            className="grid grid-cols-3 gap-1 rounded-2xl bg-neutral-200/50 p-1"
-          >
-            {mediaSegment}
-          </div>
+          {filterable && (
+            <>
+              <p className="px-1 pb-1.5 text-[10px] font-semibold uppercase tracking-wide text-neutral-400">
+                Category
+              </p>
+              <div role="listbox" aria-label="Category" className="grid grid-cols-3 gap-1">
+                {categoryChips}
+              </div>
+              <p className="px-1 pb-1.5 pt-3 text-[10px] font-semibold uppercase tracking-wide text-neutral-400">
+                Filter
+              </p>
+              <div
+                role="listbox"
+                aria-label="Media type"
+                className="grid grid-cols-3 gap-1 rounded-xl bg-neutral-200/50 p-1"
+              >
+                {mediaSegment}
+              </div>
+            </>
+          )}
+          {dateFilter && (
+            <>
+              <p className="px-1 pb-1.5 pt-3 text-[10px] font-semibold uppercase tracking-wide text-neutral-400">
+                Date
+              </p>
+              <DateRangePicker
+                from={dateFrom}
+                to={dateTo}
+                onApplyAction={(f, t) => {
+                  closeFilterMenus()
+                  applyDates(f, t)
+                }}
+                onClearAction={() => {
+                  closeFilterMenus()
+                  applyDates('', '')
+                }}
+              />
+            </>
+          )}
+          {sortable && (
+            <>
+              <p className="px-1 pb-1.5 pt-3 text-[10px] font-semibold uppercase tracking-wide text-neutral-400">
+                Sort
+              </p>
+              <div
+                role="listbox"
+                aria-label="Sort order"
+                className="grid grid-cols-2 gap-1 rounded-xl bg-neutral-200/50 p-1"
+              >
+                {(['newest', 'oldest'] as const).map((value) => {
+                  const active = sort === value
+                  const Icon = value === 'oldest' ? ChevronUpIcon : ChevronDownIcon
+                  return (
+                    <button
+                      key={value}
+                      type="button"
+                      role="option"
+                      aria-selected={active}
+                      onClick={() => {
+                        closeFilterMenus()
+                        applySort(value)
+                      }}
+                      className={segmentButton(active)}
+                    >
+                      <Icon className="h-3.5 w-3.5" />
+                      <span className="text-[10px] font-semibold leading-none capitalize">
+                        {value}
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+            </>
+          )}
         </div>
       )}
       <button
@@ -745,7 +1040,10 @@ export function Feed({
     const tick = async () => {
       if (inFlight || document.hidden) return
       const head = postsRef.current[0]
-      if (!head) {
+      // Oldest-first walks history forward — new posts land at the tail, so
+      // the head-diff poll can't see them; the reconcile covers the loaded
+      // window instead.
+      if (!head || sort === 'oldest') {
         inFlight = true
         try {
           await reconcileHead()
@@ -763,6 +1061,7 @@ export function Feed({
           feed,
           mediaFilter,
           category,
+          ...isoRange(dateFrom, dateTo),
         })
         const seen = new Set([
           ...postsRef.current.map((p) => p.id),
@@ -814,7 +1113,7 @@ export function Feed({
       window.removeEventListener(LIVE_EVENT, onLive)
       document.removeEventListener('visibilitychange', onVisible)
     }
-  }, [live, authorId, feed, mediaFilter, category, flushNew, reconcileHead])
+  }, [live, authorId, feed, mediaFilter, category, sort, dateFrom, dateTo, flushNew, reconcileHead])
 
   // Scrolling back to the top flushes the queued posts — the pill is only
   // meant for while the head of the feed is out of view.
@@ -914,6 +1213,8 @@ export function Feed({
     <div {...ptr.handlers}>
       {pullIndicator}
       {newPostsPill}
+      {filterBar}
+      {filterFab}
       <div className="flex flex-col">
         {posts.map((post, i) => {
           const date = new Date(post.createdAt)

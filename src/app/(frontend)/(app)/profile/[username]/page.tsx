@@ -10,9 +10,15 @@ import { ProfileTabs } from '@/components/ProfileTabs'
 import { ProfileViewBeacon } from '@/components/ProfileViewBeacon'
 import { PublicProfileHero } from '@/components/PublicProfileHero'
 import { getCurrentUser } from '@/lib/auth'
+import { isPostCategory } from '@/lib/categories'
 import { getBadgeProgressForUser, getUserGamification } from '@/lib/gamification'
 import { getPayloadClient } from '@/lib/payload'
-import { FEED_PAGE_SIZE, hydratePosts } from '@/lib/posts'
+import {
+  FEED_PAGE_SIZE,
+  categoryFilterClauses,
+  hydratePosts,
+  mediaFilterClauses,
+} from '@/lib/posts'
 import {
   profileAccentValue,
   profileCardStyleValue,
@@ -24,6 +30,8 @@ import { PROFILE_FONT_FAMILIES } from '@/lib/profileFonts'
 import {
   avatarUrl,
   coverUrl,
+  isFeedSort,
+  isMediaFilter,
   mediaUrl,
   toAboutBlocks,
   toTestimonialData,
@@ -36,12 +44,22 @@ export default async function ProfilePage({
   searchParams,
 }: {
   params: Promise<{ username: string }>
-  searchParams: Promise<{ tab?: string; media?: string }>
+  searchParams: Promise<{
+    tab?: string
+    media?: string
+    type?: string
+    category?: string
+    sort?: string
+  }>
 }) {
   const { username } = await params
-  const { tab: rawTab, media: rawMedia } = await searchParams
+  const { tab: rawTab, media: rawMedia, type: rawType, category: rawCategory, sort: rawSort } =
+    await searchParams
   // ?tab= persists the selected profile tab across refreshes and shares;
-  // ?media=images|videos does the same for the Media sub-tab.
+  // ?media=images|videos does the same for the Media sub-tab. ?type=/
+  // ?category=/?sort= are the Posts tab's filters — applied here so the
+  // first paint already matches (the date range is resolved client-side;
+  // the viewer's timezone isn't knowable at render).
   const initialTab: ProfileTab | undefined = (PROFILE_TABS as readonly string[]).includes(
     rawTab ?? '',
   )
@@ -52,6 +70,9 @@ export default async function ProfilePage({
   ).includes(rawMedia ?? '')
     ? (rawMedia as MediaGridTab)
     : undefined
+  const postsMediaFilter = isMediaFilter(rawType) ? rawType : 'all'
+  const postsCategory = isPostCategory(rawCategory) ? rawCategory : 'all'
+  const postsSort = isFeedSort(rawSort) ? rawSort : 'newest'
   const viewer = await getCurrentUser()
   if (!viewer) redirect('/login')
 
@@ -113,8 +134,14 @@ export default async function ProfilePage({
     }),
     payload.find({
       collection: 'posts',
-      where: { author: { equals: profileUser.id } },
-      sort: '-createdAt',
+      where: {
+        and: [
+          { author: { equals: profileUser.id } },
+          ...mediaFilterClauses(postsMediaFilter),
+          ...categoryFilterClauses(postsCategory),
+        ],
+      },
+      sort: postsSort === 'oldest' ? 'createdAt' : '-createdAt',
       page: 1,
       limit: FEED_PAGE_SIZE,
       depth: 2,
@@ -349,6 +376,9 @@ export default async function ProfilePage({
                 }}
                 initialTab={initialTab}
                 initialMediaType={initialMediaType}
+                initialMediaFilter={postsMediaFilter}
+                initialCategory={postsCategory}
+                initialSort={postsSort}
               />
             </>
           ) : (

@@ -68,6 +68,8 @@ const bodyFor = (
       return roomName
         ? `${actorName} asked to join your ${roomName} hangout`
         : `${actorName} asked to join your hangout`
+    case 'tag':
+      return `${actorName} tagged you in a post`
     default:
       return `${actorName} sent you a notification`
   }

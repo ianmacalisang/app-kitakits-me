@@ -15,7 +15,7 @@ import { CategoryChip, RepostBadge } from './CategoryChip'
 import { CommentForm } from './CommentForm'
 import { CommentList } from './CommentList'
 import { ExpandableText } from './ExpandableText'
-import { LockIcon, UsersIcon } from './icons'
+import { LockIcon, TagIcon, UsersIcon } from './icons'
 import { LoadSentinel } from './LoadSentinel'
 import { PostImages } from './PostImages'
 import { PostVideo } from './PostVideo'
@@ -261,6 +261,8 @@ export const CommentsSheet = memo(function CommentsSheet({
 // body (including the embedded card for shares) without the action row.
 const SheetPost = memo(function SheetPost({ post }: { post: PostCardData }) {
   const sharedEntry = postCategory(post.sharedPost?.category)
+  // Stale router-cache payloads can predate the field — default to untagged.
+  const tagged = post.taggedUsers ?? []
   return (
     <div className="pb-4 pt-3">
       <div className="flex items-center justify-between gap-2">
@@ -290,6 +292,26 @@ const SheetPost = memo(function SheetPost({ post }: { post: PostCardData }) {
           post.category && <CategoryChip category={post.category} className="shrink-0" />
         )}
       </div>
+
+      {tagged.length > 0 && !post.sharedPost && (
+        <p className="mt-2 flex items-center gap-1.5 text-xs text-neutral-500">
+          <TagIcon className="h-3.5 w-3.5 shrink-0" />
+          <span className="min-w-0">
+            with{' '}
+            {tagged.map((user, i) => (
+              <span key={user.id}>
+                {i > 0 && (i === tagged.length - 1 ? ' and ' : ', ')}
+                <Link
+                  href={`/profile/${user.username}`}
+                  className="font-medium text-neutral-700 hover:underline"
+                >
+                  {user.name}
+                </Link>
+              </span>
+            ))}
+          </span>
+        </p>
+      )}
 
       {post.sharedPost ? (
         // Share card — the original post embedded read-only.
