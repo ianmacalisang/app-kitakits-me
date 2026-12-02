@@ -492,12 +492,15 @@ export interface CommentData {
   authorAvatarUrl?: string
   authorBadge?: BadgeData
   canEdit: boolean
+  replyCount: number
+  parentId?: number
 }
 
 export function toCommentData(
   comment: Comment,
   viewer: User | null,
   authorBadge?: BadgeData,
+  replyCount = 0,
 ): CommentData {
   const author = comment.author as User
   return {
@@ -509,6 +512,8 @@ export function toCommentData(
     authorAvatarUrl: avatarUrl(author),
     authorBadge,
     canEdit: viewer !== null && author.id === viewer.id,
+    replyCount,
+    parentId: relId(comment.parent) ?? undefined,
   }
 }
 
@@ -566,6 +571,7 @@ export interface NotificationData {
   type:
     | 'like'
     | 'comment'
+    | 'reply'
     | 'follow'
     | 'testimonial'
     | 'badge'

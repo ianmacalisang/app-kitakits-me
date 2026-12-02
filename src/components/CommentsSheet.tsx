@@ -15,7 +15,7 @@ import { CategoryChip, RepostBadge } from './CategoryChip'
 import { CommentForm } from './CommentForm'
 import { CommentList } from './CommentList'
 import { ExpandableText } from './ExpandableText'
-import { LockIcon, TagIcon, UsersIcon } from './icons'
+import { LockIcon, TagIcon, UsersIcon, XIcon } from './icons'
 import { LoadSentinel } from './LoadSentinel'
 import { PostImages } from './PostImages'
 import { PostVideo } from './PostVideo'
@@ -55,6 +55,8 @@ export const CommentsSheet = memo(function CommentsSheet({
   const [disabled, setDisabled] = useState(commentsDisabled)
   const [post, setPost] = useState<PostCardData | null>(null)
   const [postMissing, setPostMissing] = useState(false)
+  const [replyTarget, setReplyTarget] = useState<{ id: number; name: string } | null>(null)
+  const [expandTarget, setExpandTarget] = useState<{ id: number; nonce: number } | null>(null)
 
   // Reset loaded comments when the sheet moves to a different post.
   const [prevPostId, setPrevPostId] = useState(postId)
@@ -66,6 +68,8 @@ export const CommentsSheet = memo(function CommentsSheet({
     setDisabled(commentsDisabled)
     setPost(null)
     setPostMissing(false)
+    setReplyTarget(null)
+    setExpandTarget(null)
   }
 
   const close = useCallback(() => {
@@ -229,7 +233,15 @@ export const CommentsSheet = memo(function CommentsSheet({
             </div>
           ) : (
             <>
-              <CommentList comments={comments} onChangedAction={changed} />
+              <CommentList
+                comments={comments}
+                onChangedAction={changed}
+                canReply={authenticated && !disabled}
+                expandTarget={expandTarget}
+                onReplyAction={(comment) =>
+                  setReplyTarget({ id: comment.id, name: comment.authorName })
+                }
+              />
               <LoadSentinel hasMore={commentsMore} pending={morePending} onLoadAction={loadMore} />
             </>
           )}
@@ -241,7 +253,34 @@ export const CommentsSheet = memo(function CommentsSheet({
           {disabled ? (
             <p className="py-1.5 text-center text-sm text-neutral-500">Commenting is disabled</p>
           ) : authenticated ? (
-            <CommentForm postId={postId} onSubmittedAction={changed} />
+            <>
+              {replyTarget && (
+                <div className="mb-2 flex items-center text-xs text-neutral-500">
+                  <span>
+                    Replying to{' '}
+                    <span className="font-medium text-neutral-800">{replyTarget.name}</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setReplyTarget(null)}
+                    aria-label="Cancel reply"
+                    className="ml-2 text-neutral-400 transition-colors hover:text-neutral-700"
+                  >
+                    <XIcon className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              )}
+              <CommentForm
+                postId={postId}
+                parentId={replyTarget?.id}
+                placeholder={replyTarget ? 'Write a reply…' : undefined}
+                onSubmittedAction={() => {
+                  if (replyTarget) setExpandTarget({ id: replyTarget.id, nonce: Date.now() })
+                  setReplyTarget(null)
+                  changed()
+                }}
+              />
+            </>
           ) : (
             <div className="flex items-center justify-between gap-3">
               <p className="text-sm text-neutral-500">Log in to join the conversation.</p>

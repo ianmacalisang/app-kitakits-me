@@ -38,6 +38,13 @@ export const deletePostDependents: CollectionBeforeDeleteHook = async ({ id, req
     where: { post: { in: postIds } },
     req,
   })
+  // Replies carry a parent_id FK to another comment — remove them before
+  // their parents, since the bulk delete's order isn't guaranteed.
+  await req.payload.delete({
+    collection: 'comments',
+    where: { and: [{ post: { in: postIds } }, { parent: { exists: true } }] },
+    req,
+  })
   await req.payload.delete({
     collection: 'comments',
     where: { post: { in: postIds } },

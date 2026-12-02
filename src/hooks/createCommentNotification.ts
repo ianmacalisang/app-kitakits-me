@@ -22,13 +22,26 @@ export const createCommentNotification: CollectionAfterChangeHook = async ({
   const actorId = idOf(doc.author)
   if (!postId || !actorId) return
 
-  const post = await req.payload.findByID({
-    collection: 'posts',
-    id: postId,
-    depth: 0,
-    req,
-  })
-  const recipientId = idOf(post.author)
+  // Replies notify the comment's author instead of the post's.
+  const parentId = idOf(doc.parent)
+  let recipientId: number | null
+  let type: 'comment' | 'reply'
+  if (parentId) {
+    const parent = await req.payload
+      .findByID({ collection: 'comments', id: parentId, depth: 0, req })
+      .catch(() => null)
+    recipientId = parent ? idOf(parent.author) : null
+    type = 'reply'
+  } else {
+    const post = await req.payload.findByID({
+      collection: 'posts',
+      id: postId,
+      depth: 0,
+      req,
+    })
+    recipientId = idOf(post.author)
+    type = 'comment'
+  }
   if (!recipientId || recipientId === actorId) return
 
   await req.payload.create({
@@ -36,7 +49,7 @@ export const createCommentNotification: CollectionAfterChangeHook = async ({
     data: {
       recipient: recipientId,
       actor: actorId,
-      type: 'comment',
+      type,
       post: postId,
       comment: doc.id,
     },

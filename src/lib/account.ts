@@ -106,7 +106,12 @@ export async function deleteUserData(payload: Payload, userId: number): Promise<
   }
 
   // Comments the user left on other people's posts (their notifications
-  // were already swept above).
+  // were already swept above). Replies first — their parent FK would
+  // block deleting a parent the user also wrote.
+  await payload.delete({
+    collection: 'comments',
+    where: { and: [{ author: { equals: userId } }, { parent: { exists: true } }] },
+  })
   await payload.delete({ collection: 'comments', where: { author: { equals: userId } } })
 
   // Testimonials the user wrote or received — their notifications were

@@ -25,6 +25,7 @@ import {
   MedalIcon,
   MicIcon,
   QuoteIcon,
+  ReplyIcon,
   TagIcon,
   UserIcon,
 } from './icons'
@@ -35,6 +36,7 @@ import { RelativeTime } from './RelativeTime'
 const typeIcon = {
   like: <HeartIcon className="h-2.5 w-2.5" filled />,
   comment: <CommentIcon className="h-2.5 w-2.5" />,
+  reply: <ReplyIcon className="h-2.5 w-2.5" />,
   follow: <UserIcon className="h-2.5 w-2.5" />,
   testimonial: <QuoteIcon className="h-2.5 w-2.5" />,
   badge: <MedalIcon className="h-2.5 w-2.5" />,
@@ -48,6 +50,7 @@ const typeIcon = {
 const typeIconLg = {
   like: <HeartIcon className="h-3 w-3" filled />,
   comment: <CommentIcon className="h-3 w-3" />,
+  reply: <ReplyIcon className="h-3 w-3" />,
   follow: <UserIcon className="h-3 w-3" />,
   testimonial: <QuoteIcon className="h-3 w-3" />,
   badge: <MedalIcon className="h-3 w-3" />,
@@ -60,6 +63,7 @@ const typeIconLg = {
 const notificationText = (n: NotificationData) => {
   if (n.type === 'like') return 'liked your post'
   if (n.type === 'comment') return 'commented on your post'
+  if (n.type === 'reply') return 'replied to your comment'
   if (n.type === 'follow') return 'started following you'
   if (n.type === 'badge') return `earned the “${n.badgeName ?? 'new'}” badge`
   if (n.type === 'hangout_invite') {
@@ -94,6 +98,16 @@ const stackText = (items: NotificationData[]) => {
     parts.push({
       idx: items.findIndex((n) => n.type === 'comment'),
       text: comments === 1 ? 'commented on your post' : `commented on ${comments} of your posts`,
+    })
+  }
+  const replies = items.filter((n) => n.type === 'reply')
+  if (replies.length > 0) {
+    parts.push({
+      idx: items.findIndex((n) => n.type === 'reply'),
+      text:
+        replies.length === 1
+          ? 'replied to your comment'
+          : `replied to ${replies.length} of your comments`,
     })
   }
   if (items.some((n) => n.type === 'follow')) {
@@ -160,6 +174,7 @@ const stackText = (items: NotificationData[]) => {
 const typeColor = {
   like: 'bg-rose-500 text-white',
   comment: 'bg-accent-500 text-white',
+  reply: 'bg-violet-500 text-white',
   follow: 'bg-accent-500 text-white',
   testimonial: 'bg-accent-500 text-white',
   badge: 'bg-amber-500 text-white',

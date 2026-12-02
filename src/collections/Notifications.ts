@@ -55,6 +55,7 @@ export const Notifications: CollectionConfig = {
       options: [
         'like',
         'comment',
+        'reply',
         'follow',
         'testimonial',
         'badge',

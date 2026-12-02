@@ -468,6 +468,7 @@ export interface Comment {
   post: number | Post;
   author: number | User;
   content: string;
+  parent?: (number | null) | Comment;
   updatedAt: string;
   createdAt: string;
 }
@@ -480,7 +481,16 @@ export interface Notification {
   recipient: number | User;
   actor: number | User;
   type:
-    'like' | 'comment' | 'follow' | 'testimonial' | 'badge' | 'hangout_invite' | 'hangout_request' | 'tag' | 'report';
+    | 'like'
+    | 'comment'
+    | 'reply'
+    | 'follow'
+    | 'testimonial'
+    | 'badge'
+    | 'hangout_invite'
+    | 'hangout_request'
+    | 'tag'
+    | 'report';
   post?: (number | null) | Post;
   comment?: (number | null) | Comment;
   testimonial?: (number | null) | Testimonial;
@@ -1441,6 +1451,7 @@ export interface CommentsSelect<T extends boolean = true> {
   post?: T;
   author?: T;
   content?: T;
+  parent?: T;
   updatedAt?: T;
   createdAt?: T;
 }

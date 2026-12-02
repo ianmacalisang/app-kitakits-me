@@ -7,6 +7,7 @@ import { sendPushToUser, type PushKind, type PushPayload } from '../lib/push'
 const PUSH_KIND_BY_TYPE: Record<string, PushKind> = {
   like: 'likes',
   comment: 'comments',
+  reply: 'comments',
   follow: 'follows',
   testimonial: 'testimonials',
   badge: 'badges',
@@ -56,6 +57,8 @@ const bodyFor = (
       return `${actorName} liked your post`
     case 'comment':
       return `${actorName} commented on your post`
+    case 'reply':
+      return `${actorName} replied to your comment`
     case 'follow':
       return `${actorName} started following you`
     case 'testimonial':
