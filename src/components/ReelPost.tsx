@@ -13,6 +13,7 @@ import { CommentIcon, LockIcon, TagIcon, UsersIcon } from './icons'
 import { LikeButton } from './LikeButton'
 import { PostVideo } from './PostVideo'
 import { RelativeTime } from './RelativeTime'
+import { ReportPostButton } from './ReportPostButton'
 import { SaveButton } from './SaveButton'
 import { ShareButton } from './ShareButton'
 
@@ -66,13 +67,20 @@ export function ReelPost({ post }: { post: PostCardData }) {
           />
         )}
         {!post.canEdit && (
-          <SaveButton
-            postId={post.id}
-            initialSaved={post.savedByMe}
-            initialCount={post.saveCount}
-            authenticated={post.viewerAuthenticated}
-            onDark
-          />
+          <>
+            <SaveButton
+              postId={post.id}
+              initialSaved={post.savedByMe}
+              initialCount={post.saveCount}
+              authenticated={post.viewerAuthenticated}
+              onDark
+            />
+            <ReportPostButton
+              postId={post.id}
+              authenticated={post.viewerAuthenticated}
+              onDark
+            />
+          </>
         )}
       </div>
 

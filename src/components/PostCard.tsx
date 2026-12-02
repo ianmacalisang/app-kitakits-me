@@ -26,6 +26,7 @@ import { impactTick } from '@/lib/haptics'
 import type { PostCardData } from '@/lib/serialize'
 
 import { ActionSheet, type ActionSheetItem } from './ActionSheet'
+import { AuthPrompt } from './AuthPrompt'
 import { Avatar } from './Avatar'
 import { BadgeMark } from './BadgeMark'
 import { CategoryChip, RepostBadge } from './CategoryChip'
@@ -34,6 +35,7 @@ import {
   BookmarkIcon,
   CommentIcon,
   ComposeIcon,
+  FlagIcon,
   HeartIcon,
   LockIcon,
   PinIcon,
@@ -48,7 +50,9 @@ import { SaveButton } from './SaveButton'
 import { ShareButton } from './ShareButton'
 import { PostEditForm } from './PostEditForm'
 import { PostImages } from './PostImages'
+import { ReportPostSheet } from './ReportPostSheet'
 import { PostVideo } from './PostVideo'
+import { ReportPostButton } from './ReportPostButton'
 import { useSheetDragClose } from './useSheetDrag'
 import { useVisualViewportSheet } from './useVisualViewportSheet'
 
@@ -76,6 +80,8 @@ export const PostCard = memo(function PostCard({
   const [editOpen, setEditOpen] = useState(false)
   const [editClosing, setEditClosing] = useState(false)
   const [actionsOpen, setActionsOpen] = useState(false)
+  const [reportOpen, setReportOpen] = useState(false)
+  const [authPromptOpen, setAuthPromptOpen] = useState(false)
   // Mirrors the SaveButton's state so the long-press menu's label stays
   // right after toggles — the button broadcasts POST_SAVE_TOGGLED.
   const [savedByMe, setSavedByMe] = useState(post.savedByMe)
@@ -272,6 +278,14 @@ export const PostCard = memo(function PostCard({
       icon: <BookmarkIcon className="h-5 w-5" filled={savedByMe} />,
       onSelect: () => emitPostSaveRequested(post.id),
     })
+    actionItems.push({
+      key: 'report',
+      label: 'Report post',
+      icon: <FlagIcon className="h-5 w-5" />,
+      danger: true,
+      onSelect: () =>
+        post.viewerAuthenticated ? setReportOpen(true) : setAuthPromptOpen(true),
+    })
   }
   if (post.canEdit) {
     actionItems.push({
@@ -373,10 +387,8 @@ export const PostCard = memo(function PostCard({
               )}
             </div>
           ) : (
-            <SaveButton
+            <ReportPostButton
               postId={post.id}
-              initialSaved={post.savedByMe}
-              initialCount={post.saveCount}
               authenticated={post.viewerAuthenticated}
             />
           )}
@@ -481,6 +493,14 @@ export const PostCard = memo(function PostCard({
             </span>
           )
         )}
+        {!post.canEdit && (
+          <SaveButton
+            postId={post.id}
+            initialSaved={post.savedByMe}
+            initialCount={post.saveCount}
+            authenticated={post.viewerAuthenticated}
+          />
+        )}
         {/* Your own posts have no save button — show the count in the stats
             row instead. */}
         {post.canEdit && post.saveCount > 0 && (
@@ -542,6 +562,12 @@ export const PostCard = memo(function PostCard({
       {actionsOpen && (
         <ActionSheet items={actionItems} onCloseAction={() => setActionsOpen(false)} />
       )}
+
+      {/* Report flow — reason picker, or the login gate when signed out */}
+      {reportOpen && (
+        <ReportPostSheet postId={post.id} onCloseAction={() => setReportOpen(false)} />
+      )}
+      <AuthPrompt open={authPromptOpen} onCloseAction={() => setAuthPromptOpen(false)} />
 
       {/* Edit sheet */}
       {editOpen &&

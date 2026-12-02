@@ -572,6 +572,7 @@ export interface NotificationData {
     | 'hangout_invite'
     | 'hangout_request'
     | 'tag'
+    | 'report'
   read: boolean
   createdAt: string
   actorName: string

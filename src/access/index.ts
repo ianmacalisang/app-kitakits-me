@@ -383,3 +383,19 @@ export const canSave: Access = async ({ req, data }) => {
   if (post.visibility !== 'followers') return true
   return isAuthorOrFollower(req, author.id)
 }
+
+// Reporting follows the same visibility rule as saving — you can only report
+// a post you can read, and never your own.
+export const canReport: Access = async ({ req, data }) => {
+  const user = req.user
+  if (!user) return false
+  if (user.role === 'admin') return true
+
+  const post = await findPost(req, data?.post)
+  const author =
+    post && typeof post.author === 'object' && post.author !== null ? post.author : null
+  if (!post || !author || author.id === user.id) return false
+  if (post.visibility === 'mutuals' || author.isPrivate) return isAuthorOrMutual(req, author.id)
+  if (post.visibility !== 'followers') return true
+  return isAuthorOrFollower(req, author.id)
+}

@@ -70,6 +70,8 @@ const bodyFor = (
         : `${actorName} asked to join your hangout`
     case 'tag':
       return `${actorName} tagged you in a post`
+    case 'report':
+      return `${actorName} reported a post`
     default:
       return `${actorName} sent you a notification`
   }

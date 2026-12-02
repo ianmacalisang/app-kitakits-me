@@ -33,6 +33,7 @@ import { CardRooms } from './collections/CardRooms'
 import { NhieRooms } from './collections/NhieRooms'
 import { SpinRooms } from './collections/SpinRooms'
 import { TeamMembers } from './collections/TeamMembers'
+import { Reports } from './collections/Reports'
 import { SiteSettings } from './globals/SiteSettings'
 
 const filename = fileURLToPath(import.meta.url)
@@ -86,6 +87,7 @@ export default buildConfig({
     SpinRooms,
     HangoutJoins,
     TeamMembers,
+    Reports,
   ],
   globals: [SiteSettings],
   editor: lexicalEditor(),

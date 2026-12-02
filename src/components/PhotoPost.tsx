@@ -24,6 +24,7 @@ import {
 import { ImageLightbox } from './ImageLightbox'
 import { LikeButton } from './LikeButton'
 import { RelativeTime } from './RelativeTime'
+import { ReportPostButton } from './ReportPostButton'
 import { SaveButton } from './SaveButton'
 import { ShareButton } from './ShareButton'
 
@@ -77,7 +78,15 @@ export const PhotoPost = memo(function PhotoPost({ post }: { post: PostCardData 
             </p>
           </div>
         </Link>
-        {post.category && <CategoryChip category={post.category} className="ml-auto shrink-0" />}
+        <span className="ml-auto flex shrink-0 items-center gap-2">
+          {post.category && <CategoryChip category={post.category} />}
+          {!post.canEdit && (
+            <ReportPostButton
+              postId={post.id}
+              authenticated={post.viewerAuthenticated}
+            />
+          )}
+        </span>
       </div>
 
       {tagged.length > 0 && (

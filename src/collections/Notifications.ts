@@ -61,6 +61,7 @@ export const Notifications: CollectionConfig = {
         'hangout_invite',
         'hangout_request',
         'tag',
+        'report',
       ],
       required: true,
       access: {

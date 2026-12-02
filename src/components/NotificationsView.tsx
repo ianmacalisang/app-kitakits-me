@@ -20,6 +20,7 @@ import {
   CheckIcon,
   ChevronDownIcon,
   CommentIcon,
+  FlagIcon,
   HeartIcon,
   MedalIcon,
   MicIcon,
@@ -40,6 +41,7 @@ const typeIcon = {
   hangout_invite: <MicIcon className="h-2.5 w-2.5" />,
   hangout_request: <MicIcon className="h-2.5 w-2.5" />,
   tag: <TagIcon className="h-2.5 w-2.5" />,
+  report: <FlagIcon className="h-2.5 w-2.5" />,
 }
 
 // Larger variant for the timeline icons inside expanded stacks.
@@ -52,6 +54,7 @@ const typeIconLg = {
   hangout_invite: <MicIcon className="h-3 w-3" />,
   hangout_request: <MicIcon className="h-3 w-3" />,
   tag: <TagIcon className="h-3 w-3" />,
+  report: <FlagIcon className="h-3 w-3" />,
 }
 
 const notificationText = (n: NotificationData) => {
@@ -67,6 +70,7 @@ const notificationText = (n: NotificationData) => {
     return name ? `asked to join your ${name} hangout` : 'asked to join your hangout'
   }
   if (n.type === 'tag') return 'tagged you in a post'
+  if (n.type === 'report') return 'reported a post'
   return n.testimonialEvent === 'approved' ? 'approved your testimonial' : 'wrote you a testimonial'
 }
 
@@ -139,6 +143,13 @@ const stackText = (items: NotificationData[]) => {
       text: tags.length === 1 ? 'tagged you in a post' : `tagged you in ${tags.length} posts`,
     })
   }
+  const reports = items.filter((n) => n.type === 'report')
+  if (reports.length > 0) {
+    parts.push({
+      idx: items.findIndex((n) => n.type === 'report'),
+      text: reports.length === 1 ? 'reported a post' : `reported ${reports.length} posts`,
+    })
+  }
 
   parts.sort((a, b) => a.idx - b.idx)
   const phrases = parts.map((p) => p.text)
@@ -155,6 +166,7 @@ const typeColor = {
   hangout_invite: 'bg-accent-500 text-white',
   hangout_request: 'bg-violet-500 text-white',
   tag: 'bg-sky-500 text-white',
+  report: 'bg-red-500 text-white',
 }
 
 const sectionLabel = 'mb-2 text-xs font-semibold uppercase tracking-wide text-neutral-400'
@@ -303,7 +315,11 @@ export function NotificationsView({
                   : '/hangouts',
         )
       } else if (notification.postId) {
-        if (notification.type === 'like' || notification.type === 'tag')
+        if (
+          notification.type === 'like' ||
+          notification.type === 'tag' ||
+          notification.type === 'report'
+        )
           setViewPostId(notification.postId)
         else setOpenPostId(notification.postId)
       }
