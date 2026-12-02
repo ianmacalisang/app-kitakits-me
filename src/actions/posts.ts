@@ -36,7 +36,7 @@ import type { FormState } from './auth'
 const errorMessage = (err: unknown) =>
   err instanceof Error ? err.message : 'Something went wrong.'
 
-const MAX_IMAGES = 4
+const MAX_IMAGES = 10
 // GIFs and files the browser can't decode skip client-side compression and
 // arrive at full size — cap enforced server-side too, like the video cap.
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024

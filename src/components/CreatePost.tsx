@@ -34,7 +34,7 @@ import { useSheetDragClose } from './useSheetDrag'
 import { useVisualViewportSheet } from './useVisualViewportSheet'
 
 const CLOSE_MS = 300
-const MAX_IMAGES = 4
+const MAX_IMAGES = 10
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024
 const MAX_CHARS = 2000
 const MAX_VIDEO_BYTES = 256 * 1024 * 1024
@@ -579,13 +579,17 @@ export const CreatePost = memo(function CreatePost({
                 <div className="flex shrink-0 items-center justify-between gap-3 border-t border-black/5 px-5 pb-5 pt-3 max-sm:pb-[max(1.25rem,env(safe-area-inset-bottom))]">
                   <div className="flex items-center gap-2">
                     <label
-                      aria-label={images.length >= MAX_IMAGES ? 'Max 4 images' : 'Add images'}
+                      aria-label={
+                        images.length >= MAX_IMAGES ? `Max ${MAX_IMAGES} images` : 'Add images'
+                      }
                       className={`btn-accent-soft flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-transform active:scale-90 ${
                         images.length >= MAX_IMAGES || video !== null
                           ? 'cursor-not-allowed opacity-40'
                           : 'cursor-pointer'
                       }`}
-                      title={images.length >= MAX_IMAGES ? 'Max 4 images' : 'Add images'}
+                      title={
+                        images.length >= MAX_IMAGES ? `Max ${MAX_IMAGES} images` : 'Add images'
+                      }
                     >
                       <ImageIcon className="h-5 w-5" />
                       <input

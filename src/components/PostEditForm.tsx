@@ -15,7 +15,7 @@ import { MutualTagSheet } from './MutualTagSheet'
 import { ImageIcon, TagIcon, VideoIcon, XIcon } from './icons'
 import { Spinner } from './Spinner'
 
-const MAX_IMAGES = 4
+const MAX_IMAGES = 10
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024
 const MAX_VIDEO_BYTES = 256 * 1024 * 1024
 
@@ -401,7 +401,7 @@ export function PostEditForm({
             className={`btn-accent-soft flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
               total >= MAX_IMAGES || hasVideo ? 'cursor-not-allowed opacity-40' : 'cursor-pointer'
             }`}
-            title={total >= MAX_IMAGES ? 'Max 4 images' : 'Add images'}
+            title={total >= MAX_IMAGES ? `Max ${MAX_IMAGES} images` : 'Add images'}
           >
             <ImageIcon className="h-4.5 w-4.5" />
             <input
