@@ -102,6 +102,7 @@ export const Posts: CollectionConfig = {
         { label: 'Public', value: 'public' },
         { label: 'Followers only', value: 'followers' },
         { label: 'Mutuals only', value: 'mutuals' },
+        { label: 'Subscribers only', value: 'subscribers' },
       ],
       defaultValue: 'public',
       index: true,

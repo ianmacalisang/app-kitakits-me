@@ -11,7 +11,15 @@ import { Avatar } from './Avatar'
 import { BadgeMark } from './BadgeMark'
 import { BlurImage } from './BlurImage'
 import { CategoryChip, RepostBadge } from './CategoryChip'
-import { CommentIcon, LockIcon, PlayIcon, ShareIcon, UsersIcon, VideoIcon } from './icons'
+import {
+  CommentIcon,
+  LockIcon,
+  PlayIcon,
+  ShareIcon,
+  StarIcon,
+  UsersIcon,
+  VideoIcon,
+} from './icons'
 import { LikeButton } from './LikeButton'
 import { PostSheet } from './PostSheet'
 import { RelativeTime } from './RelativeTime'
@@ -65,6 +73,9 @@ export const ExplorePostCard = memo(function ExplorePostCard({ post }: { post: P
               )}
               {post.visibility === 'mutuals' && (
                 <UsersIcon className="ml-1 inline h-3 w-3 align-[-0.125em]" />
+              )}
+              {post.visibility === 'subscribers' && (
+                <StarIcon className="ml-1 inline h-3 w-3 align-[-0.125em] text-accent-500" />
               )}
             </p>
           </div>

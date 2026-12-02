@@ -353,11 +353,15 @@ export function ProfileTabs({
               mediaParam="type"
               // The owner's design FAB (h-12 at +1rem) occupies the low
               // slot — the filter FAB stacks above it like the feed's QR
-              // FAB pair. Without it the filter FAB takes the low slot.
+              // FAB pair. Without it the filter FAB takes the low slot;
+              // the public page has no dock, so the low slot is the
+              // bottom edge itself (safe-area + 1rem).
               fabOffset={
-                isSelf && !isPublicPage
-                  ? 'calc(var(--dock-clearance) + 4.5rem)'
-                  : 'calc(var(--dock-clearance) + 1rem)'
+                isPublicPage
+                  ? 'calc(env(safe-area-inset-bottom) + 1rem)'
+                  : isSelf
+                    ? 'calc(var(--dock-clearance) + 4.5rem)'
+                    : 'calc(var(--dock-clearance) + 1rem)'
               }
               initialMediaFilter={initialMediaFilter}
               initialCategory={initialCategory}

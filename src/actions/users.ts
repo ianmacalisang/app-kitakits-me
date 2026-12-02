@@ -14,6 +14,7 @@ import {
   isProfileTheme,
 } from '@/lib/profileDesign'
 import { type Paged, type PostVisibility, toUserCardData, type UserCardData } from '@/lib/serialize'
+import { isCreator } from '@/lib/subscription'
 import type { User } from '@/payload-types'
 
 import type { FormState } from './auth'
@@ -304,6 +305,11 @@ export async function updateTheme(theme: 'light' | 'dark' | 'system'): Promise<F
 export async function updateDefaultPostVisibility(visibility: PostVisibility): Promise<FormState> {
   const user = await getCurrentUser()
   if (!user) redirect('/login')
+
+  // Subscriber-only is a creator tool — same gate as createPost.
+  if (visibility === 'subscribers' && !isCreator(user)) {
+    return { error: 'Only Kitakits Creators can post subscriber-only content.' }
+  }
 
   const payload = await getPayloadClient()
 

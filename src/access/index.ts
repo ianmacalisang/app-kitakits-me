@@ -103,6 +103,62 @@ const mutualIdsByUser = cache(
 const mutualIds = (req: PayloadRequest): Promise<number[]> =>
   req.user ? mutualIdsByUser(req.payload, req.user.id) : Promise.resolve([])
 
+// IDs of creators the viewer's fan subscriptions currently unlock — paid-
+// through rows only (active or canceled-but-unexpired). Cached and capped
+// like the follow lookups; a user realistically subscribes to few creators.
+const subscribedCreatorIdsByUser = cache(
+  async (payload: PayloadRequest['payload'], userId: number): Promise<number[]> => {
+    const subs = await payload.find({
+      collection: 'creator-subscriptions',
+      where: {
+        and: [
+          { subscriber: { equals: userId } },
+          { status: { in: ['active', 'canceled', 'past_due'] } },
+          { expiresAt: { greater_than: new Date().toISOString() } },
+        ],
+      },
+      limit: 2000,
+      depth: 0,
+      pagination: false,
+      overrideAccess: true,
+    })
+    return subs.docs.map((sub) =>
+      typeof sub.creator === 'object' ? sub.creator.id : sub.creator,
+    )
+  },
+)
+
+const subscribedCreatorIds = (req: PayloadRequest): Promise<number[]> =>
+  req.user ? subscribedCreatorIdsByUser(req.payload, req.user.id) : Promise.resolve([])
+
+// For callers that don't have a PayloadRequest (e.g. the activities feed's
+// own visibility mirror) — same cached lookup keyed on user id.
+export const getSubscribedCreatorIds = (
+  payload: PayloadRequest['payload'],
+  userId: number,
+): Promise<number[]> => subscribedCreatorIdsByUser(payload, userId)
+
+// Per-doc variant for like/comment/save/report checks — does the viewer hold
+// a paid-through subscription to this post's author?
+const isAuthorOrSubscriber = async (req: PayloadRequest, authorId: number): Promise<boolean> => {
+  const user = req.user
+  if (!user) return false
+  if (user.role === 'admin' || user.id === authorId) return true
+  const rel = await req.payload.count({
+    collection: 'creator-subscriptions',
+    where: {
+      and: [
+        { subscriber: { equals: user.id } },
+        { creator: { equals: authorId } },
+        { status: { in: ['active', 'canceled', 'past_due'] } },
+        { expiresAt: { greater_than: new Date().toISOString() } },
+      ],
+    },
+    req,
+  })
+  return rel.totalDocs > 0
+}
+
 const findPost = async (req: PayloadRequest, postRef: unknown) => {
   const postId =
     typeof postRef === 'object' && postRef !== null ? (postRef as { id: number }).id : postRef
@@ -143,10 +199,11 @@ const isAuthorOrMutual = async (req: PayloadRequest, authorId: number): Promise<
   return rel.totalDocs >= 2
 }
 
-// Posts are public unless marked followers/mutuals-only or the author's
-// account is private. Followers-only posts need a follow; mutuals posts and
-// everything by a private account need a mutual — both directions follow,
-// which is also what QR connects create.
+// Posts are public unless marked followers/mutuals/subscribers-only or the
+// author's account is private. Followers-only posts need a follow; mutuals
+// posts and everything by a private account need a mutual — both directions
+// follow, which is also what QR connects create. Subscriber-only posts need
+// a paid-through row in creator-subscriptions.
 export const canReadPosts: Access = async ({ req }) => {
   const user = req.user
   if (user?.role === 'admin') return true
@@ -154,12 +211,16 @@ export const canReadPosts: Access = async ({ req }) => {
   const publicPosts: Where = {
     and: [
       { 'author.isPrivate': { not_equals: true } },
-      { visibility: { not_in: ['followers', 'mutuals'] } },
+      { visibility: { not_in: ['followers', 'mutuals', 'subscribers'] } },
     ],
   }
   if (!user) return publicPosts
 
-  const [followed, mutuals] = await Promise.all([followedIds(req), mutualIds(req)])
+  const [followed, mutuals, subscribed] = await Promise.all([
+    followedIds(req),
+    mutualIds(req),
+    subscribedCreatorIds(req),
+  ])
   return {
     or: [
       publicPosts,
@@ -168,7 +229,10 @@ export const canReadPosts: Access = async ({ req }) => {
           { 'author.isPrivate': { not_equals: true } },
           // NULL visibility predates the field — those rows stay readable.
           {
-            or: [{ visibility: { not_equals: 'mutuals' } }, { visibility: { exists: false } }],
+            or: [
+              { visibility: { not_in: ['mutuals', 'subscribers'] } },
+              { visibility: { exists: false } },
+            ],
           },
           { author: { in: [user.id, ...followed] } },
         ],
@@ -179,6 +243,12 @@ export const canReadPosts: Access = async ({ req }) => {
             or: [{ visibility: { equals: 'mutuals' } }, { 'author.isPrivate': { equals: true } }],
           },
           { author: { in: [user.id, ...mutuals] } },
+        ],
+      },
+      {
+        and: [
+          { visibility: { equals: 'subscribers' } },
+          { author: { in: [user.id, ...subscribed] } },
         ],
       },
     ],
@@ -193,12 +263,16 @@ export const canReadComments: Access = async ({ req }) => {
   const publicComments: Where = {
     and: [
       { 'post.author.isPrivate': { not_equals: true } },
-      { 'post.visibility': { not_in: ['followers', 'mutuals'] } },
+      { 'post.visibility': { not_in: ['followers', 'mutuals', 'subscribers'] } },
     ],
   }
   if (!user) return publicComments
 
-  const [followed, mutuals] = await Promise.all([followedIds(req), mutualIds(req)])
+  const [followed, mutuals, subscribed] = await Promise.all([
+    followedIds(req),
+    mutualIds(req),
+    subscribedCreatorIds(req),
+  ])
   return {
     or: [
       publicComments,
@@ -207,7 +281,7 @@ export const canReadComments: Access = async ({ req }) => {
           { 'post.author.isPrivate': { not_equals: true } },
           {
             or: [
-              { 'post.visibility': { not_equals: 'mutuals' } },
+              { 'post.visibility': { not_in: ['mutuals', 'subscribers'] } },
               { 'post.visibility': { exists: false } },
             ],
           },
@@ -223,6 +297,12 @@ export const canReadComments: Access = async ({ req }) => {
             ],
           },
           { 'post.author': { in: [user.id, ...mutuals] } },
+        ],
+      },
+      {
+        and: [
+          { 'post.visibility': { equals: 'subscribers' } },
+          { 'post.author': { in: [user.id, ...subscribed] } },
         ],
       },
     ],
@@ -244,6 +324,10 @@ export const canComment: Access = async ({ req, data }) => {
 
   const permission = author.commentPermission ?? 'everyone'
   if (permission === 'off') return false
+
+  // Subscriber-only posts can only be read (and so commented on) by fans
+  // with a paid-through subscription to the author.
+  if (post.visibility === 'subscribers') return isAuthorOrSubscriber(req, author.id)
 
   // Mutuals posts and posts on private accounts can only be read (and so
   // commented on) by mutuals.
@@ -267,6 +351,7 @@ export const canLike: Access = async ({ req, data }) => {
     post && typeof post.author === 'object' && post.author !== null ? post.author : null
   if (!post || !author) return false
   if (author.id === user.id) return true
+  if (post.visibility === 'subscribers') return isAuthorOrSubscriber(req, author.id)
   if (post.visibility === 'mutuals' || author.isPrivate) return isAuthorOrMutual(req, author.id)
   if (post.visibility !== 'followers') return true
   return isAuthorOrFollower(req, author.id)
@@ -379,6 +464,7 @@ export const canSave: Access = async ({ req, data }) => {
   const author =
     post && typeof post.author === 'object' && post.author !== null ? post.author : null
   if (!post || !author || author.id === user.id) return false
+  if (post.visibility === 'subscribers') return isAuthorOrSubscriber(req, author.id)
   if (post.visibility === 'mutuals' || author.isPrivate) return isAuthorOrMutual(req, author.id)
   if (post.visibility !== 'followers') return true
   return isAuthorOrFollower(req, author.id)
@@ -395,6 +481,7 @@ export const canReport: Access = async ({ req, data }) => {
   const author =
     post && typeof post.author === 'object' && post.author !== null ? post.author : null
   if (!post || !author || author.id === user.id) return false
+  if (post.visibility === 'subscribers') return isAuthorOrSubscriber(req, author.id)
   if (post.visibility === 'mutuals' || author.isPrivate) return isAuthorOrMutual(req, author.id)
   if (post.visibility !== 'followers') return true
   return isAuthorOrFollower(req, author.id)

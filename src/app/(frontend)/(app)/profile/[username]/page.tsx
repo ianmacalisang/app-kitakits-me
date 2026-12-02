@@ -11,6 +11,8 @@ import { ProfileViewBeacon } from '@/components/ProfileViewBeacon'
 import { PublicProfileHero } from '@/components/PublicProfileHero'
 import { getCurrentUser } from '@/lib/auth'
 import { isPostCategory } from '@/lib/categories'
+import { CreatorGate } from '@/components/CreatorGate'
+import { isSubscribedToCreator, lockedPostCount } from '@/lib/creatorSubs'
 import { getBadgeProgressForUser, getUserGamification } from '@/lib/gamification'
 import { getPayloadClient } from '@/lib/payload'
 import {
@@ -37,6 +39,7 @@ import {
   toTestimonialData,
   type TestimonialData,
 } from '@/lib/serialize'
+import { creatorPricePoint, isCreator } from '@/lib/subscription'
 import { MEDIA_GRID_TABS, PROFILE_TABS, type MediaGridTab, type ProfileTab } from '@/lib/tabs'
 
 export default async function ProfilePage({
@@ -207,6 +210,16 @@ export default async function ProfilePage({
   const isMutual = isFollowing && reverseFollow.totalDocs > 0
   const canViewPosts = !profileUser.isPrivate || isSelf || isMutual || viewer.role === 'admin'
 
+  // Creator subscription state — drives the gate banner. Locked posts never
+  // reach the client; only the count and pitch do.
+  const profileIsCreator = isCreator(profileUser)
+  const [lockedCount, isSubscribed] = profileIsCreator
+    ? await Promise.all([
+        lockedPostCount(payload, profileUser.id),
+        isSubscribedToCreator(payload, viewer.id, profileUser.id),
+      ])
+    : [0, false]
+
   // Mirrors canWriteTestimonial so the form doesn't even render for people the
   // recipient's settings would reject anyway.
   const testimonialPermission = profileUser.testimonialPermission ?? 'everyone'
@@ -351,6 +364,17 @@ export default async function ProfilePage({
           {canViewPosts ? (
             <>
               <BadgeProgressPanel badges={badgeProgress} />
+              {!isSelf && profileIsCreator && !isSubscribed && lockedCount > 0 && (
+                <CreatorGate
+                  viewerId={viewer.id}
+                  creatorId={profileUser.id}
+                  creatorUsername={profileUser.username}
+                  pitch={profileUser.creator?.pitch ?? null}
+                  lockedCount={lockedCount}
+                  pricePoint={creatorPricePoint(profileUser)}
+                  isSubscribed={isSubscribed}
+                />
+              )}
               <ProfileTabs
                 initialPosts={cards}
                 initialHasMore={posts.hasNextPage}

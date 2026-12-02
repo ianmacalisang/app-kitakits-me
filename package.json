@@ -39,6 +39,7 @@
     "@payloadcms/richtext-lexical": "3.90.1",
     "@payloadcms/storage-uploadthing": "^3.90.1",
     "@payloadcms/ui": "3.90.1",
+    "@revenuecat/purchases-capacitor": "^14.1.2",
     "@tiptap/react": "^3.31.3",
     "@tiptap/starter-kit": "^3.31.3",
     "cross-env": "^7.0.3",

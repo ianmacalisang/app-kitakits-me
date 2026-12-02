@@ -66,7 +66,7 @@ export function dateRangeClauses(from?: string, to?: string): Where[] {
 // (Discover, public profiles) for anonymous and signed-in viewers alike.
 export function publicPostClauses(): Where[] {
   return [
-    { visibility: { not_in: ['followers', 'mutuals'] } },
+    { visibility: { not_in: ['followers', 'mutuals', 'subscribers'] } },
     { 'author.isPrivate': { not_equals: true } },
   ]
 }

@@ -405,6 +405,7 @@ export const Users: CollectionConfig = {
         { label: 'Public', value: 'public' },
         { label: 'Followers only', value: 'followers' },
         { label: 'Mutuals only', value: 'mutuals' },
+        { label: 'Subscribers only', value: 'subscribers' },
       ],
       defaultValue: 'public',
       admin: {
@@ -426,6 +427,152 @@ export const Users: CollectionConfig = {
         { name: 'badges', type: 'checkbox', defaultValue: true },
         { name: 'hangouts', type: 'checkbox', defaultValue: true },
         { name: 'mail', type: 'checkbox', defaultValue: true },
+      ],
+    },
+    {
+      name: 'subscription',
+      type: 'group',
+      label: 'Platform subscription',
+      admin: {
+        description:
+          'Suki/Alamat supporter tier — written by the RevenueCat webhook or admins only.',
+        position: 'sidebar',
+      },
+      access: {
+        update: isAdminField,
+      },
+      fields: [
+        {
+          name: 'tier',
+          type: 'select',
+          options: [
+            { label: 'None', value: 'none' },
+            { label: 'Suki', value: 'suki' },
+            { label: 'Alamat', value: 'alamat' },
+          ],
+          defaultValue: 'none',
+          index: true,
+        },
+        {
+          name: 'status',
+          type: 'select',
+          options: [
+            { label: 'Active', value: 'active' },
+            { label: 'Canceled (runs to expiry)', value: 'canceled' },
+            { label: 'Past due', value: 'past_due' },
+            { label: 'Expired', value: 'expired' },
+          ],
+          defaultValue: 'expired',
+        },
+        { name: 'expiresAt', type: 'date' },
+        {
+          name: 'source',
+          type: 'select',
+          options: [
+            { label: 'RevenueCat', value: 'revenuecat' },
+            { label: 'Manual', value: 'manual' },
+          ],
+        },
+        {
+          name: 'revenuecatAppUserId',
+          type: 'text',
+          index: true,
+        },
+      ],
+    },
+    {
+      name: 'creator',
+      type: 'group',
+      label: 'Kitakits Creator',
+      admin: {
+        description:
+          'Subscription Profile settings — fans pay monthly for subscriber-only posts.',
+        position: 'sidebar',
+      },
+      fields: [
+        {
+          name: 'enabled',
+          type: 'checkbox',
+          defaultValue: false,
+          index: true,
+          // Only the enableCreator action (which checks for an active Suki/
+          // Alamat sub) or an admin may flip this — users can otherwise update
+          // their own doc and would bypass the eligibility gate.
+          access: {
+            update: isAdminField,
+          },
+        },
+        {
+          name: 'pricePoint',
+          type: 'select',
+          options: [
+            { label: '₱49/month', value: '49' },
+            { label: '₱99/month', value: '99' },
+            { label: '₱199/month', value: '199' },
+          ],
+          defaultValue: '49',
+          admin: {
+            condition: (data) => Boolean(data?.creator?.enabled),
+          },
+        },
+        {
+          name: 'pitch',
+          type: 'textarea',
+          maxLength: 500,
+          admin: {
+            condition: (data) => Boolean(data?.creator?.enabled),
+            description: 'Shown on the locked gate — what subscribers get.',
+          },
+        },
+        {
+          name: 'enabledAt',
+          type: 'date',
+          access: {
+            update: isAdminField,
+          },
+          admin: {
+            readOnly: true,
+            condition: (data) => Boolean(data?.creator?.enabled),
+          },
+        },
+        {
+          name: 'payoutMethod',
+          type: 'select',
+          options: [
+            { label: 'GCash', value: 'gcash' },
+            { label: 'Maya', value: 'maya' },
+            { label: 'Bank transfer', value: 'bank' },
+          ],
+          // Self-editable like pitch — creators manage their own payout info;
+          // admins read it when settling monthly creator-payouts.
+          admin: {
+            condition: (data) => Boolean(data?.creator?.enabled),
+            description: 'Where monthly creator payouts are sent.',
+          },
+        },
+        {
+          name: 'payoutDetails',
+          type: 'textarea',
+          maxLength: 300,
+          admin: {
+            condition: (data) => Boolean(data?.creator?.enabled),
+            description:
+              'Account name and number — e.g. "GCash 0917… under Juan D." or "BDO · 0012… · Juan D."',
+          },
+        },
+        {
+          name: 'subscriberCount',
+          type: 'number',
+          defaultValue: 0,
+          access: {
+            update: isAdminField,
+          },
+          admin: {
+            readOnly: true,
+            condition: (data) => Boolean(data?.creator?.enabled),
+            description: 'Denormalized — maintained by creator-subscriptions hooks.',
+          },
+        },
       ],
     },
     {

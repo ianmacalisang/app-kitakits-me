@@ -30,6 +30,7 @@ import {
   QuestionIcon,
   SearchIcon,
   SettingsIcon,
+  StarIcon,
   SunIcon,
   TestimonialIcon,
   UsersIcon,
@@ -57,6 +58,8 @@ interface AppNavProps {
   pendingTestimonialCount: number
   theme: Theme
   defaultPostVisibility: PostVisibility
+  canPostSubscribers?: boolean
+  isCreator?: boolean
 }
 
 function Logo() {
@@ -330,6 +333,8 @@ export function AppNav({
   pendingTestimonialCount,
   theme: themeProp,
   defaultPostVisibility,
+  canPostSubscribers,
+  isCreator,
 }: AppNavProps) {
   const pathname = usePathname()
   const router = useRouter()
@@ -631,6 +636,20 @@ export function AppNav({
               </span>
             </Link>
             <Link
+              href="/creator-hub"
+              onClick={() => setMenuOpen(false)}
+              role="menuitem"
+              className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-neutral-700 transition-colors hover:bg-white/70"
+            >
+              <StarIcon className="h-4 w-4" />
+              Creator Hub
+              {isCreator && (
+                <span className="ml-auto rounded-full bg-accent-500/10 px-2 py-0.5 text-[10px] font-semibold text-accent-700 ring-1 ring-inset ring-accent-500/20">
+                  Creator
+                </span>
+              )}
+            </Link>
+            <Link
               href="/settings"
               onClick={() => setMenuOpen(false)}
               role="menuitem"
@@ -727,7 +746,12 @@ export function AppNav({
             <DockLink key={href} href={href} label={label} icon={icon} active={pathname === href} />
           ))}
         </div>
-        <CreatePost avatarUrl={avatarUrl} name={name} defaultVisibility={defaultPostVisibility} />
+        <CreatePost
+          avatarUrl={avatarUrl}
+          name={name}
+          defaultVisibility={defaultPostVisibility}
+          canPostSubscribers={canPostSubscribers}
+        />
         <div className="flex flex-1 justify-around">
           {links.slice(2).map(({ href, label, icon, badge }) => (
             <DockLink

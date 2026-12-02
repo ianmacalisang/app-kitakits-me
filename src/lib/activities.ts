@@ -1,6 +1,8 @@
 import { sql } from '@payloadcms/db-postgres'
 import type { Where } from 'payload'
 
+import { getSubscribedCreatorIds } from '@/access'
+
 import type {
   CardRoom,
   Comment,
@@ -327,11 +329,15 @@ export async function getFollowingActivities(
   // check also requires hostId !== viewerId.)
   const mutualSet = new Set(mutualAuthorIds)
 
+  // Creators the viewer's fan subscriptions currently unlock — mirrors the
+  // subscriber branch of canReadPosts.
+  const subscribedAuthorIds = [viewer.id, ...(await getSubscribedCreatorIds(payload, viewer.id))]
+
   const visiblePost: Where = {
     or: [
       {
         and: [
-          { 'post.visibility': { not_in: ['followers', 'mutuals'] } },
+          { 'post.visibility': { not_in: ['followers', 'mutuals', 'subscribers'] } },
           { 'post.author.isPrivate': { not_equals: true } },
         ],
       },
@@ -340,7 +346,7 @@ export async function getFollowingActivities(
           { 'post.author.isPrivate': { not_equals: true } },
           {
             or: [
-              { 'post.visibility': { not_equals: 'mutuals' } },
+              { 'post.visibility': { not_in: ['mutuals', 'subscribers'] } },
               { 'post.visibility': { exists: false } },
             ],
           },
@@ -357,6 +363,13 @@ export async function getFollowingActivities(
             ],
           },
           { 'post.author': { in: mutualAuthorIds } },
+        ],
+      },
+      {
+        // Subscriber-only posts — fans with a paid-through creator sub.
+        and: [
+          { 'post.visibility': { equals: 'subscribers' } },
+          { 'post.author': { in: subscribedAuthorIds } },
         ],
       },
     ],
@@ -414,11 +427,15 @@ export async function getFollowingActivities(
       WHERE ${sql.raw(`src.${actorColumn}`)} IN (${inList(authorIds)})
         AND src.created_at > ${since}
         AND (
-          (p.visibility NOT IN ('followers', 'mutuals') AND a.is_private <> true)
-          OR (a.is_private <> true AND p.visibility IS DISTINCT FROM 'mutuals'
+          (p.visibility NOT IN ('followers', 'mutuals', 'subscribers') AND a.is_private <> true)
+          OR (a.is_private <> true
+              AND p.visibility IS DISTINCT FROM 'mutuals'
+              AND p.visibility IS DISTINCT FROM 'subscribers'
               AND p.author_id IN (${inList(allowed)}))
           OR ((p.visibility = 'mutuals' OR a.is_private = true)
               AND p.author_id IN (${inList(mutualAuthorIds)}))
+          OR (p.visibility = 'subscribers'
+              AND p.author_id IN (${inList(subscribedAuthorIds)}))
         )
       ORDER BY src.created_at DESC
       LIMIT ${limit + 1}

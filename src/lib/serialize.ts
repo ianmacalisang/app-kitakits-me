@@ -62,10 +62,13 @@ export const isFeedSort = (value: unknown): value is FeedSort =>
 // Post audience — 'public' is visible to everyone, 'followers' to the
 // author's followers, 'mutuals' to users the author follows who also
 // follow back.
-export type PostVisibility = 'public' | 'followers' | 'mutuals'
+export type PostVisibility = 'public' | 'followers' | 'mutuals' | 'subscribers'
 
 export const isPostVisibility = (value: unknown): value is PostVisibility =>
-  value === 'public' || value === 'followers' || value === 'mutuals'
+  value === 'public' ||
+  value === 'followers' ||
+  value === 'mutuals' ||
+  value === 'subscribers'
 
 export interface Paged<T> {
   items: T[]

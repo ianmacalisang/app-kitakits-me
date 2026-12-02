@@ -94,6 +94,8 @@ export interface Config {
     'hangout-joins': HangoutJoin;
     'team-members': TeamMember;
     reports: Report;
+    'creator-subscriptions': CreatorSubscription;
+    'creator-payouts': CreatorPayout;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -128,6 +130,8 @@ export interface Config {
     'hangout-joins': HangoutJoinsSelect<false> | HangoutJoinsSelect<true>;
     'team-members': TeamMembersSelect<false> | TeamMembersSelect<true>;
     reports: ReportsSelect<false> | ReportsSelect<true>;
+    'creator-subscriptions': CreatorSubscriptionsSelect<false> | CreatorSubscriptionsSelect<true>;
+    'creator-payouts': CreatorPayoutsSelect<false> | CreatorPayoutsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -314,7 +318,7 @@ export interface User {
   /**
    * Audience preselected in the post composer.
    */
-  defaultPostVisibility?: ('public' | 'followers' | 'mutuals') | null;
+  defaultPostVisibility?: ('public' | 'followers' | 'mutuals' | 'subscribers') | null;
   /**
    * Which events may push to the user's devices.
    */
@@ -326,6 +330,40 @@ export interface User {
     badges?: boolean | null;
     hangouts?: boolean | null;
     mail?: boolean | null;
+  };
+  /**
+   * Suki/Alamat supporter tier — written by the RevenueCat webhook or admins only.
+   */
+  subscription?: {
+    tier?: ('none' | 'suki' | 'alamat') | null;
+    status?: ('active' | 'canceled' | 'past_due' | 'expired') | null;
+    expiresAt?: string | null;
+    source?: ('revenuecat' | 'manual') | null;
+    revenuecatAppUserId?: string | null;
+  };
+  /**
+   * Subscription Profile settings — fans pay monthly for subscriber-only posts.
+   */
+  creator?: {
+    enabled?: boolean | null;
+    pricePoint?: ('49' | '99' | '199') | null;
+    /**
+     * Shown on the locked gate — what subscribers get.
+     */
+    pitch?: string | null;
+    enabledAt?: string | null;
+    /**
+     * Where monthly creator payouts are sent.
+     */
+    payoutMethod?: ('gcash' | 'maya' | 'bank') | null;
+    /**
+     * Account name and number — e.g. "GCash 0917… under Juan D." or "BDO · 0012… · Juan D."
+     */
+    payoutDetails?: string | null;
+    /**
+     * Denormalized — maintained by creator-subscriptions hooks.
+     */
+    subscriberCount?: number | null;
   };
   /**
    * Set when the user finishes the onboarding flow.
@@ -385,7 +423,7 @@ export interface Media {
 export interface Post {
   id: number;
   author: number | User;
-  visibility?: ('public' | 'followers' | 'mutuals') | null;
+  visibility?: ('public' | 'followers' | 'mutuals' | 'subscribers') | null;
   category:
     'kwento' | 'tanong' | 'feels' | 'food' | 'gala' | 'music' | 'memes' | 'rant' | 'promotion' | 'nsfw' | 'random';
   content?: string | null;
@@ -1036,6 +1074,52 @@ export interface Report {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "creator-subscriptions".
+ */
+export interface CreatorSubscription {
+  id: number;
+  subscriber: number | User;
+  creator: number | User;
+  status: 'active' | 'canceled' | 'past_due' | 'expired';
+  pricePoint: number;
+  expiresAt: string;
+  source: 'revenuecat' | 'manual';
+  /**
+   * Store product purchased — maps the row to renewal events.
+   */
+  productId?: string | null;
+  /**
+   * Dedupe key — a transaction can only credit one row.
+   */
+  revenuecatTransactionId?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "creator-payouts".
+ */
+export interface CreatorPayout {
+  id: number;
+  creator: number | User;
+  /**
+   * PHP sent to the creator.
+   */
+  amount: number;
+  periodStart: string;
+  periodEnd: string;
+  paidAt?: string | null;
+  method: 'gcash' | 'maya' | 'bank' | 'other';
+  /**
+   * Transfer/transaction reference for the payout.
+   */
+  reference?: string | null;
+  note?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -1165,6 +1249,14 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'reports';
         value: number | Report;
+      } | null)
+    | ({
+        relationTo: 'creator-subscriptions';
+        value: number | CreatorSubscription;
+      } | null)
+    | ({
+        relationTo: 'creator-payouts';
+        value: number | CreatorPayout;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -1349,6 +1441,26 @@ export interface UsersSelect<T extends boolean = true> {
         badges?: T;
         hangouts?: T;
         mail?: T;
+      };
+  subscription?:
+    | T
+    | {
+        tier?: T;
+        status?: T;
+        expiresAt?: T;
+        source?: T;
+        revenuecatAppUserId?: T;
+      };
+  creator?:
+    | T
+    | {
+        enabled?: T;
+        pricePoint?: T;
+        pitch?: T;
+        enabledAt?: T;
+        payoutMethod?: T;
+        payoutDetails?: T;
+        subscriberCount?: T;
       };
   onboardedAt?: T;
   points?: T;
@@ -1878,6 +1990,38 @@ export interface ReportsSelect<T extends boolean = true> {
   reason?: T;
   details?: T;
   status?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "creator-subscriptions_select".
+ */
+export interface CreatorSubscriptionsSelect<T extends boolean = true> {
+  subscriber?: T;
+  creator?: T;
+  status?: T;
+  pricePoint?: T;
+  expiresAt?: T;
+  source?: T;
+  productId?: T;
+  revenuecatTransactionId?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "creator-payouts_select".
+ */
+export interface CreatorPayoutsSelect<T extends boolean = true> {
+  creator?: T;
+  amount?: T;
+  periodStart?: T;
+  periodEnd?: T;
+  paidAt?: T;
+  method?: T;
+  reference?: T;
+  note?: T;
   updatedAt?: T;
   createdAt?: T;
 }

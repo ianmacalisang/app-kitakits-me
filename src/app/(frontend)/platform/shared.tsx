@@ -27,7 +27,7 @@ export const SECTIONS: PlatformNavItem[] = [
   { href: '/platform/hangouts', label: 'Hangouts', description: 'Live rooms for mutuals' },
   { href: '/platform/principles', label: 'Principles', description: 'What we left behind' },
   { href: '/platform/privacy', label: 'Privacy', description: 'Your controls' },
-  { href: '/platform/pricing', label: 'Pricing', description: 'Libre, forever' },
+  { href: '/platform/pricing', label: 'Pricing', description: 'Free + supporter tiers' },
   { href: '/platform/team', label: 'Team', description: 'The people behind it' },
 ]
 

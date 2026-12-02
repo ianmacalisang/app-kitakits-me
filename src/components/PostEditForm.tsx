@@ -455,6 +455,12 @@ export function PostEditForm({
               { value: 'public', label: 'Everyone' },
               { value: 'followers', label: 'Followers' },
               { value: 'mutuals', label: 'Mutuals' },
+              // Only offered when the post is already subscriber-gated —
+              // new locks go through the composer; the server re-checks
+              // creator eligibility on save either way.
+              ...(initialVisibility === 'subscribers'
+                ? [{ value: 'subscribers' as const, label: 'Subscribers' }]
+                : []),
             ] as const
           ).map(({ value, label }) => (
             <button

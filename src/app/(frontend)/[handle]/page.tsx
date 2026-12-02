@@ -17,6 +17,8 @@ import { ShareProfileButton } from '@/components/ShareProfileButton'
 import { ProductionCredit } from '@/components/ProductionCredit'
 import { getCurrentUser } from '@/lib/auth'
 import { isPostCategory } from '@/lib/categories'
+import { CreatorGate } from '@/components/CreatorGate'
+import { isSubscribedToCreator, lockedPostCount } from '@/lib/creatorSubs'
 import { getBadgeProgressForUser, getUserGamification } from '@/lib/gamification'
 import { getPayloadClient } from '@/lib/payload'
 import {
@@ -44,6 +46,7 @@ import {
   type TestimonialData,
 } from '@/lib/serialize'
 import { getSiteSettings } from '@/lib/settings'
+import { creatorPricePoint, isCreator } from '@/lib/subscription'
 import {
   MEDIA_GRID_TABS,
   PUBLIC_PROFILE_TABS,
@@ -311,6 +314,16 @@ export default async function PublicProfilePage({
     hydratePosts(pinned.docs, viewer),
   ])
 
+  // Creator subscription state — the gate is the only surface a
+  // non-subscriber sees; locked posts never reach this render at all.
+  const profileIsCreator = isCreator(profileUser)
+  const [lockedCount, isSubscribed] = profileIsCreator
+    ? await Promise.all([
+        lockedPostCount(payload, profileUser.id),
+        viewer ? isSubscribedToCreator(payload, viewer.id, profileUser.id) : false,
+      ])
+    : [0, false]
+
   const avatar = avatarUrl(profileUser)
   const cover = coverUrl(profileUser)
   const background = mediaUrl(profileUser.profileBackground)
@@ -397,6 +410,17 @@ export default async function PublicProfilePage({
           {canViewPosts ? (
             <>
               <BadgeProgressPanel badges={badgeProgress} />
+              {!isSelf && profileIsCreator && !isSubscribed && lockedCount > 0 && (
+                <CreatorGate
+                  viewerId={viewer?.id ?? null}
+                  creatorId={profileUser.id}
+                  creatorUsername={profileUser.username}
+                  pitch={profileUser.creator?.pitch ?? null}
+                  lockedCount={lockedCount}
+                  pricePoint={creatorPricePoint(profileUser)}
+                  isSubscribed={isSubscribed}
+                />
+              )}
               <ProfileTabs
                 initialPosts={cards}
                 initialHasMore={posts.hasNextPage}

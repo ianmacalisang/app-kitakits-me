@@ -10,6 +10,8 @@ import { getMutualFollowIds } from '@/lib/chat'
 import { drizzleOf } from '@/lib/db'
 import { followerIds, pushLive } from '@/lib/live'
 import { getPayloadClient } from '@/lib/payload'
+import { subscriberFanIds } from '@/lib/creatorSubs'
+import { isCreator } from '@/lib/subscription'
 import {
   FEED_PAGE_SIZE,
   categoryFilterClauses,
@@ -112,6 +114,9 @@ export async function createPost(_prev: FormState, formData: FormData): Promise<
   const content = String(formData.get('content') ?? '').trim()
   const rawVisibility = formData.get('visibility')
   const visibility = isPostVisibility(rawVisibility) ? rawVisibility : 'public'
+  if (visibility === 'subscribers' && !isCreator(user)) {
+    return { error: 'Only Kitakits Creators can post subscriber-only content.' }
+  }
   const rawCategory = formData.get('category')
   const category = isPostCategory(rawCategory) ? rawCategory : 'kwento'
   const uploaded = await uploadImages(payload, user, formData.getAll('image'))
@@ -146,7 +151,11 @@ export async function createPost(_prev: FormState, formData: FormData): Promise<
   // everywhere. Deferred (like all pushes) until after the response — see
   // lib/live.
   const audience =
-    visibility === 'mutuals' ? getMutualFollowIds(payload, user.id) : followerIds(payload, user.id)
+    visibility === 'mutuals'
+      ? getMutualFollowIds(payload, user.id)
+      : visibility === 'subscribers'
+        ? subscriberFanIds(payload, user.id)
+        : followerIds(payload, user.id)
   pushLive(
     audience.then((ids) => [...ids, user.id]),
     {
@@ -166,6 +175,9 @@ export async function updatePost(postId: number, formData: FormData): Promise<Fo
   const content = String(formData.get('content') ?? '').trim()
   const rawVisibility = formData.get('visibility')
   const visibility = isPostVisibility(rawVisibility) ? rawVisibility : 'public'
+  if (visibility === 'subscribers' && !isCreator(user)) {
+    return { error: 'Only Kitakits Creators can post subscriber-only content.' }
+  }
   const rawCategory = formData.get('category')
   const category = isPostCategory(rawCategory) ? rawCategory : 'kwento'
   const keepIds = formData

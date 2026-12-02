@@ -34,6 +34,8 @@ import { NhieRooms } from './collections/NhieRooms'
 import { SpinRooms } from './collections/SpinRooms'
 import { TeamMembers } from './collections/TeamMembers'
 import { Reports } from './collections/Reports'
+import { CreatorSubscriptions } from './collections/CreatorSubscriptions'
+import { CreatorPayouts } from './collections/CreatorPayouts'
 import { SiteSettings } from './globals/SiteSettings'
 
 const filename = fileURLToPath(import.meta.url)
@@ -88,6 +90,8 @@ export default buildConfig({
     HangoutJoins,
     TeamMembers,
     Reports,
+    CreatorSubscriptions,
+    CreatorPayouts,
   ],
   globals: [SiteSettings],
   editor: lexicalEditor(),

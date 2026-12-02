@@ -10,6 +10,7 @@ import { getCurrentUser } from '@/lib/auth'
 import { getCachedNavBadgeCounts } from '@/lib/nav-cache'
 import { getPayloadClient } from '@/lib/payload'
 import { avatarUrl } from '@/lib/serialize'
+import { isCreator } from '@/lib/subscription'
 
 export default async function AppLayout(props: { children: React.ReactNode }) {
   const user = await getCurrentUser()
@@ -35,6 +36,8 @@ export default async function AppLayout(props: { children: React.ReactNode }) {
           pendingTestimonialCount={pendingTestimonials}
           theme={fullUser.theme ?? 'light'}
           defaultPostVisibility={fullUser.defaultPostVisibility ?? 'public'}
+          canPostSubscribers={isCreator(fullUser)}
+          isCreator={isCreator(fullUser)}
         />
         <main>
           <div

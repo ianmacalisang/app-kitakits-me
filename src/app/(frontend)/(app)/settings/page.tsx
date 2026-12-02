@@ -4,8 +4,9 @@ import { redirect } from 'next/navigation'
 import { AppearanceSettings, PasswordSettings } from '@/components/AccountSettings'
 import { DeleteAccount, DownloadData } from '@/components/DeleteAccount'
 import { EditProfileForm } from '@/components/forms'
-import { CalendarIcon, MailIcon } from '@/components/icons'
+import { CalendarIcon, MailIcon, StarIcon } from '@/components/icons'
 import { NotificationSettings } from '@/components/NotificationSettings'
+import { PaywallSheet } from '@/components/PaywallSheet'
 import { PrivacySettings } from '@/components/PrivacySettings'
 import { ProfileMedia } from '@/components/ProfileMedia'
 import { SettingsRow, SettingsSection } from '@/components/SettingsSection'
@@ -13,6 +14,7 @@ import { SettingsTabs } from '@/components/SettingsTabs'
 import { getCurrentUser } from '@/lib/auth'
 import { getPayloadClient } from '@/lib/payload'
 import { avatarUrl, coverUrl } from '@/lib/serialize'
+import { tierOf } from '@/lib/subscription'
 import { SETTINGS_TABS, type SettingsTab } from '@/lib/tabs'
 
 export const metadata = { title: 'Settings' }
@@ -47,6 +49,8 @@ export default async function SettingsPage({
     year: 'numeric',
   })
   const profileHref = `/profile/${fullUser.username}`
+  const tier = tierOf(fullUser)
+  const subExpiresAt = fullUser.subscription?.expiresAt ?? null
 
   return (
     <div className="flex flex-col gap-5">
@@ -119,6 +123,44 @@ export default async function SettingsPage({
                 description={<span className="break-all">{fullUser.email}</span>}
               />
               <SettingsRow icon={CalendarIcon} title="Member since" description={memberSince} />
+            </SettingsSection>
+
+            <SettingsSection
+              title="Subscription"
+              description="Your supporter tier and creator tools."
+            >
+              <SettingsRow
+                icon={StarIcon}
+                title={
+                  tier === 'none'
+                    ? 'No subscription'
+                    : `${tier === 'alamat' ? 'Alamat' : 'Suki'} supporter`
+                }
+                description={
+                  tier === 'none' ? (
+                    <Link href="/creator-hub" className="text-accent-600 hover:underline">
+                      Subscribe to unlock Creator Hub →
+                    </Link>
+                  ) : (
+                    <>
+                      {subExpiresAt &&
+                        `until ${new Date(subExpiresAt).toLocaleDateString('en-US', {
+                          month: 'long',
+                          day: 'numeric',
+                          year: 'numeric',
+                        })}`}{' '}
+                      <Link href="/creator-hub" className="text-accent-600 hover:underline">
+                        Open Creator Hub →
+                      </Link>
+                    </>
+                  )
+                }
+              />
+              {tier === 'none' && (
+                <div className="p-5 pt-0">
+                  <PaywallSheet viewerId={fullUser.id} />
+                </div>
+              )}
             </SettingsSection>
 
             <SettingsSection title="Appearance">

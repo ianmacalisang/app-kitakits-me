@@ -23,6 +23,7 @@ import {
   EyeIcon,
   ImageIcon,
   PlusIcon,
+  StarIcon,
   TagIcon,
   UserIcon,
   UsersIcon,
@@ -67,16 +68,25 @@ const AUDIENCE = [
     Icon: UsersIcon,
     description: 'Only people you follow who follow you back',
   },
+  {
+    value: 'subscribers',
+    label: 'Subscribers',
+    Icon: StarIcon,
+    description: 'Only paying subscribers to your profile',
+    creatorOnly: true,
+  },
 ] as const
 
 export const CreatePost = memo(function CreatePost({
   avatarUrl,
   name,
   defaultVisibility,
+  canPostSubscribers = false,
 }: {
   avatarUrl?: string
   name: string
   defaultVisibility: PostVisibility
+  canPostSubscribers?: boolean
 }) {
   const router = useRouter()
   const [open, setOpen] = useState(false)
@@ -408,7 +418,9 @@ export const CreatePost = memo(function CreatePost({
                         </button>
                         {audienceOpen && (
                           <div className="glass-pop absolute left-0 top-full z-20 mt-1.5 w-60 rounded-2xl p-1.5 motion-safe:animate-menu-pop">
-                            {AUDIENCE.map(({ value, label, Icon, description }) => (
+                            {AUDIENCE.filter(
+                              (entry) => !('creatorOnly' in entry) || canPostSubscribers,
+                            ).map(({ value, label, Icon, description }) => (
                               <button
                                 key={value}
                                 type="button"

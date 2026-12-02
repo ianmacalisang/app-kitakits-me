@@ -39,6 +39,7 @@ import {
   HeartIcon,
   LockIcon,
   PinIcon,
+  StarIcon,
   TagIcon,
   TrashIcon,
   UsersIcon,
@@ -342,6 +343,9 @@ export const PostCard = memo(function PostCard({
               )}
               {post.visibility === 'mutuals' && (
                 <UsersIcon className="ml-1 inline h-3 w-3 align-[-0.125em]" />
+              )}
+              {post.visibility === 'subscribers' && (
+                <StarIcon className="ml-1 inline h-3 w-3 align-[-0.125em] text-accent-500" />
               )}
             </p>
           </div>
