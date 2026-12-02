@@ -3,7 +3,7 @@ import { Upload } from 'tus-js-client'
 
 import { getPost, updatePost } from '@/actions/posts'
 import { createVideoUpload, discardVideo, markVideoUploaded } from '@/actions/videos'
-import type { PostCategory } from '@/lib/categories'
+import { CATEGORY_TINTS, type PostCategory, postCategory } from '@/lib/categories'
 import { toCdnUrl } from '@/lib/cdn'
 import { emitPostUpdated } from '@/lib/events'
 import { compressImage } from '@/lib/image'
@@ -12,12 +12,26 @@ import type { PostTagData, PostVideoData, PostVisibility } from '@/lib/serialize
 import { BlurImage } from './BlurImage'
 import { CategoryPicker } from './CategoryPicker'
 import { MutualTagSheet } from './MutualTagSheet'
-import { ImageIcon, TagIcon, VideoIcon, XIcon } from './icons'
+import {
+  CheckIcon,
+  ChevronDownIcon,
+  EyeIcon,
+  ImageIcon,
+  StarIcon,
+  TagIcon,
+  UserIcon,
+  UsersIcon,
+  VideoIcon,
+  XIcon,
+} from './icons'
 import { Spinner } from './Spinner'
 
 const MAX_IMAGES = 10
+const MAX_CHARS = 2000
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024
 const MAX_VIDEO_BYTES = 256 * 1024 * 1024
+const RING_R = 9
+const RING_C = 2 * Math.PI * RING_R
 
 interface PickedVideo {
   previewUrl: string
@@ -25,6 +39,34 @@ interface PickedVideo {
   videoId: number | null
   uploading: boolean
 }
+
+const AUDIENCE = [
+  {
+    value: 'public',
+    label: 'Everyone',
+    Icon: EyeIcon,
+    description: 'Anyone on or off Kitakits can see this post',
+  },
+  {
+    value: 'followers',
+    label: 'Followers',
+    Icon: UserIcon,
+    description: 'Only people who follow you',
+  },
+  {
+    value: 'mutuals',
+    label: 'Mutuals',
+    Icon: UsersIcon,
+    description: 'Only people you follow who follow you back',
+  },
+  {
+    value: 'subscribers',
+    label: 'Subscribers',
+    Icon: StarIcon,
+    description: 'Only paying subscribers to your profile',
+    creatorOnly: true,
+  },
+] as const
 
 export function PostEditForm({
   postId,
@@ -50,6 +92,7 @@ export function PostEditForm({
   const [category, setCategory] = useState<PostCategory | null>(initialCategory)
   const [tagged, setTagged] = useState<PostTagData[]>(initialTagged)
   const [tagOpen, setTagOpen] = useState(false)
+  const [audienceOpen, setAudienceOpen] = useState(false)
   const [keptIds, setKeptIds] = useState<number[]>(initialImages.map((i) => i.id))
   const [keepVideo, setKeepVideo] = useState(true)
   const [video, setVideo] = useState<PickedVideo | null>(null)
@@ -58,6 +101,7 @@ export function PostEditForm({
   const [pending, startTransition] = useTransition()
   const fileRef = useRef<HTMLInputElement>(null)
   const videoInputRef = useRef<HTMLInputElement>(null)
+  const audienceRef = useRef<HTMLDivElement>(null)
   const uploadRef = useRef<Upload | null>(null)
   // Mirror of `video` for the unmount cleanup + whether a picked video was
   // actually saved onto the post (otherwise its doc would be orphaned).
@@ -70,6 +114,27 @@ export function PostEditForm({
   useEffect(() => {
     pickedRef.current = video
   }, [video])
+
+  // Dismiss the audience dropdown on an outside tap; Escape closes the menu
+  // without closing the sheet — capture phase so it runs before PostCard's
+  // document-level Escape handler.
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      if (!audienceRef.current?.contains(e.target as Node)) setAudienceOpen(false)
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && audienceOpen) {
+        e.stopPropagation()
+        setAudienceOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', onClick)
+    document.addEventListener('keydown', onKey, true)
+    return () => {
+      document.removeEventListener('mousedown', onClick)
+      document.removeEventListener('keydown', onKey, true)
+    }
+  }, [audienceOpen])
 
   // Leaving the editor mid-upload or with an unsaved pick aborts TUS and
   // discards the video doc; a saved video must NOT be discarded here.
@@ -215,11 +280,6 @@ export function PostEditForm({
     )
   }
 
-  const cancel = () => {
-    removeVideo()
-    onDoneAction()
-  }
-
   const save = () => {
     const formData = new FormData()
     formData.set('content', content)
@@ -260,150 +320,244 @@ export function PostEditForm({
   }
 
   const kept = initialImages.filter((i) => keptIds.includes(i.id))
+  const audienceEntry = AUDIENCE.find((a) => a.value === visibility) ?? AUDIENCE[0]
+  const categoryEntry = postCategory(category)
+  const remaining = MAX_CHARS - content.length
+  const fill = Math.min(1, content.length / MAX_CHARS)
 
   return (
-    <div className="mt-3">
-      <textarea
-        value={content}
-        onChange={(e) => setContent(e.target.value)}
-        rows={4}
-        maxLength={2000}
-        autoFocus
-        placeholder="What's on your mind?"
-        className="w-full resize-none rounded-2xl border border-neutral-200/60 bg-white/60 p-3 text-[15px] leading-relaxed outline-none backdrop-blur-sm transition-all focus:border-accent-400 focus:bg-white/80 focus:ring-4 focus:ring-accent-500/10"
-      />
+    <div className="flex min-h-0 flex-1 flex-col">
+      {/* Scrollable body — same layout rhythm as the composer */}
+      <div data-sheet-scroll className="min-h-0 flex-1 overflow-y-auto overscroll-none px-5 pb-4">
+        {/* Audience picker — compact dropdown instead of the pill row that
+            overflowed the sheet on phone widths */}
+        <div ref={audienceRef} className="relative mt-4 w-fit">
+          <button
+            type="button"
+            onClick={() => setAudienceOpen((v) => !v)}
+            className="flex items-center gap-1 rounded-full bg-accent-500/10 py-1 pl-2.5 pr-2 text-xs font-medium text-accent-700 transition-colors hover:bg-accent-500/20 active:scale-95"
+          >
+            <audienceEntry.Icon className="h-3.5 w-3.5" />
+            {audienceEntry.label}
+            <ChevronDownIcon className="h-3 w-3 opacity-60" />
+          </button>
+          {audienceOpen && (
+            <div className="glass-pop absolute left-0 top-full z-20 mt-1.5 w-60 rounded-2xl p-1.5 motion-safe:animate-menu-pop">
+              {AUDIENCE.filter(
+                // Only offered when the post is already subscriber-gated —
+                // new locks go through the composer; the server re-checks
+                // creator eligibility on save either way.
+                (entry) => !('creatorOnly' in entry) || initialVisibility === 'subscribers',
+              ).map(({ value, label, Icon, description }) => (
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() => {
+                    setVisibility(value)
+                    setAudienceOpen(false)
+                  }}
+                  className="flex w-full items-start gap-2.5 rounded-xl px-3 py-2 text-left transition-colors hover:bg-white/70"
+                >
+                  <Icon className="mt-0.5 h-4 w-4 shrink-0 text-neutral-500" />
+                  <span className="min-w-0">
+                    <span className="block text-sm font-medium">{label}</span>
+                    <span className="block text-xs leading-snug text-neutral-500">
+                      {description}
+                    </span>
+                  </span>
+                  {visibility === value && (
+                    <CheckIcon className="ml-auto mt-0.5 h-3.5 w-3.5 shrink-0 text-accent-600" />
+                  )}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
 
-      <div className="mt-3">
-        <CategoryPicker value={category} onChange={setCategory} />
+        {/* Composer card — textarea and attachments share one tinted surface
+            so the whole thing reads as a single unit */}
+        <div
+          className={`mt-3 rounded-3xl border bg-white/80 transition-shadow focus-within:ring-4 focus-within:ring-accent-500/10 ${
+            categoryEntry ? CATEGORY_TINTS[categoryEntry.tint].card : 'border-neutral-200/60'
+          }`}
+        >
+          <textarea
+            value={content}
+            onChange={(e) => setContent(e.target.value)}
+            onKeyDown={(e) => {
+              if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && !pending && !video?.uploading)
+                save()
+            }}
+            rows={4}
+            maxLength={MAX_CHARS}
+            autoFocus
+            placeholder="What's on your mind?"
+            className="field-sizing-content min-h-[110px] w-full resize-none bg-transparent px-4 pt-3.5 text-[15px] leading-relaxed outline-none placeholder:text-neutral-400"
+          />
+
+          {/* Attached video — kept unless removed */}
+          {initialVideo && keepVideo && (
+            <div className="px-3 pb-3">
+              <div className="relative aspect-video overflow-hidden rounded-2xl border border-black/5 bg-neutral-950">
+                {initialVideo.thumbnailUrl ? (
+                  <BlurImage
+                    src={toCdnUrl(initialVideo.thumbnailUrl) ?? initialVideo.thumbnailUrl}
+                    alt=""
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center text-xs text-neutral-400">
+                    Video
+                  </div>
+                )}
+                {initialVideo.status === 'processing' && (
+                  <span className="absolute bottom-1.5 left-1.5 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-medium text-white">
+                    Processing…
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setKeepVideo(false)}
+                  className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur transition-transform hover:scale-105 active:scale-95"
+                  aria-label="Remove video"
+                >
+                  <XIcon className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Newly picked video — live preview + upload progress (same as composer) */}
+          {video && (
+            <div className="px-3 pb-3">
+              <div className="relative aspect-video overflow-hidden rounded-2xl border border-black/5 bg-neutral-950">
+                <video
+                  src={video.previewUrl}
+                  muted
+                  playsInline
+                  className="h-full w-full object-contain"
+                />
+                {video.uploading && (
+                  <>
+                    <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-black/50 text-white">
+                      <Spinner className="h-5 w-5" />
+                      <span className="text-xs font-medium">
+                        Uploading video… {video.progress}%
+                      </span>
+                    </div>
+                    <div className="absolute inset-x-0 bottom-0 h-1 bg-white/20">
+                      <div
+                        className="h-full bg-white/90 transition-[width] duration-200"
+                        style={{ width: `${video.progress}%` }}
+                      />
+                    </div>
+                  </>
+                )}
+                <button
+                  type="button"
+                  onClick={removeVideo}
+                  className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur transition-transform hover:scale-105 active:scale-95"
+                  aria-label="Remove video"
+                >
+                  <XIcon className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Existing + newly picked images — same grid as the composer */}
+          {total > 0 && (
+            <div className={`grid gap-2 px-3 pb-3 ${total === 1 ? 'grid-cols-1' : 'grid-cols-2'}`}>
+              {kept.map((image) => (
+                <div
+                  key={`keep-${image.id}`}
+                  className={`relative overflow-hidden rounded-2xl border border-black/5 ${
+                    total === 1 ? 'aspect-[4/3] max-h-72' : 'aspect-square'
+                  }`}
+                >
+                  <BlurImage
+                    src={toCdnUrl(image.url)}
+                    alt=""
+                    className="h-full w-full object-cover"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setKeptIds((prev) => prev.filter((id) => id !== image.id))}
+                    className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur transition-transform hover:scale-105 active:scale-95"
+                    aria-label="Remove image"
+                  >
+                    <XIcon className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ))}
+              {newImages.map((item, i) => (
+                <div
+                  key={item.url}
+                  className={`relative overflow-hidden rounded-2xl border border-black/5 ${
+                    total === 1 ? 'aspect-[4/3] max-h-72' : 'aspect-square'
+                  }`}
+                >
+                  <BlurImage
+                    src={item.url}
+                    alt="New image"
+                    className="h-full w-full object-cover"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => removeNew(i)}
+                    className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur transition-transform hover:scale-105 active:scale-95"
+                    aria-label="Remove new image"
+                  >
+                    <XIcon className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Tagged mutuals — removable chips, same "with" treatment as the composer */}
+        {tagged.length > 0 && (
+          <div className="mt-3 flex flex-wrap items-center gap-1.5">
+            <span className="flex items-center gap-1 text-xs text-neutral-500">
+              <TagIcon className="h-3.5 w-3.5" /> with
+            </span>
+            {tagged.map((user) => (
+              <button
+                key={user.id}
+                type="button"
+                onClick={() => toggleTag(user)}
+                title={`Untag ${user.name}`}
+                className="flex items-center gap-1 rounded-full bg-accent-500/10 py-1 pl-2.5 pr-2 text-xs font-medium text-accent-700 transition-colors hover:bg-accent-500/20 active:scale-95"
+              >
+                {user.name}
+                <XIcon className="h-3 w-3 opacity-60" />
+              </button>
+            ))}
+          </div>
+        )}
+
+        <div className="mt-3">
+          <CategoryPicker value={category} onChange={setCategory} />
+        </div>
+
+        {error && (
+          <p className="mt-3 rounded-xl bg-red-500/10 px-3 py-2 text-sm text-red-600">{error}</p>
+        )}
       </div>
 
-      {/* Attached video — kept unless removed */}
-      {initialVideo && keepVideo && (
-        <div className="relative mt-2 aspect-video w-48 overflow-hidden rounded-xl border border-black/5 bg-neutral-950">
-          {initialVideo.thumbnailUrl ? (
-            <BlurImage
-              src={initialVideo.thumbnailUrl}
-              alt=""
-              className="h-full w-full object-cover"
-            />
-          ) : (
-            <div className="flex h-full w-full items-center justify-center text-xs text-neutral-400">
-              Video
-            </div>
-          )}
-          {initialVideo.status === 'processing' && (
-            <span className="absolute bottom-1.5 left-1.5 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-medium text-white">
-              Processing…
-            </span>
-          )}
-          <button
-            type="button"
-            onClick={() => setKeepVideo(false)}
-            className="absolute right-1.5 top-1.5 rounded-full bg-neutral-900/80 p-1 text-white backdrop-blur"
-            aria-label="Remove video"
-          >
-            <XIcon className="h-3.5 w-3.5" />
-          </button>
-        </div>
-      )}
-
-      {/* Newly picked video — live preview + upload progress (same as composer) */}
-      {video && (
-        <div className="relative mt-2 aspect-video overflow-hidden rounded-2xl border border-black/5 bg-neutral-950">
-          <video
-            src={video.previewUrl}
-            muted
-            playsInline
-            className="h-full w-full object-contain"
-          />
-          {video.uploading && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-black/50 text-white">
-              <Spinner className="h-5 w-5" />
-              <span className="text-xs font-medium">Uploading video… {video.progress}%</span>
-            </div>
-          )}
-          <button
-            type="button"
-            onClick={removeVideo}
-            className="absolute right-1.5 top-1.5 rounded-full bg-neutral-900/80 p-1 text-white backdrop-blur"
-            aria-label="Remove video"
-          >
-            <XIcon className="h-3.5 w-3.5" />
-          </button>
-        </div>
-      )}
-
-      {/* Existing + newly picked images */}
-      {total > 0 && (
-        <div className="mt-2 flex flex-wrap gap-2">
-          {kept.map((image) => (
-            <div key={`keep-${image.id}`} className="relative h-24 w-24">
-              <BlurImage
-                src={toCdnUrl(image.url)}
-                alt=""
-                className="h-full w-full rounded-xl border border-black/5 object-cover"
-              />
-              <button
-                type="button"
-                onClick={() => setKeptIds((prev) => prev.filter((id) => id !== image.id))}
-                className="absolute -right-1.5 -top-1.5 rounded-full bg-neutral-900/80 p-1 text-white backdrop-blur"
-                aria-label="Remove image"
-              >
-                <XIcon className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          ))}
-          {newImages.map((item, i) => (
-            <div key={item.url} className="relative h-24 w-24">
-              <BlurImage
-                src={item.url}
-                alt="New image"
-                className="h-full w-full rounded-xl border border-black/5 object-cover"
-              />
-              <button
-                type="button"
-                onClick={() => removeNew(i)}
-                className="absolute -right-1.5 -top-1.5 rounded-full bg-neutral-900/80 p-1 text-white backdrop-blur"
-                aria-label="Remove new image"
-              >
-                <XIcon className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* Tagged mutuals — removable chips, same "with" treatment as the composer */}
-      {tagged.length > 0 && (
-        <div className="mt-3 flex flex-wrap items-center gap-1.5">
-          <span className="flex items-center gap-1 text-xs text-neutral-500">
-            <TagIcon className="h-3.5 w-3.5" /> with
-          </span>
-          {tagged.map((user) => (
-            <button
-              key={user.id}
-              type="button"
-              onClick={() => toggleTag(user)}
-              title={`Untag ${user.name}`}
-              className="flex items-center gap-1 rounded-full bg-accent-500/10 py-1 pl-2.5 pr-2 text-xs font-medium text-accent-700 transition-colors hover:bg-accent-500/20 active:scale-95"
-            >
-              {user.name}
-              <XIcon className="h-3 w-3 opacity-60" />
-            </button>
-          ))}
-        </div>
-      )}
-
-      {/* Toolbar: image + video + tag pickers, audience */}
-      <div className="mt-3 flex items-center justify-between gap-3">
+      {/* Bottom toolbar — pinned above the keyboard and the gesture bar
+          instead of scrolling away with the content, same as the composer */}
+      <div className="flex shrink-0 items-center justify-between gap-3 border-t border-black/5 px-5 pb-5 pt-3 max-sm:pb-[max(1.25rem,env(safe-area-inset-bottom))]">
         <div className="flex items-center gap-2">
           <label
-            className={`btn-accent-soft flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
+            aria-label={total >= MAX_IMAGES ? `Max ${MAX_IMAGES} images` : 'Add images'}
+            className={`btn-accent-soft flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-transform active:scale-90 ${
               total >= MAX_IMAGES || hasVideo ? 'cursor-not-allowed opacity-40' : 'cursor-pointer'
             }`}
             title={total >= MAX_IMAGES ? `Max ${MAX_IMAGES} images` : 'Add images'}
           >
-            <ImageIcon className="h-4.5 w-4.5" />
+            <ImageIcon className="h-5 w-5" />
             <input
               ref={fileRef}
               type="file"
@@ -418,12 +572,13 @@ export function PostEditForm({
             />
           </label>
           <label
-            className={`btn-accent-soft flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
+            aria-label="Add video (max 256MB)"
+            className={`btn-accent-soft flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-transform active:scale-90 ${
               total > 0 || hasVideo ? 'cursor-not-allowed opacity-40' : 'cursor-pointer'
             }`}
             title="Add video (max 256MB)"
           >
-            <VideoIcon className="h-4.5 w-4.5" />
+            <VideoIcon className="h-5 w-5" />
             <input
               ref={videoInputRef}
               type="file"
@@ -441,60 +596,64 @@ export function PostEditForm({
             onClick={() => setTagOpen(true)}
             aria-label="Tag mutuals"
             title="Tag mutuals"
-            className={`btn-accent-soft flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
+            className={`btn-accent-soft flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-transform active:scale-90 ${
               tagged.length > 0 ? 'text-accent-700' : ''
             }`}
           >
-            <TagIcon className="h-4.5 w-4.5" />
+            <TagIcon className="h-5 w-5" />
           </button>
         </div>
 
-        <div className="flex rounded-full bg-black/5 p-0.5 text-xs font-medium dark:bg-white/10">
-          {(
-            [
-              { value: 'public', label: 'Everyone' },
-              { value: 'followers', label: 'Followers' },
-              { value: 'mutuals', label: 'Mutuals' },
-              // Only offered when the post is already subscriber-gated —
-              // new locks go through the composer; the server re-checks
-              // creator eligibility on save either way.
-              ...(initialVisibility === 'subscribers'
-                ? [{ value: 'subscribers' as const, label: 'Subscribers' }]
-                : []),
-            ] as const
-          ).map(({ value, label }) => (
-            <button
-              key={value}
-              type="button"
-              onClick={() => setVisibility(value)}
-              className={`rounded-full px-3 py-1.5 transition-all ${
-                visibility === value
-                  ? 'bg-white text-neutral-900 shadow-sm dark:bg-neutral-700 dark:text-neutral-100 dark:shadow-none'
-                  : 'text-neutral-500 hover:text-neutral-700 dark:text-neutral-400 dark:hover:text-neutral-200'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
+        <div className="flex items-center gap-3">
+          {/* Character ring — fills as you type, amber near the cap, red when
+              full; remaining count appears once you're close */}
+          <div className="flex items-center gap-2" aria-hidden>
+            {remaining <= 200 && (
+              <span
+                className={`text-xs font-medium tabular-nums ${
+                  remaining <= 0 ? 'text-red-500' : 'text-amber-600'
+                }`}
+              >
+                {remaining}
+              </span>
+            )}
+            <svg viewBox="0 0 24 24" className="h-6 w-6 -rotate-90">
+              <circle
+                cx="12"
+                cy="12"
+                r={RING_R}
+                fill="none"
+                strokeWidth="2.5"
+                className="stroke-neutral-500/20"
+              />
+              <circle
+                cx="12"
+                cy="12"
+                r={RING_R}
+                fill="none"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeDasharray={RING_C}
+                strokeDashoffset={RING_C * (1 - fill)}
+                className={`transition-[stroke-dashoffset] duration-150 ${
+                  remaining <= 0
+                    ? 'stroke-red-500'
+                    : remaining <= 200
+                      ? 'stroke-amber-500'
+                      : 'stroke-accent-400'
+                }`}
+              />
+            </svg>
+          </div>
+          <button
+            onClick={save}
+            disabled={pending || Boolean(video?.uploading)}
+            className="btn-primary flex min-w-[76px] items-center justify-center gap-1.5 rounded-full px-4 py-1.5 text-sm"
+          >
+            {pending && <Spinner className="h-3.5 w-3.5" />}
+            {pending ? 'Saving…' : 'Save'}
+          </button>
         </div>
-      </div>
-
-      {error && <p className="mt-1 text-sm text-red-600">{error}</p>}
-      <div className="mt-3 flex items-center gap-3">
-        <button
-          onClick={save}
-          disabled={pending || Boolean(video?.uploading)}
-          className="btn-primary rounded-full px-4 py-1.5 text-sm"
-        >
-          {pending ? 'Saving…' : 'Save'}
-        </button>
-        <button
-          onClick={cancel}
-          className="rounded-full border border-white/60 bg-white/60 px-4 py-1.5 text-sm font-medium text-neutral-700 shadow-sm backdrop-blur transition-colors hover:bg-white/80"
-        >
-          Cancel
-        </button>
-        <span className="ml-auto text-xs text-neutral-400">{content.length}/2000</span>
       </div>
 
       <MutualTagSheet

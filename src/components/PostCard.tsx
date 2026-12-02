@@ -614,21 +614,18 @@ export const PostCard = memo(function PostCard({
                 <span className="w-14" />
               </div>
 
-              <div
-                data-sheet-scroll
-                className="min-h-0 flex-1 overflow-y-auto overscroll-none px-5 py-4"
-              >
-                <PostEditForm
-                  postId={post.id}
-                  initialContent={post.content ?? ''}
-                  initialVisibility={post.visibility}
-                  initialCategory={post.category}
-                  initialTagged={post.taggedUsers ?? []}
-                  images={post.images}
-                  video={post.video}
-                  onDoneAction={closeEdit}
-                />
-              </div>
+              {/* The form owns its scroll area + pinned footer so the media
+                  toolbar and Save stay above the keyboard, like the composer. */}
+              <PostEditForm
+                postId={post.id}
+                initialContent={post.content ?? ''}
+                initialVisibility={post.visibility}
+                initialCategory={post.category}
+                initialTagged={post.taggedUsers ?? []}
+                images={post.images}
+                video={post.video}
+                onDoneAction={closeEdit}
+              />
             </div>
           </div>,
           document.body,
