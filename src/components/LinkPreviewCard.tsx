@@ -4,6 +4,7 @@ import { getEmbed } from '@/lib/embed'
 import type { LinkPreviewData } from '@/lib/links'
 
 import { BlurImage } from './BlurImage'
+import { ExternalLink } from './ExternalLink'
 import { XIcon } from './icons'
 
 // Link attachment under a post — whitelisted providers get an iframe embed,
@@ -59,10 +60,8 @@ export function LinkPreviewCard({
   return (
     <div className={`relative ${className}`}>
       {dismissButton}
-      <a
+      <ExternalLink
         href={link.url}
-        target="_blank"
-        rel="noopener noreferrer"
         className="block overflow-hidden rounded-2xl border border-black/5 bg-white/70 transition-colors hover:bg-white"
       >
         {link.image && (
@@ -86,7 +85,7 @@ export function LinkPreviewCard({
             </p>
           )}
         </div>
-      </a>
+      </ExternalLink>
     </div>
   )
 }

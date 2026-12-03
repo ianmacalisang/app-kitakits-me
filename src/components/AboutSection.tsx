@@ -20,6 +20,7 @@ import type { AboutBlockData } from '@/lib/serialize'
 
 import { BlurImage } from './BlurImage'
 import { EmptyState } from './EmptyState'
+import { ExternalLink } from './ExternalLink'
 import {
   ActivityIcon,
   ArrowUpRightIcon,
@@ -217,10 +218,8 @@ const LinkRow = ({ label, url }: { label: string; url: string }) => {
     host = new URL(linkHref(url)).hostname.replace(/^www\./, '')
   } catch {}
   return (
-    <a
+    <ExternalLink
       href={linkHref(url)}
-      target="_blank"
-      rel="noopener noreferrer"
       className="group flex items-center gap-3.5 rounded-2xl border border-black/5 bg-white/60 px-4 py-3 transition-all duration-200 hover:-translate-y-0.5 hover:border-accent-300/60 hover:bg-white/80 hover:shadow-lg hover:shadow-accent-600/10 active:scale-[0.99]"
     >
       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-accent-500 to-accent-600 text-sm font-bold uppercase text-white shadow-md shadow-accent-600/25 ring-1 ring-inset ring-white/10">
@@ -233,7 +232,7 @@ const LinkRow = ({ label, url }: { label: string; url: string }) => {
         {host && label && <span className="block truncate text-xs text-neutral-400">{host}</span>}
       </span>
       <ArrowUpRightIcon className="h-4 w-4 shrink-0 text-neutral-300 transition-all duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-accent-600" />
-    </a>
+    </ExternalLink>
   )
 }
 

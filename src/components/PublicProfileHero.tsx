@@ -6,6 +6,7 @@ import { Avatar } from './Avatar'
 
 import { BlurImage } from './BlurImage'
 import { CreatorMark } from './CreatorMark'
+import { ExternalLink } from './ExternalLink'
 import { CalendarIcon, LinkIcon } from './icons'
 
 // Website/joined/follower chips — `light` variants sit over the cover image in
@@ -31,10 +32,8 @@ function MetaChips({
   return (
     <>
       {website && (
-        <a
+        <ExternalLink
           href={website.startsWith('http') ? website : `https://${website}`}
-          target="_blank"
-          rel="noopener noreferrer"
           className={
             light
               ? chip
@@ -43,7 +42,7 @@ function MetaChips({
         >
           <LinkIcon className="h-3.5 w-3.5" />
           {website.replace(/^https?:\/\//, '')}
-        </a>
+        </ExternalLink>
       )}
       <span className={chip}>
         <CalendarIcon className="h-3.5 w-3.5" />

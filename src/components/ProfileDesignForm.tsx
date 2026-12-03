@@ -1,6 +1,5 @@
 'use client'
 
-import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useActionState, useEffect, useState } from 'react'
 
@@ -13,6 +12,7 @@ import type {
   ProfileTheme,
 } from '@/lib/profileDesign'
 
+import { ExternalLink } from './ExternalLink'
 import { ArrowUpRightIcon, CheckIcon } from './icons'
 import { ProfileDesignControls } from './ProfileDesignControls'
 import { ProfileDesignPreview } from './ProfileDesignPreview'
@@ -118,14 +118,13 @@ export function ProfileDesignForm({
           <p className="min-w-0 flex-1 text-sm font-medium text-accent-700 dark:text-accent-300">
             Design saved — your public page is updated.
           </p>
-          <Link
+          <ExternalLink
             href={`/@${preview.username}`}
-            target="_blank"
             className="btn-primary inline-flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-xs"
           >
             Check your profile
             <ArrowUpRightIcon className="h-3.5 w-3.5" />
-          </Link>
+          </ExternalLink>
         </div>
       )}
       <button type="submit" disabled={pending} className={submitClass}>

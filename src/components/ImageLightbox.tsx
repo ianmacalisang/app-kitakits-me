@@ -4,6 +4,7 @@ import { memo, useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
 import { toCdnUrl } from '@/lib/cdn'
+import { openExternal } from '@/lib/external'
 
 import { BlurImage } from './BlurImage'
 import { ChevronLeftIcon, ChevronRightIcon, DownloadIcon, XIcon } from './icons'
@@ -106,7 +107,7 @@ export const ImageLightbox = memo(function ImageLightbox({
       a.click()
       URL.revokeObjectURL(objectUrl)
     } catch {
-      window.open(src, '_blank', 'noopener')
+      void openExternal(src)
     } finally {
       setDownloading(false)
     }

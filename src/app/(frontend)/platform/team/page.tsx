@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 
 import { Avatar } from '@/components/Avatar'
+import { ExternalLink } from '@/components/ExternalLink'
 import { ArrowUpRightIcon } from '@/components/icons'
 import { getSiteSettings } from '@/lib/settings'
 import { getTeamMembers } from '@/lib/team'
@@ -52,15 +53,13 @@ export default async function PlatformTeamPage() {
               <ul className="relative mt-4 flex flex-wrap justify-center gap-1.5 border-t border-black/5 pt-4">
                 {member.links.map((link) => (
                   <li key={link.url}>
-                    <a
+                    <ExternalLink
                       href={link.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
                       className="inline-flex items-center gap-1 rounded-full border border-black/10 bg-black/5 px-2.5 py-1 text-[11px] font-semibold text-neutral-600 transition-colors hover:border-accent-500/30 hover:bg-accent-500/10 hover:text-accent-700"
                     >
                       {link.label}
                       <ArrowUpRightIcon className="h-3 w-3" />
-                    </a>
+                    </ExternalLink>
                   </li>
                 ))}
               </ul>

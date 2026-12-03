@@ -3,6 +3,8 @@
 import { Capacitor } from '@capacitor/core'
 import type { ReactNode } from 'react'
 
+import { openExternal } from '@/lib/external'
+
 // Legal/document links that should leave the app shell's WebView. On the web
 // it's a plain target=_blank link; inside Capacitor it opens the in-app
 // browser (SFSafariViewController / Chrome Custom Tab) so the page renders
@@ -16,13 +18,6 @@ export function LegalLink({
   className?: string
   children: ReactNode
 }) {
-  const openNative = async () => {
-    const { Browser } = await import('@capacitor/browser')
-    await Browser.open({
-      url: new URL(href, window.location.origin).toString(),
-    }).catch(() => {})
-  }
-
   return (
     <a
       href={href}
@@ -32,7 +27,7 @@ export function LegalLink({
       onClick={(e) => {
         if (!Capacitor.isNativePlatform()) return
         e.preventDefault()
-        void openNative()
+        void openExternal(new URL(href, window.location.origin).toString())
       }}
     >
       {children}
