@@ -45,11 +45,14 @@ export const RailPostCard = memo(function RailPostCard({
   // Shares display the embedded original, matching ExplorePostCard.
   const imageUrls = post.sharedPost ? post.sharedPost.imageUrls : post.images.map((i) => i.url)
   const video = post.sharedPost ? post.sharedPost.video : post.video
+  const linkPreview = post.sharedPost ? post.sharedPost.linkPreview : post.linkPreview
   const snippet = post.sharedPost ? post.sharedPost.content : post.content
 
   const thumb =
     (imageUrls[0] ? toCdnUrl(imageUrls[0]) : undefined) ??
-    (video?.status === 'ready' ? video.thumbnailUrl : undefined)
+    (video?.status === 'ready' ? video.thumbnailUrl : undefined) ??
+    // Link posts carry the scraped OG image on the tile.
+    linkPreview?.image
   const hasMedia = Boolean(thumb) || Boolean(video)
 
   return (
@@ -89,7 +92,7 @@ export const RailPostCard = memo(function RailPostCard({
           scrim to stay readable on photos */}
       {overlaySnippet && snippet && hasMedia && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/40 p-4 pb-16 text-center">
-          <p className="line-clamp-4 whitespace-pre-wrap text-[15px] font-semibold leading-snug text-white drop-shadow-md">
+          <p className="line-clamp-4 break-words whitespace-pre-wrap text-[15px] font-semibold leading-snug text-white drop-shadow-md">
             “{snippet}”
           </p>
         </div>
@@ -210,7 +213,7 @@ function TextTile({
       } ${entry ? tint!.card : 'bg-black/5'}`}
     >
       {snippet && (
-        <p className="line-clamp-4 whitespace-pre-wrap text-[15px] font-semibold leading-snug text-neutral-800 dark:text-neutral-100">
+        <p className="line-clamp-4 break-words whitespace-pre-wrap text-[15px] font-semibold leading-snug text-neutral-800 dark:text-neutral-100">
           “{snippet}”
         </p>
       )}

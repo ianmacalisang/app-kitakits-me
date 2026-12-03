@@ -74,12 +74,14 @@ export function LinkPreviewCard({
           />
         )}
         <div className="p-3">
-          <p className="text-xs uppercase tracking-wide text-neutral-500">
+          <p className="break-words text-xs uppercase tracking-wide text-neutral-500">
             {link.siteName || host}
           </p>
-          <p className="mt-0.5 line-clamp-2 text-sm font-semibold">{link.title || host}</p>
+          <p className="mt-0.5 line-clamp-2 break-words text-sm font-semibold">
+            {link.title || host}
+          </p>
           {link.description && (
-            <p className="mt-0.5 line-clamp-2 text-xs leading-snug text-neutral-600">
+            <p className="mt-0.5 line-clamp-2 break-words text-xs leading-snug text-neutral-600">
               {link.description}
             </p>
           )}

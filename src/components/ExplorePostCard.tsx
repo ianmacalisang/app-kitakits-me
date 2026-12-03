@@ -5,6 +5,7 @@ import { memo, useCallback, useState } from 'react'
 
 import { CATEGORY_TINTS, postCategory } from '@/lib/categories'
 import { toCdnUrl } from '@/lib/cdn'
+import { getEmbed } from '@/lib/embed'
 import type { PostCardData, PostVideoData } from '@/lib/serialize'
 
 import { Avatar } from './Avatar'
@@ -44,6 +45,7 @@ export const ExplorePostCard = memo(function ExplorePostCard({ post }: { post: P
   // Shares display the embedded original, matching PostCard.
   const imageUrls = post.sharedPost ? post.sharedPost.imageUrls : post.images.map((i) => i.url)
   const video = post.sharedPost ? post.sharedPost.video : post.video
+  const linkPreview = post.sharedPost ? post.sharedPost.linkPreview : post.linkPreview
   const snippet = post.sharedPost ? post.sharedPost.content : post.content
   // Share cards stay untinted — the embedded original carries the category.
   const categoryEntry = post.sharedPost ? undefined : postCategory(post.category)
@@ -89,15 +91,46 @@ export const ExplorePostCard = memo(function ExplorePostCard({ post }: { post: P
 
       {snippet && (
         <button type="button" onClick={openPost} className="mt-2 block w-full text-left">
-          <p className="line-clamp-3 whitespace-pre-wrap text-[13px] leading-snug text-neutral-600">
+          <p className="line-clamp-3 break-words whitespace-pre-wrap text-[13px] leading-snug text-neutral-600">
             {snippet}
           </p>
         </button>
       )}
 
+      {/* Link tile — fills the media slot when the post has no photo/video.
+          Tap opens the PostSheet, which renders the full embed/OG card. */}
+      {linkPreview && !video && imageUrls.length === 0 && (
+        <button
+          type="button"
+          onClick={openPost}
+          aria-label={`View post by ${post.authorName}`}
+          className={`relative mt-2.5 block w-full overflow-hidden rounded-2xl border bg-white/60 text-left ${
+            sharedEntry ? CATEGORY_TINTS[sharedEntry.tint].card : 'border-black/5'
+          }`}
+        >
+          {linkPreview.image && (
+            <BlurImage
+              src={linkPreview.image}
+              alt=""
+              loading="lazy"
+              referrerPolicy="no-referrer"
+              className="aspect-[4/3] w-full bg-neutral-200/70 object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+            />
+          )}
+          <LinkTileBody link={linkPreview} />
+          {post.sharedPost && (
+            <CategoryChip
+              category={post.sharedPost.category}
+              solid
+              className="absolute right-2 top-2"
+            />
+          )}
+        </button>
+      )}
+
       {/* Shares of text-only posts get the original's chip under the
           snippet — there's no media tile to carry it. */}
-      {post.sharedPost && !video && imageUrls.length === 0 && (
+      {post.sharedPost && !video && imageUrls.length === 0 && !linkPreview && (
         <div className="mt-2">
           <CategoryChip category={post.sharedPost.category} />
         </div>
@@ -179,6 +212,33 @@ export const ExplorePostCard = memo(function ExplorePostCard({ post }: { post: P
     </article>
   )
 })
+
+// Compact link card body — site name over a clamped title. Embed providers
+// (YouTube, TikTok, …) show the provider name when no OG title was stored.
+function LinkTileBody({ link }: { link: NonNullable<PostCardData['linkPreview']> }) {
+  let host = link.url
+  try {
+    host = new URL(link.url).hostname.replace(/^www\./, '')
+  } catch {
+    // keep the raw url as the label
+  }
+  const provider = getEmbed(link.url)?.provider
+  return (
+    <div className="p-2.5">
+      <p className="break-words text-[10px] font-medium uppercase tracking-wide text-neutral-500">
+        {link.siteName || provider || host}
+      </p>
+      <p className="mt-0.5 line-clamp-2 break-words text-[13px] font-semibold leading-snug">
+        {link.title || provider || host}
+      </p>
+      {link.description && (
+        <p className="mt-0.5 line-clamp-2 break-words text-[11px] leading-snug text-neutral-500">
+          {link.description}
+        </p>
+      )}
+    </div>
+  )
+}
 
 // Video post — thumbnail with a centered play affordance, duration and play
 // count badges. Still a preview: playback happens inside the PostSheet.

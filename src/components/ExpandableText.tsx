@@ -18,7 +18,7 @@ export function ExpandableText({ content, className }: { content: string; classN
 
   return (
     <div className={className}>
-      <p className="whitespace-pre-wrap leading-relaxed">
+      <p className="break-words whitespace-pre-wrap leading-relaxed">
         {shown}
         {isLong && (
           <>

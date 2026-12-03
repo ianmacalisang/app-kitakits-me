@@ -109,6 +109,7 @@ export function DiscoverFeed({
                   content: updated.content,
                   imageUrls: updated.images.map((i) => i.url),
                   video: updated.video,
+                  linkPreview: updated.linkPreview,
                   category: updated.category ?? 'kwento',
                 },
               },

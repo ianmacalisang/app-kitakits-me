@@ -100,11 +100,25 @@ async function ownedVideoId(
 
 // Comma-separated user ids the composer/edit forms submit — the collection's
 // beforeValidate rejects any id that isn't a mutual of the author.
-// Link preview snapshot — the composer sends nolink=1 when the author
-// dismissed the card. Whitelisted providers store just the normalized URL
-// (the card derives the iframe); other links get their OG tags scraped.
+// Link preview snapshot — the composer sends `link` = the URL whose card it
+// attached (the raw link was stripped from the text), nolink=1 when the
+// author dismissed it, and neither for clients that leave links inline —
+// those still get the first URL in the content scraped. Whitelisted embed
+// providers store just the normalized URL (the card derives the iframe);
+// other links get their OG tags scraped.
+const httpUrl = (value: string): boolean => {
+  try {
+    const u = new URL(withScheme(value))
+    return u.protocol === 'http:' || u.protocol === 'https:'
+  } catch {
+    return false
+  }
+}
+
 async function postLinkData(content: string, formData: FormData) {
-  const url = formData.get('nolink') ? null : firstUrl(content)
+  if (formData.get('nolink')) return null
+  const attached = String(formData.get('link') ?? '').trim()
+  const url = (attached && httpUrl(attached) && attached) || firstUrl(content)
   if (!url) return null
   if (getEmbed(url)) return { url: withScheme(url) }
   const preview = await scrapeLinkPreview(url)

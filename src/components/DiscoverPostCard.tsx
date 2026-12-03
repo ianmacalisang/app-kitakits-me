@@ -15,6 +15,7 @@ import { CommentsSheet } from './CommentsSheet'
 import { ChevronLeftIcon, ChevronRightIcon, CommentIcon } from './icons'
 import { ImageLightbox } from './ImageLightbox'
 import { LikeButton } from './LikeButton'
+import { LinkPreviewCard } from './LinkPreviewCard'
 import { PostVideo } from './PostVideo'
 import { RelativeTime } from './RelativeTime'
 import { ShareButton } from './ShareButton'
@@ -152,7 +153,7 @@ function ReelCard({ post, cardTint }: { post: PostCardData; cardTint: string }) 
           </div>
         </Link>
         {post.content && (
-          <p className="line-clamp-3 whitespace-pre-wrap text-sm leading-snug text-white/90">
+          <p className="line-clamp-3 break-words whitespace-pre-wrap text-sm leading-snug text-white/90">
             {post.content}
           </p>
         )}
@@ -278,7 +279,7 @@ function PhotoCard({ post, cardTint }: { post: PostCardData; cardTint: string })
       {/* Caption + timestamp — no action row on the public page */}
       <div className="px-4 pb-4 pt-3">
         {post.content && (
-          <p className="line-clamp-3 whitespace-pre-wrap text-sm leading-snug">
+          <p className="line-clamp-3 break-words whitespace-pre-wrap text-sm leading-snug">
             <Link
               href={`/@${post.authorUsername}`}
               className="mr-1.5 font-semibold hover:underline"
@@ -288,6 +289,7 @@ function PhotoCard({ post, cardTint }: { post: PostCardData; cardTint: string })
             {post.authorIsCreator && <CreatorMark />} {post.content}
           </p>
         )}
+        {post.linkPreview && <LinkPreviewCard link={post.linkPreview} className="mt-2.5" />}
         <p className="mt-1.5 text-[11px] font-medium uppercase tracking-wide text-neutral-400">
           <RelativeTime iso={post.createdAt} />
         </p>
@@ -339,6 +341,7 @@ function QuoteCard({ post, cardTint }: { post: PostCardData; cardTint: string })
           <TestimonialQuote content={post.content} />
         </div>
       )}
+      {post.linkPreview && <LinkPreviewCard link={post.linkPreview} className="mt-3.5" />}
 
       {/* Engagement rail + liker faces */}
       <div className="mt-3.5 flex items-center justify-between gap-3 border-t border-black/5 pt-3">

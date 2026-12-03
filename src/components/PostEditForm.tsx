@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useTransition } from 'react'
+import { useCallback, useEffect, useRef, useState, useTransition } from 'react'
 import { Upload } from 'tus-js-client'
 
 import { getPost, updatePost } from '@/actions/posts'
@@ -93,8 +93,14 @@ export function PostEditForm({
   onDoneAction: () => void
 }) {
   const [content, setContent] = useState(initialContent)
-  // Same link detection as the composer — seeds the post's existing card.
-  const link = useLinkPreview(content, initialLink)
+  // Same link detection as the composer — seeds the post's existing card,
+  // and strips the raw URL once a new card attaches.
+  const stripLink = useCallback((raw: string) => {
+    setContent((c) =>
+      c.replace(raw, '').replace(/[ \t]{2,}/g, ' ').replace(/\n{3,}/g, '\n\n').trim(),
+    )
+  }, [])
+  const link = useLinkPreview(content, initialLink, stripLink)
   const [visibility, setVisibility] = useState<PostVisibility>(initialVisibility)
   const [category, setCategory] = useState<PostCategory | null>(initialCategory)
   const [tagged, setTagged] = useState<PostTagData[]>(initialTagged)
@@ -293,6 +299,7 @@ export function PostEditForm({
     formData.set('visibility', visibility)
     formData.set('category', category ?? '')
     formData.set('tagged', tagged.map((u) => u.id).join(','))
+    if (link.attached) formData.set('link', link.attached.url)
     if (link.dismissed) formData.set('nolink', '1')
     for (const id of keptIds) formData.append('keepImage', String(id))
     for (const item of newImages) formData.append('image', item.file)
@@ -524,19 +531,17 @@ export function PostEditForm({
           )}
 
           {/* Link preview — same treatment as the composer */}
-          {link.url && !link.dismissed && (
+          {(link.attached || link.pending) && (
             <div className="px-3 pb-3">
-              {link.embed ? (
-                <LinkPreviewCard link={{ url: link.url }} onDismiss={link.dismiss} />
-              ) : link.preview ? (
-                <LinkPreviewCard link={link.preview} onDismiss={link.dismiss} />
-              ) : link.loading ? (
+              {link.attached ? (
+                <LinkPreviewCard link={link.attached} onDismiss={link.dismiss} />
+              ) : (
                 <div className="motion-safe:animate-pulse rounded-2xl border border-black/5 bg-white/50 p-3">
                   <div className="h-3 w-24 rounded bg-neutral-300/60" />
                   <div className="mt-2 h-4 w-3/4 rounded bg-neutral-300/60" />
                   <div className="mt-1.5 h-3 w-full rounded bg-neutral-200/60" />
                 </div>
-              ) : null}
+              )}
             </div>
           )}
         </div>

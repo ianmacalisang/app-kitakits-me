@@ -1,59 +1,90 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { fetchLinkPreview } from '@/actions/links'
-import { type EmbedInfo, getEmbed } from '@/lib/embed'
-import { type LinkPreviewData, firstUrl } from '@/lib/links'
+import { getEmbed } from '@/lib/embed'
+import { type LinkPreviewData, firstUrl, withScheme } from '@/lib/links'
 
 const DEBOUNCE_MS = 500
 
 export interface ComposerLink {
-  url: string | null
-  embed: EmbedInfo | null
-  preview: LinkPreviewData | null
-  loading: boolean
+  // Resolved card — embed or scraped OG data; the form renders + submits it.
+  attached: LinkPreviewData | null
+  // A URL was detected and is still resolving (debounce or fetch in flight).
+  pending: boolean
+  // The author dismissed the current card — the form sends nolink.
   dismissed: boolean
   dismiss: () => void
+  // Post succeeded — drop the card (and its raw) but keep suppressions.
+  reset: () => void
 }
 
-// Watches composer text for a URL and resolves what the post would attach:
-// whitelisted providers resolve synchronously to an iframe embed, other URLs
-// are debounce-scraped server-side for their OG card. `initial` seeds the
-// edit form's existing card so it doesn't flicker a rescan.
+// Watches composer text for a URL. Once a card resolves — synchronously for
+// whitelisted embed providers, debounce-scraped otherwise — `onAttach(raw)`
+// lets the form strip the raw URL from the text, and the card then lives in
+// `attached` independent of the content. Failed scrapes leave the text as-is
+// and don't retry; dismissed or failed URLs won't re-attach.
 export function useLinkPreview(
   content: string,
   initial?: LinkPreviewData | null,
+  onAttach?: (rawUrl: string) => void,
 ): ComposerLink {
   const url = useMemo(() => firstUrl(content), [content])
   const embed = useMemo(() => (url ? getEmbed(url) : null), [url])
-  const [fetched, setFetched] = useState<{ url: string; data: LinkPreviewData | null } | null>(
-    initial ? { url: url ?? initial.url, data: initial } : null,
-  )
-  // Dismissals are per-URL — editing the text to a different link revives it.
-  const [dismissedUrl, setDismissedUrl] = useState<string | null>(null)
+  const [attached, setAttached] = useState<LinkPreviewData | null>(initial ?? null)
+  // raw = the URL as written in the text (pre-redirect); the stored card's
+  // url may be the final resolved one.
+  const [attachedRaw, setAttachedRaw] = useState<string | null>(null)
+  const [suppressed, setSuppressed] = useState<Set<string>>(() => new Set())
+  const onAttachRef = useRef(onAttach)
+  useEffect(() => {
+    onAttachRef.current = onAttach
+  })
 
   useEffect(() => {
-    if (!url || embed || fetched?.url === url) return
+    if (attached || !url || suppressed.has(url)) return
     let cancelled = false
     const timer = setTimeout(() => {
+      if (embed) {
+        setAttached({ url: withScheme(url) })
+        setAttachedRaw(url)
+        onAttachRef.current?.(url)
+        return
+      }
       void fetchLinkPreview(url).then((data) => {
         if (cancelled) return
-        setFetched({ url, data })
+        if (data) {
+          setAttached(data)
+          setAttachedRaw(url)
+          onAttachRef.current?.(url)
+        } else {
+          setSuppressed((prev) => new Set(prev).add(url))
+        }
       })
     }, DEBOUNCE_MS)
     return () => {
       cancelled = true
       clearTimeout(timer)
     }
-  }, [url, embed, fetched?.url])
+  }, [url, embed, attached, suppressed])
 
   return {
-    url,
-    embed,
-    preview: fetched?.url === url ? fetched.data : null,
-    // Debounce + in-flight fetch both read as "loading" — the URL hasn't
-    // resolved to a card (or a failed scrape) yet.
-    loading: Boolean(url) && !embed && fetched?.url !== url,
-    dismissed: dismissedUrl === url,
-    dismiss: () => setDismissedUrl(url),
+    attached,
+    pending: !attached && url !== null && !suppressed.has(url),
+    dismissed: !attached && suppressed.size > 0,
+    dismiss: () => {
+      setSuppressed((prev) => {
+        const next = new Set(prev)
+        if (attachedRaw) next.add(attachedRaw)
+        if (attached?.url) next.add(attached.url)
+        if (url) next.add(url)
+        return next
+      })
+      setAttached(null)
+      setAttachedRaw(null)
+    },
+    reset: () => {
+      setAttached(null)
+      setAttachedRaw(null)
+    },
   }
 }

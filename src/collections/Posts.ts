@@ -64,8 +64,15 @@ export const Posts: CollectionConfig = {
         const image = data?.image ?? originalDoc?.image
         const video = data?.video ?? originalDoc?.video
         const sharedPost = data?.sharedPost ?? originalDoc?.sharedPost
+        const link = data?.link ?? originalDoc?.link
         const imageCount = Array.isArray(image) ? image.length : image ? 1 : 0
-        if ((!content || !content.trim()) && imageCount === 0 && !video && !sharedPost) {
+        if (
+          (!content || !content.trim()) &&
+          imageCount === 0 &&
+          !video &&
+          !sharedPost &&
+          !link
+        ) {
           throw new Error('A post must have text or an image.')
         }
 

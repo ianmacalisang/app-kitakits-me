@@ -103,9 +103,14 @@ export const CreatePost = memo(function CreatePost({
   const [tagOpen, setTagOpen] = useState(false)
   const [audienceOpen, setAudienceOpen] = useState(false)
   const [pending, startTransition] = useTransition()
-  // First URL in the body → live preview of the embed/OG card the post will
-  // carry. Dismissal is sent as nolink so the server skips the snapshot.
-  const link = useLinkPreview(content)
+  // First URL in the body → once the embed/OG card resolves it replaces the
+  // raw link in the text (Facebook-style). Dismissal is sent as nolink.
+  const stripLink = useCallback((raw: string) => {
+    setContent((c) =>
+      c.replace(raw, '').replace(/[ \t]{2,}/g, ' ').replace(/\n{3,}/g, '\n\n').trim(),
+    )
+  }, [])
+  const link = useLinkPreview(content, undefined, stripLink)
   const formRef = useRef<HTMLFormElement>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   const videoRef = useRef<HTMLInputElement>(null)
@@ -253,7 +258,10 @@ export const CreatePost = memo(function CreatePost({
   const remaining = MAX_CHARS - content.length
   const fill = Math.min(1, content.length / MAX_CHARS)
   const canPost =
-    Boolean(content.trim()) || images.length > 0 || (video?.videoId != null && !video.uploading)
+    Boolean(content.trim()) ||
+    images.length > 0 ||
+    (video?.videoId != null && !video.uploading) ||
+    link.attached !== null
 
   const close = useCallback(() => {
     if (closing) return
@@ -320,6 +328,7 @@ export const CreatePost = memo(function CreatePost({
           return null
         })
         setContent('')
+        link.reset()
         setTagged([])
         setError(null)
         setCategory('kwento')
@@ -552,25 +561,19 @@ export const CreatePost = memo(function CreatePost({
                       </div>
                     )}
 
-                    {/* Link preview — iframe for embed providers, OG card
-                        otherwise; dismissible, which suppresses the snapshot
-                        on the post. */}
-                    {link.url && !link.dismissed && (
+                    {/* Link preview — once resolved the card replaces the
+                        raw URL in the text; the X detaches it (nolink). */}
+                    {(link.attached || link.pending) && (
                       <div className="px-3 pb-3">
-                        {link.embed ? (
-                          <LinkPreviewCard
-                            link={{ url: link.url }}
-                            onDismiss={link.dismiss}
-                          />
-                        ) : link.preview ? (
-                          <LinkPreviewCard link={link.preview} onDismiss={link.dismiss} />
-                        ) : link.loading ? (
+                        {link.attached ? (
+                          <LinkPreviewCard link={link.attached} onDismiss={link.dismiss} />
+                        ) : (
                           <div className="motion-safe:animate-pulse rounded-2xl border border-black/5 bg-white/50 p-3">
                             <div className="h-3 w-24 rounded bg-neutral-300/60" />
                             <div className="mt-2 h-4 w-3/4 rounded bg-neutral-300/60" />
                             <div className="mt-1.5 h-3 w-full rounded bg-neutral-200/60" />
                           </div>
-                        ) : null}
+                        )}
                       </div>
                     )}
                   </div>
@@ -612,6 +615,9 @@ export const CreatePost = memo(function CreatePost({
                 <input type="hidden" name="visibility" value={visibility} />
                 <input type="hidden" name="category" value={category ?? ''} />
                 <input type="hidden" name="tagged" value={tagged.map((u) => u.id).join(',')} />
+                {link.attached && (
+                  <input type="hidden" name="link" value={link.attached.url} />
+                )}
                 {link.dismissed && <input type="hidden" name="nolink" value="1" />}
                 {video && !video.uploading && video.videoId !== null && (
                   <input type="hidden" name="video" value={video.videoId} />
