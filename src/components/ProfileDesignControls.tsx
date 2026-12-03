@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { toast } from '@/lib/events'
-import { compressImage } from '@/lib/image'
+import { compressImage, isMaybeImage } from '@/lib/image'
 import {
   PROFILE_ACCENTS,
   PROFILE_CARD_STYLES,
@@ -114,9 +114,9 @@ export function ProfileDesignControls({
   const shown = preview ?? (removed ? null : (backgroundUrl ?? null))
 
   const pickFile = async (file: File | null | undefined) => {
-    // Empty MIME is allowed through — Android pickers hand HEIC over that
-    // way; compressImage's null result is what actually reports undecodable.
-    if (!file || (file.type !== '' && !file.type.startsWith('image/'))) return
+    // Empty/generic MIME is allowed through — Android pickers hand photos
+    // over that way; compressImage's null result reports undecodable bytes.
+    if (!file || !isMaybeImage(file)) return
     const compressed = await compressImage(file, { maxSize: 1920 })
     if (!compressed || compressed.type.startsWith('image/hei')) {
       toast('This photo format is not supported — save as JPEG or PNG first.')

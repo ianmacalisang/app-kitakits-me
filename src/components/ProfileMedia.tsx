@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, useTransition, type ReactNode } from 'reac
 
 import { updateProfileMedia } from '@/actions/users'
 import { toCdnUrl } from '@/lib/cdn'
-import { compressImage } from '@/lib/image'
+import { compressImage, isMaybeImage } from '@/lib/image'
 import { Avatar } from './Avatar'
 import { BlurImage } from './BlurImage'
 import { CreatorMark } from './CreatorMark'
@@ -67,9 +67,9 @@ export function ProfileMedia({
   }, [avatarPreview])
 
   const upload = (kind: 'avatar' | 'cover', file: File | null | undefined) => {
-    // Empty MIME is allowed through — Android pickers hand HEIC over that
-    // way; compressImage's null result is what actually reports undecodable.
-    if (!file || (file.type !== '' && !file.type.startsWith('image/'))) return
+    // Empty/generic MIME is allowed through — Android pickers hand photos
+    // over that way; compressImage's null result reports undecodable bytes.
+    if (!file || !isMaybeImage(file)) return
     setError(null)
     const setPreview = kind === 'cover' ? setCoverPreview : setAvatarPreview
     startTransition(async () => {

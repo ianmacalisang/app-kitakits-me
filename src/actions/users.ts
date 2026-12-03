@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation'
 
 import { getCurrentUser } from '@/lib/auth'
 import { safeConnectPath } from '@/lib/connect-path'
+import { prepareImageFile } from '@/lib/imageFile'
 import { getPayloadClient } from '@/lib/payload'
 import {
   isProfileAccent,
@@ -44,15 +45,12 @@ export async function updateProfile(_prev: FormState, formData: FormData): Promi
 
   let avatarId: number | undefined
   if (file instanceof File && file.size > 0) {
+    const prepared = await prepareImageFile(file)
+    if (!prepared) return { error: 'That photo format is not supported.' }
     const media = await payload.create({
       collection: 'media',
       data: { alt: `${username || user.username} avatar` },
-      file: {
-        data: Buffer.from(await file.arrayBuffer()),
-        mimetype: file.type,
-        name: file.name,
-        size: file.size,
-      },
+      file: prepared,
       user,
       overrideAccess: false,
     })
@@ -61,15 +59,12 @@ export async function updateProfile(_prev: FormState, formData: FormData): Promi
 
   let coverId: number | undefined
   if (coverFile instanceof File && coverFile.size > 0) {
+    const prepared = await prepareImageFile(coverFile)
+    if (!prepared) return { error: 'That photo format is not supported.' }
     const media = await payload.create({
       collection: 'media',
       data: { alt: `${username || user.username} cover` },
-      file: {
-        data: Buffer.from(await coverFile.arrayBuffer()),
-        mimetype: coverFile.type,
-        name: coverFile.name,
-        size: coverFile.size,
-      },
+      file: prepared,
       user,
       overrideAccess: false,
     })
@@ -108,15 +103,12 @@ export async function updateProfileMedia(formData: FormData): Promise<FormState>
   for (const kind of ['avatar', 'cover'] as const) {
     const file = formData.get(kind)
     if (file instanceof File && file.size > 0) {
+      const prepared = await prepareImageFile(file)
+      if (!prepared) return { error: 'That photo format is not supported.' }
       const media = await payload.create({
         collection: 'media',
         data: { alt: `${user.username} ${kind}` },
-        file: {
-          data: Buffer.from(await file.arrayBuffer()),
-          mimetype: file.type,
-          name: file.name,
-          size: file.size,
-        },
+        file: prepared,
         user,
         overrideAccess: false,
       })
@@ -177,16 +169,12 @@ export async function updateProfileDesign(
   if (isProfileFont(font)) data.profileFont = font
 
   if (file instanceof File && file.size > 0) {
-    if (!file.type.startsWith('image/')) return { error: 'Background must be an image.' }
+    const prepared = await prepareImageFile(file)
+    if (!prepared) return { error: 'Background must be an image.' }
     const media = await payload.create({
       collection: 'media',
       data: { alt: `${user.username} profile background` },
-      file: {
-        data: Buffer.from(await file.arrayBuffer()),
-        mimetype: file.type,
-        name: file.name,
-        size: file.size,
-      },
+      file: prepared,
       user,
       overrideAccess: false,
     })
@@ -373,16 +361,13 @@ export async function updateAbout(formData: FormData): Promise<FormState> {
 
   // Uploads a file field to the media collection, returning the new media id.
   const uploadAboutImage = async (file: FormDataEntryValue | null): Promise<number | null> => {
-    if (!(file instanceof File) || file.size === 0 || !file.type.startsWith('image/')) return null
+    if (!(file instanceof File) || file.size === 0) return null
+    const prepared = await prepareImageFile(file)
+    if (!prepared) return null
     const media = await payload.create({
       collection: 'media',
       data: { alt: `${user.username} about photo` },
-      file: {
-        data: Buffer.from(await file.arrayBuffer()),
-        mimetype: file.type,
-        name: file.name,
-        size: file.size,
-      },
+      file: prepared,
       user,
       overrideAccess: false,
     })

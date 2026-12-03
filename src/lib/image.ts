@@ -5,6 +5,38 @@
 
 const SKIP_TYPES = new Set(['image/gif', 'image/svg+xml'])
 
+// Types Android content providers attach to real photos when they don't
+// report one — the bytes get sniffed to recover the actual format.
+const GENERIC_TYPES = new Set(['', 'application/octet-stream'])
+
+// File-picker gate for photo inputs: lets real images through, plus the
+// generic/empty MIME Android pickers attach to perfectly good photos —
+// compressImage sniffs those and reports undecodable bytes as null.
+export const isMaybeImage = (file: File): boolean =>
+  GENERIC_TYPES.has(file.type) || file.type.startsWith('image/')
+
+// Header-byte sniffing — enough to identify the common formats and recover
+// a MIME type the picker didn't supply.
+const sniffImageType = async (file: File): Promise<string | null> => {
+  const b = new Uint8Array(await file.slice(0, 16).arrayBuffer())
+  if (b[0] === 0xff && b[1] === 0xd8) return 'image/jpeg'
+  if (b[0] === 0x89 && b[1] === 0x50) return 'image/png'
+  if (b[0] === 0x47 && b[1] === 0x49 && b[2] === 0x46) return 'image/gif'
+  // RIFF container with a WEBP form type.
+  if (b[0] === 0x52 && b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50)
+    return 'image/webp'
+  // ISO-BMFF: 'ftyp' box at offset 4 followed by a brand code.
+  if (b[4] === 0x66 && b[5] === 0x74 && b[6] === 0x79 && b[7] === 0x70) {
+    const brand = String.fromCharCode(b[8], b[9], b[10], b[11])
+    if (/^(heic|heix|mif1|msf1)/.test(brand)) return 'image/heic'
+    if (/^(avif|avis)/.test(brand)) return 'image/avif'
+  }
+  // SVG is text — only trust an explicit markup opening.
+  const text = new TextDecoder().decode(b.slice(0, 8))
+  if (text.startsWith('<svg') || text.startsWith('<?xml')) return 'image/svg+xml'
+  return null
+}
+
 // iPhone photos arrive as HEIC — browsers other than Safari can't render
 // them, so always re-encode even when the file is already small enough.
 const FORCE_TYPES = new Set([
@@ -51,7 +83,18 @@ export async function compressImage(
     quality = 0.82,
   }: { maxSize?: number; targetBytes?: number; quality?: number } = {},
 ): Promise<File | null> {
-  if (SKIP_TYPES.has(file.type) || (file.type !== '' && !file.type.startsWith('image/'))) {
+  // Android pickers often report photos with an empty or generic MIME —
+  // sniff the header bytes and re-wrap so the rest of the pipeline (and the
+  // server's mimeTypes check) sees the real type.
+  if (GENERIC_TYPES.has(file.type)) {
+    const sniffed = await sniffImageType(file).catch(() => null)
+    if (sniffed) file = new File([file], file.name, { type: sniffed })
+  }
+  // Still generic — the bytes weren't recognized. Let the decoder try, but
+  // the raw file can never be uploaded: the server requires image/*.
+  const rawUnsafe = GENERIC_TYPES.has(file.type)
+
+  if (SKIP_TYPES.has(file.type) || (!rawUnsafe && !file.type.startsWith('image/'))) {
     return file
   }
 
@@ -59,9 +102,11 @@ export async function compressImage(
     const bitmap = await decodeBitmap(file)
     if (!bitmap) return null
 
-    // Small enough in both dimensions and bytes — keep the original.
+    // Small enough in both dimensions and bytes — keep the original, but
+    // only when the MIME is real; generic files must leave as WebP.
     if (
       !FORCE_TYPES.has(file.type) &&
+      !rawUnsafe &&
       Math.max(bitmap.width, bitmap.height) <= maxSize &&
       file.size <= targetBytes
     ) {
@@ -105,7 +150,8 @@ export async function compressImage(
     // HEIC and untyped sources can't go out raw — they render nowhere or
     // only on Safari — so for them the WebP re-encode is mandatory even when
     // it isn't smaller than the original.
-    if (!best || (best.size >= file.size && !couldBeHeic(file))) return file
+    if (!best) return rawUnsafe ? null : file
+    if (best.size >= file.size && !couldBeHeic(file) && !rawUnsafe) return file
 
     const name = file.name.replace(/\.[^.]+$/, '') || 'image'
     return new File([best], `${name}.webp`, { type: 'image/webp' })

@@ -6,7 +6,7 @@ import { createVideoUpload, discardVideo, markVideoUploaded } from '@/actions/vi
 import { CATEGORY_TINTS, type PostCategory, postCategory } from '@/lib/categories'
 import { toCdnUrl } from '@/lib/cdn'
 import { emitPostUpdated } from '@/lib/events'
-import { compressImage } from '@/lib/image'
+import { compressImage, isMaybeImage } from '@/lib/image'
 import type { LinkPreviewData } from '@/lib/links'
 import type { PostTagData, PostVideoData, PostVisibility } from '@/lib/serialize'
 
@@ -168,7 +168,7 @@ export function PostEditForm({
     if (!files) return
     const slots = MAX_IMAGES - keptIds.length - newImages.length
     const picked = Array.from(files)
-      .filter((f) => !f.type || f.type.startsWith('image/'))
+      .filter(isMaybeImage)
       .slice(0, Math.max(0, slots))
     if (picked.length === 0) return
     setError(null)

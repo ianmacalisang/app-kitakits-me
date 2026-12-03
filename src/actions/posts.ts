@@ -10,6 +10,7 @@ import { getEmbed } from '@/lib/embed'
 import { firstUrl, withScheme } from '@/lib/links'
 import { scrapeLinkPreview } from '@/lib/linkPreview'
 import { getMutualFollowIds } from '@/lib/chat'
+import { prepareImageFile } from '@/lib/imageFile'
 import { drizzleOf } from '@/lib/db'
 import { followerIds, pushLive } from '@/lib/live'
 import { getPayloadClient } from '@/lib/payload'
@@ -57,15 +58,14 @@ async function uploadImages(
   for (const entry of files.slice(0, MAX_IMAGES)) {
     if (!(entry instanceof File) || entry.size === 0) continue
     if (entry.size > MAX_IMAGE_BYTES) return { error: 'Each image must be 10 MB or smaller.' }
+    // Android pickers can deliver photos with an empty/generic MIME —
+    // prepareImageFile sniffs the bytes so the mimeTypes check passes.
+    const file = await prepareImageFile(entry)
+    if (!file) return { error: 'That image format is not supported.' }
     const media = await payload.create({
       collection: 'media',
       data: { alt: entry.name },
-      file: {
-        data: Buffer.from(await entry.arrayBuffer()),
-        mimetype: entry.type,
-        name: entry.name,
-        size: entry.size,
-      },
+      file,
       user,
       overrideAccess: false,
     })

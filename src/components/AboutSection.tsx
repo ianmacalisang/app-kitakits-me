@@ -15,7 +15,7 @@ import { updateAbout } from '@/actions/users'
 import { ABOUT_TEMPLATES, type AboutBlockSeed } from '@/lib/aboutTemplates'
 import { toCdnUrl } from '@/lib/cdn'
 import { getEmbed } from '@/lib/embed'
-import { compressImage } from '@/lib/image'
+import { compressImage, isMaybeImage } from '@/lib/image'
 import type { AboutBlockData } from '@/lib/serialize'
 
 import { BlurImage } from './BlurImage'
@@ -814,8 +814,9 @@ export function AboutEditor({
   }
 
   const pickImage = (index: number, file: File | undefined) => {
-    // Empty MIME allowed through — Android pickers hand HEIC over that way.
-    if (!file || (file.type !== '' && !file.type.startsWith('image/'))) return
+    // Empty/generic MIME allowed through — Android pickers hand photos over
+    // that way; compressImage sniffs the bytes and nulls undecodable ones.
+    if (!file || !isMaybeImage(file)) return
     void compressImage(file).then((compressed) => {
       if (!compressed || compressed.type.startsWith('image/hei')) {
         setError('This photo format is not supported — save as JPEG or PNG first.')
@@ -838,8 +839,9 @@ export function AboutEditor({
   const pickGalleryImages = (index: number, files: FileList | null) => {
     if (!files?.length) return
     Array.from(files).forEach((f) => {
-      // Empty MIME allowed through — Android pickers hand HEIC over that way.
-      if (f.type !== '' && !f.type.startsWith('image/')) return
+      // Empty/generic MIME allowed through — Android pickers hand photos
+      // over that way; compressImage sniffs and nulls undecodable bytes.
+      if (!isMaybeImage(f)) return
       void compressImage(f).then((compressed) => {
         if (!compressed || compressed.type.startsWith('image/hei')) {
           setError('This photo format is not supported — save as JPEG or PNG first.')

@@ -10,7 +10,7 @@ import { updateDefaultPostVisibility } from '@/actions/users'
 import { createVideoUpload, discardVideo, markVideoUploaded } from '@/actions/videos'
 import { CATEGORY_TINTS, type PostCategory, postCategory } from '@/lib/categories'
 import { toast } from '@/lib/events'
-import { compressImage } from '@/lib/image'
+import { compressImage, isMaybeImage } from '@/lib/image'
 import type { PostTagData, PostVisibility } from '@/lib/serialize'
 
 import { Avatar } from './Avatar'
@@ -138,7 +138,7 @@ export const CreatePost = memo(function CreatePost({
     if (!files) return
     const slots = MAX_IMAGES - images.length
     const picked = Array.from(files)
-      .filter((f) => !f.type || f.type.startsWith('image/'))
+      .filter(isMaybeImage)
       .slice(0, Math.max(0, slots))
     if (picked.length === 0) return
     setError(null)
