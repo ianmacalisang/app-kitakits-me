@@ -430,6 +430,15 @@ export interface Post {
   image?: (number | Media)[] | null;
   video?: (number | null) | Video;
   sharedPost?: (number | null) | Post;
+  link?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   /**
    * Mutuals tagged in this post — validated in beforeValidate.
    */
@@ -1516,6 +1525,7 @@ export interface PostsSelect<T extends boolean = true> {
   image?: T;
   video?: T;
   sharedPost?: T;
+  link?: T;
   taggedUsers?: T;
   pinned?: T;
   likeCount?: T;

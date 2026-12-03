@@ -16,6 +16,7 @@ import type { PostTagData, PostVisibility } from '@/lib/serialize'
 import { Avatar } from './Avatar'
 import { CategoryPicker } from './CategoryPicker'
 import { BlurImage } from './BlurImage'
+import { LinkPreviewCard } from './LinkPreviewCard'
 import { MutualTagSheet } from './MutualTagSheet'
 import {
   CheckIcon,
@@ -31,6 +32,7 @@ import {
   XIcon,
 } from './icons'
 import { Spinner } from './Spinner'
+import { useLinkPreview } from './useLinkPreview'
 import { useSheetDragClose } from './useSheetDrag'
 import { useVisualViewportSheet } from './useVisualViewportSheet'
 
@@ -101,6 +103,9 @@ export const CreatePost = memo(function CreatePost({
   const [tagOpen, setTagOpen] = useState(false)
   const [audienceOpen, setAudienceOpen] = useState(false)
   const [pending, startTransition] = useTransition()
+  // First URL in the body → live preview of the embed/OG card the post will
+  // carry. Dismissal is sent as nolink so the server skips the snapshot.
+  const link = useLinkPreview(content)
   const formRef = useRef<HTMLFormElement>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   const videoRef = useRef<HTMLInputElement>(null)
@@ -546,6 +551,28 @@ export const CreatePost = memo(function CreatePost({
                         ))}
                       </div>
                     )}
+
+                    {/* Link preview — iframe for embed providers, OG card
+                        otherwise; dismissible, which suppresses the snapshot
+                        on the post. */}
+                    {link.url && !link.dismissed && (
+                      <div className="px-3 pb-3">
+                        {link.embed ? (
+                          <LinkPreviewCard
+                            link={{ url: link.url }}
+                            onDismiss={link.dismiss}
+                          />
+                        ) : link.preview ? (
+                          <LinkPreviewCard link={link.preview} onDismiss={link.dismiss} />
+                        ) : link.loading ? (
+                          <div className="motion-safe:animate-pulse rounded-2xl border border-black/5 bg-white/50 p-3">
+                            <div className="h-3 w-24 rounded bg-neutral-300/60" />
+                            <div className="mt-2 h-4 w-3/4 rounded bg-neutral-300/60" />
+                            <div className="mt-1.5 h-3 w-full rounded bg-neutral-200/60" />
+                          </div>
+                        ) : null}
+                      </div>
+                    )}
                   </div>
 
                   {/* Tagged mutuals — removable chips, Facebook-style "with" */}
@@ -585,6 +612,7 @@ export const CreatePost = memo(function CreatePost({
                 <input type="hidden" name="visibility" value={visibility} />
                 <input type="hidden" name="category" value={category ?? ''} />
                 <input type="hidden" name="tagged" value={tagged.map((u) => u.id).join(',')} />
+                {link.dismissed && <input type="hidden" name="nolink" value="1" />}
                 {video && !video.uploading && video.videoId !== null && (
                   <input type="hidden" name="video" value={video.videoId} />
                 )}

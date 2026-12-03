@@ -13,6 +13,7 @@ import {
   mediaUrl,
   type PostCardData,
   relId,
+  toLinkPreview,
   toPostCardData,
   toVideoData,
 } from './serialize'
@@ -306,6 +307,7 @@ export async function hydratePosts(docs: Post[], viewer: User | null): Promise<P
           .map((m) => mediaUrl(m))
           .filter((u): u is string => Boolean(u)),
         video: isObj(shared.video) ? toVideoData(shared.video as Video) : undefined,
+        linkPreview: toLinkPreview(shared.link),
         category: isPostCategory(shared.category) ? shared.category : 'kwento',
         createdAt: shared.createdAt,
         authorName: shared.author.name,

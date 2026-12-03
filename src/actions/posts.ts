@@ -6,6 +6,9 @@ import type { Where } from 'payload'
 
 import { getCurrentUser } from '@/lib/auth'
 import { isPostCategory, type PostCategory } from '@/lib/categories'
+import { getEmbed } from '@/lib/embed'
+import { firstUrl, withScheme } from '@/lib/links'
+import { scrapeLinkPreview } from '@/lib/linkPreview'
 import { getMutualFollowIds } from '@/lib/chat'
 import { drizzleOf } from '@/lib/db'
 import { followerIds, pushLive } from '@/lib/live'
@@ -97,6 +100,17 @@ async function ownedVideoId(
 
 // Comma-separated user ids the composer/edit forms submit — the collection's
 // beforeValidate rejects any id that isn't a mutual of the author.
+// Link preview snapshot — the composer sends nolink=1 when the author
+// dismissed the card. Whitelisted providers store just the normalized URL
+// (the card derives the iframe); other links get their OG tags scraped.
+async function postLinkData(content: string, formData: FormData) {
+  const url = formData.get('nolink') ? null : firstUrl(content)
+  if (!url) return null
+  if (getEmbed(url)) return { url: withScheme(url) }
+  const preview = await scrapeLinkPreview(url)
+  return preview ?? { url: withScheme(url) }
+}
+
 const taggedIds = (value: FormDataEntryValue | null): number[] => [
   ...new Set(
     String(value ?? '')
@@ -123,6 +137,7 @@ export async function createPost(_prev: FormState, formData: FormData): Promise<
   if (!Array.isArray(uploaded)) return uploaded
   const imageIds = uploaded
   const videoId = await ownedVideoId(payload, user, formData.get('video'))
+  const link = await postLinkData(content, formData)
 
   try {
     await payload.create({
@@ -132,6 +147,7 @@ export async function createPost(_prev: FormState, formData: FormData): Promise<
         category,
         content: content || undefined,
         image: imageIds,
+        link,
         taggedUsers: taggedIds(formData.get('tagged')),
         video: videoId,
         visibility,
@@ -190,6 +206,7 @@ export async function updatePost(postId: number, formData: FormData): Promise<Fo
   const videoId = await ownedVideoId(payload, user, formData.get('video'))
   // 'tagged' absent means the edit left tags alone — the form always sends it.
   const rawTagged = formData.get('tagged')
+  const link = await postLinkData(content, formData)
 
   try {
     await payload.update({
@@ -200,6 +217,7 @@ export async function updatePost(postId: number, formData: FormData): Promise<Fo
         content,
         visibility,
         image: [...keepIds, ...newIds],
+        link,
         ...(rawTagged === null ? {} : { taggedUsers: taggedIds(rawTagged) }),
         video: videoId,
       },

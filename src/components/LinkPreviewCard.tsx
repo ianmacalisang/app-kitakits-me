@@ -1,0 +1,90 @@
+'use client'
+
+import { getEmbed } from '@/lib/embed'
+import type { LinkPreviewData } from '@/lib/links'
+
+import { BlurImage } from './BlurImage'
+import { XIcon } from './icons'
+
+// Link attachment under a post — whitelisted providers get an iframe embed,
+// everything else renders the scraped OG card. `onDismiss` is only passed by
+// the composer/edit forms, where the card previews what will be attached.
+export function LinkPreviewCard({
+  link,
+  onDismiss,
+  className = '',
+}: {
+  link: LinkPreviewData
+  onDismiss?: () => void
+  className?: string
+}) {
+  const embed = getEmbed(link.url)
+
+  const dismissButton = onDismiss && (
+    <button
+      type="button"
+      onClick={onDismiss}
+      aria-label="Remove link preview"
+      className="absolute right-2 top-2 z-10 flex h-7 w-7 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur transition-transform hover:scale-105 active:scale-95"
+    >
+      <XIcon className="h-3.5 w-3.5" />
+    </button>
+  )
+
+  if (embed) {
+    return (
+      <div className={`relative ${className}`}>
+        {dismissButton}
+        <iframe
+          src={embed.embedUrl}
+          title={`${embed.provider} embed`}
+          loading="lazy"
+          allowFullScreen
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+          sandbox="allow-scripts allow-same-origin allow-popups allow-presentation"
+          referrerPolicy="no-referrer-when-downgrade"
+          className={`w-full rounded-2xl border-0 bg-black/5 shadow-sm ring-1 ring-black/5 ${embed.frameClass}`}
+        />
+      </div>
+    )
+  }
+
+  let host = link.url
+  try {
+    host = new URL(link.url).hostname.replace(/^www\./, '')
+  } catch {
+    // keep the raw url as the label
+  }
+
+  return (
+    <div className={`relative ${className}`}>
+      {dismissButton}
+      <a
+        href={link.url}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="block overflow-hidden rounded-2xl border border-black/5 bg-white/70 transition-colors hover:bg-white"
+      >
+        {link.image && (
+          <BlurImage
+            src={link.image}
+            alt=""
+            referrerPolicy="no-referrer"
+            className="max-h-64 w-full object-cover"
+          />
+        )}
+        <div className="p-3">
+          <p className="text-xs uppercase tracking-wide text-neutral-500">
+            {link.siteName || host}
+          </p>
+          <p className="mt-0.5 line-clamp-2 text-sm font-semibold">{link.title || host}</p>
+          {link.description && (
+            <p className="mt-0.5 line-clamp-2 text-xs leading-snug text-neutral-600">
+              {link.description}
+            </p>
+          )}
+        </div>
+      </a>
+    </div>
+  )
+}

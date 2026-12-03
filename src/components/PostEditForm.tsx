@@ -7,10 +7,12 @@ import { CATEGORY_TINTS, type PostCategory, postCategory } from '@/lib/categorie
 import { toCdnUrl } from '@/lib/cdn'
 import { emitPostUpdated } from '@/lib/events'
 import { compressImage } from '@/lib/image'
+import type { LinkPreviewData } from '@/lib/links'
 import type { PostTagData, PostVideoData, PostVisibility } from '@/lib/serialize'
 
 import { BlurImage } from './BlurImage'
 import { CategoryPicker } from './CategoryPicker'
+import { LinkPreviewCard } from './LinkPreviewCard'
 import { MutualTagSheet } from './MutualTagSheet'
 import {
   CheckIcon,
@@ -25,6 +27,7 @@ import {
   XIcon,
 } from './icons'
 import { Spinner } from './Spinner'
+import { useLinkPreview } from './useLinkPreview'
 
 const MAX_IMAGES = 10
 const MAX_CHARS = 2000
@@ -74,6 +77,7 @@ export function PostEditForm({
   initialVisibility = 'public',
   initialCategory = null,
   initialTagged = [],
+  initialLink = null,
   images: initialImages,
   video: initialVideo,
   onDoneAction,
@@ -83,11 +87,14 @@ export function PostEditForm({
   initialVisibility?: PostVisibility
   initialCategory?: PostCategory | null
   initialTagged?: PostTagData[]
+  initialLink?: LinkPreviewData | null
   images: { id: number; url: string }[]
   video?: PostVideoData
   onDoneAction: () => void
 }) {
   const [content, setContent] = useState(initialContent)
+  // Same link detection as the composer — seeds the post's existing card.
+  const link = useLinkPreview(content, initialLink)
   const [visibility, setVisibility] = useState<PostVisibility>(initialVisibility)
   const [category, setCategory] = useState<PostCategory | null>(initialCategory)
   const [tagged, setTagged] = useState<PostTagData[]>(initialTagged)
@@ -286,6 +293,7 @@ export function PostEditForm({
     formData.set('visibility', visibility)
     formData.set('category', category ?? '')
     formData.set('tagged', tagged.map((u) => u.id).join(','))
+    if (link.dismissed) formData.set('nolink', '1')
     for (const id of keptIds) formData.append('keepImage', String(id))
     for (const item of newImages) formData.append('image', item.file)
     const videoId = video?.videoId ?? (initialVideo && keepVideo ? initialVideo.id : null)
@@ -512,6 +520,23 @@ export function PostEditForm({
                   </button>
                 </div>
               ))}
+            </div>
+          )}
+
+          {/* Link preview — same treatment as the composer */}
+          {link.url && !link.dismissed && (
+            <div className="px-3 pb-3">
+              {link.embed ? (
+                <LinkPreviewCard link={{ url: link.url }} onDismiss={link.dismiss} />
+              ) : link.preview ? (
+                <LinkPreviewCard link={link.preview} onDismiss={link.dismiss} />
+              ) : link.loading ? (
+                <div className="motion-safe:animate-pulse rounded-2xl border border-black/5 bg-white/50 p-3">
+                  <div className="h-3 w-24 rounded bg-neutral-300/60" />
+                  <div className="mt-2 h-4 w-3/4 rounded bg-neutral-300/60" />
+                  <div className="mt-1.5 h-3 w-full rounded bg-neutral-200/60" />
+                </div>
+              ) : null}
             </div>
           )}
         </div>

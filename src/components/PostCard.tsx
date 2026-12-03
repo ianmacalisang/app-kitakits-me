@@ -46,6 +46,7 @@ import {
 } from './icons'
 import { ExpandableText } from './ExpandableText'
 import { LikeButton } from './LikeButton'
+import { LinkPreviewCard } from './LinkPreviewCard'
 import { RelativeTime } from './RelativeTime'
 import { SaveButton } from './SaveButton'
 import { ShareButton } from './ShareButton'
@@ -456,11 +457,15 @@ export const PostCard = memo(function PostCard({
           )}
           {post.sharedPost.imageUrls.length > 0 && <PostImages urls={post.sharedPost.imageUrls} />}
           {post.sharedPost.video && <PostVideo video={post.sharedPost.video} />}
+          {post.sharedPost.linkPreview && (
+            <LinkPreviewCard link={post.sharedPost.linkPreview} className="mt-2" />
+          )}
         </div>
       ) : (
         <>
           {post.content && <ExpandableText content={post.content} className="mt-3 text-sm" />}
 
+          {post.linkPreview && <LinkPreviewCard link={post.linkPreview} className="mt-3" />}
           {imageUrls.length > 0 && <PostImages urls={imageUrls} />}
           {post.video && <PostVideo video={post.video} />}
         </>
@@ -622,6 +627,7 @@ export const PostCard = memo(function PostCard({
                 initialVisibility={post.visibility}
                 initialCategory={post.category}
                 initialTagged={post.taggedUsers ?? []}
+                initialLink={post.linkPreview}
                 images={post.images}
                 video={post.video}
                 onDoneAction={closeEdit}

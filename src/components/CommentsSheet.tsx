@@ -15,6 +15,7 @@ import { CategoryChip, RepostBadge } from './CategoryChip'
 import { CommentForm } from './CommentForm'
 import { CommentList } from './CommentList'
 import { ExpandableText } from './ExpandableText'
+import { LinkPreviewCard } from './LinkPreviewCard'
 import { LockIcon, TagIcon, UsersIcon, XIcon } from './icons'
 import { LoadSentinel } from './LoadSentinel'
 import { PostImages } from './PostImages'
@@ -386,10 +387,14 @@ const SheetPost = memo(function SheetPost({ post }: { post: PostCardData }) {
           )}
           {post.sharedPost.imageUrls.length > 0 && <PostImages urls={post.sharedPost.imageUrls} />}
           {post.sharedPost.video && <PostVideo video={post.sharedPost.video} />}
+          {post.sharedPost.linkPreview && (
+            <LinkPreviewCard link={post.sharedPost.linkPreview} className="mt-2" />
+          )}
         </div>
       ) : (
         <>
           {post.content && <ExpandableText content={post.content} className="mt-2.5 text-sm" />}
+          {post.linkPreview && <LinkPreviewCard link={post.linkPreview} className="mt-2.5" />}
           <PostImages urls={post.images.map((i) => i.url)} />
           {post.video && <PostVideo video={post.video} />}
         </>

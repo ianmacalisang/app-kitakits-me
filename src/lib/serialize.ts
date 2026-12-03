@@ -19,6 +19,7 @@ import type {
 
 import { streamHostname } from './bunny'
 import { type PostCategory, isPostCategory } from './categories'
+import type { LinkPreviewData } from './links'
 import { toCdnUrl } from './cdn'
 import { levelForPoints, type LevelInfo } from './levels'
 import { isActiveSupporter } from './subscription'
@@ -102,6 +103,25 @@ export function toVideoData(video: Video): PostVideoData {
   }
 }
 
+// Narrows a post's `link` json field into card data — anything malformed
+// drops to undefined and no card renders.
+export function toLinkPreview(value: unknown): LinkPreviewData | undefined {
+  if (!isObj(value)) return undefined
+  const url = typeof value.url === 'string' ? value.url : undefined
+  if (!url) return undefined
+  const str = (key: string) => {
+    const v = value[key]
+    return typeof v === 'string' && v ? v : undefined
+  }
+  return {
+    url,
+    title: str('title'),
+    description: str('description'),
+    image: str('image'),
+    siteName: str('siteName'),
+  }
+}
+
 // The original post embedded inside a share — read-only display data.
 export interface EmbeddedPostData {
   id: number
@@ -109,6 +129,7 @@ export interface EmbeddedPostData {
   content: string | null
   imageUrls: string[]
   video?: PostVideoData
+  linkPreview?: LinkPreviewData
   category: PostCategory
   createdAt: string
   authorName: string
@@ -130,6 +151,7 @@ export interface PostCardData {
   content: string | null
   images: { id: number; url: string }[]
   video?: PostVideoData
+  linkPreview?: LinkPreviewData
   createdAt: string
   authorName: string
   authorUsername: string
@@ -201,6 +223,7 @@ export function toPostCardData(
     content: post.content ?? null,
     images,
     video: isObj(post.video) ? toVideoData(post.video as Video) : undefined,
+    linkPreview: toLinkPreview(post.link),
     createdAt: post.createdAt,
     authorName: author.name,
     authorUsername: author.username,

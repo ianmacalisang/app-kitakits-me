@@ -138,6 +138,13 @@ export const Posts: CollectionConfig = {
       relationTo: 'posts',
       index: true,
     },
+    // First link detected in the content, snapshotted at post time —
+    // { url, title?, description?, image?, siteName? }. Whitelisted embed
+    // providers store only the url; the card derives the iframe from it.
+    {
+      name: 'link',
+      type: 'json',
+    },
     {
       name: 'taggedUsers',
       type: 'relationship',
