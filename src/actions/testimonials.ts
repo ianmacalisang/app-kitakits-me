@@ -3,7 +3,6 @@
 import { redirect } from 'next/navigation'
 
 import { getCurrentUser } from '@/lib/auth'
-import { getTopBadgesForUsers } from '@/lib/gamification'
 import { getPayloadClient } from '@/lib/payload'
 import { type Paged, type TestimonialData, toTestimonialData } from '@/lib/serialize'
 
@@ -14,28 +13,10 @@ const errorMessage = (err: unknown) =>
 
 const PAGE_SIZE = 20
 
-const relId = (value: unknown): number | null => {
-  if (typeof value === 'number') return value
-  if (typeof value === 'object' && value !== null) return (value as { id: number }).id
-  return null
-}
-
-const serialize = async (
-  payload: Awaited<ReturnType<typeof getPayloadClient>>,
+const serialize = (
   docs: Parameters<typeof toTestimonialData>[0][],
   viewer: Parameters<typeof toTestimonialData>[1],
-) => {
-  const topBadges = await getTopBadgesForUsers(
-    payload,
-    docs.map((doc) => relId(doc.author)).filter((id): id is number => id !== null),
-  )
-  return docs
-    .map((doc) => {
-      const authorId = relId(doc.author)
-      return toTestimonialData(doc, viewer, authorId ? topBadges.get(authorId) : undefined)
-    })
-    .filter((t): t is TestimonialData => t !== null)
-}
+) => docs.map((doc) => toTestimonialData(doc, viewer)).filter((t): t is TestimonialData => t !== null)
 
 // Approved testimonials shown on a profile's Testimonials tab. Signed-out
 // callers (public page) get the same approved-only list — callers are
@@ -56,7 +37,7 @@ export async function getTestimonials(userId: number, page = 1): Promise<Paged<T
     ...(user ? { user, overrideAccess: false as const } : {}),
   })
 
-  return { items: await serialize(payload, result.docs, user), hasMore: result.hasNextPage }
+  return { items: serialize(result.docs, user), hasMore: result.hasNextPage }
 }
 
 // The viewer's own testimonial on a profile, whatever its status — drives the
@@ -79,9 +60,7 @@ export async function getMyTestimonialFor(recipientId: number): Promise<Testimon
 
   const doc = result.docs[0]
   if (!doc) return null
-  const authorId = relId(doc.author)
-  const topBadges = authorId ? await getTopBadgesForUsers(payload, [authorId]) : null
-  return toTestimonialData(doc, user, authorId ? topBadges?.get(authorId) : undefined)
+  return toTestimonialData(doc, user)
 }
 
 // Testimonials addressed to the viewer — 'pending' is the review queue,
@@ -113,7 +92,7 @@ export async function getReceivedTestimonials(
     overrideAccess: false,
   })
 
-  return { items: await serialize(payload, result.docs, user), hasMore: result.hasNextPage }
+  return { items: serialize(result.docs, user), hasMore: result.hasNextPage }
 }
 
 // Testimonials the viewer wrote for other people, with their live status.
@@ -133,7 +112,7 @@ export async function getWrittenTestimonials(page = 1): Promise<Paged<Testimonia
     overrideAccess: false,
   })
 
-  return { items: await serialize(payload, result.docs, user), hasMore: result.hasNextPage }
+  return { items: serialize(result.docs, user), hasMore: result.hasNextPage }
 }
 
 export async function createTestimonial(recipientId: number, content: string): Promise<FormState> {

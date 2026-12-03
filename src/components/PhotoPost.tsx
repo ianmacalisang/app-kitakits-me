@@ -9,7 +9,7 @@ import type { PostCardData } from '@/lib/serialize'
 import { CATEGORY_TINTS, postCategory } from '@/lib/categories'
 
 import { Avatar } from './Avatar'
-import { BadgeMark } from './BadgeMark'
+import { CreatorMark } from './CreatorMark'
 import { CategoryChip } from './CategoryChip'
 import { BlurImage } from './BlurImage'
 import { CommentsSheet } from './CommentsSheet'
@@ -65,7 +65,7 @@ export const PhotoPost = memo(function PhotoPost({ post }: { post: PostCardData 
           <Avatar src={post.authorAvatarUrl} name={post.authorName} size="sm" />
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold">
-              {post.authorName} <BadgeMark badge={post.authorBadge} />
+              {post.authorName} {post.authorIsCreator && <CreatorMark />}
             </p>
             <p className="truncate text-xs text-neutral-500">
               @{post.authorUsername}
@@ -236,7 +236,7 @@ export const PhotoPost = memo(function PhotoPost({ post }: { post: PostCardData 
             >
               {post.authorName}
             </Link>
-            <BadgeMark badge={post.authorBadge} /> {post.content}
+            {post.authorIsCreator && <CreatorMark />} {post.content}
           </p>
         )}
         {post.commentCount > 0 && (

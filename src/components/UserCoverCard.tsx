@@ -5,10 +5,9 @@ import { toCdnUrl } from '@/lib/cdn'
 import type { UserCardData } from '@/lib/serialize'
 
 import { Avatar } from './Avatar'
-import { BadgeMark } from './BadgeMark'
 import { BlurImage } from './BlurImage'
+import { CreatorMark } from './CreatorMark'
 import { FollowButton } from './FollowButton'
-import { TrophyIcon } from './icons'
 
 // Compact cover-card — the cover image fills the whole card and the
 // avatar, name, and follow button float on a scrim. Used by Explore and
@@ -57,7 +56,7 @@ export const UserCoverCard = memo(function UserCoverCard({
         </Link>
         <Link href={href} className="pointer-events-auto mt-1.5 block max-w-full hover:underline">
           <p className="truncate text-sm font-semibold text-white drop-shadow-sm">
-            {user.name} <BadgeMark badge={user.topBadge} light />
+            {user.name} {user.isCreator && <CreatorMark light />}
           </p>
         </Link>
         <p className="w-full truncate text-xs text-white/75">
@@ -69,13 +68,6 @@ export const UserCoverCard = memo(function UserCoverCard({
             </>
           )}
         </p>
-        <span
-          title={`${user.points} pts · ${user.level.name}`}
-          className="mt-1 inline-flex items-center gap-1 rounded-full bg-white/15 px-1.5 py-0.5 text-[10px] font-semibold text-white ring-1 ring-inset ring-white/25 backdrop-blur"
-        >
-          <TrophyIcon className="h-2.5 w-2.5" />
-          {user.level.name}
-        </span>
         {!isPublicPage && !user.isSelf && (
           <div className="pointer-events-auto mt-2.5 w-full [&_button]:w-full [&_button]:py-1.5 [&_button]:text-xs">
             <FollowButton

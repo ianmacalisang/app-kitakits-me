@@ -14,7 +14,7 @@ import { SettingsTabs } from '@/components/SettingsTabs'
 import { getCurrentUser } from '@/lib/auth'
 import { getPayloadClient } from '@/lib/payload'
 import { avatarUrl, coverUrl } from '@/lib/serialize'
-import { tierOf } from '@/lib/subscription'
+import { isActiveSupporter, tierOf } from '@/lib/subscription'
 import { SETTINGS_TABS, type SettingsTab } from '@/lib/tabs'
 
 export const metadata = { title: 'Settings' }
@@ -73,6 +73,7 @@ export default async function SettingsPage({
                   coverUrl={coverUrl(fullUser)}
                   name={fullUser.name}
                   username={fullUser.username}
+                  isCreator={isActiveSupporter(fullUser)}
                 >
                   <Link
                     href={profileHref}

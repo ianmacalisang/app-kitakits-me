@@ -21,17 +21,11 @@ import type {
 
 import { drizzleOf } from './db'
 import type { FollowGraph } from './followGraph'
-import { getTopBadgesForUsers, toBadgeData } from './gamification'
+import { toBadgeData } from './gamification'
 import { getPayloadClient } from './payload'
 import { hydratePosts } from './posts'
-import {
-  type ActivityData,
-  type BadgeData,
-  type Paged,
-  avatarUrl,
-  relId,
-  snippet,
-} from './serialize'
+import { type ActivityData, type Paged, avatarUrl, relId, snippet } from './serialize'
+import { isActiveSupporter } from './subscription'
 
 const ACTIVITY_PAGE_SIZE = 20
 
@@ -104,30 +98,25 @@ const asUser = (value: unknown): User | null => (isUser(value) ? value : null)
 
 const asPost = (value: unknown): Post | null => (isPost(value) ? value : null)
 
-type BadgeMap = Map<number, BadgeData>
-
-const badgeFor = (badges: BadgeMap | null, user: User | null | undefined) =>
-  user ? badges?.get(user.id) : undefined
-
-const actorFields = (actor: User, badges: BadgeMap | null) => ({
+const actorFields = (actor: User) => ({
   actorName: actor.name,
   actorUsername: actor.username,
   actorAvatarUrl: avatarUrl(actor),
-  actorBadge: badgeFor(badges, actor),
+  actorIsCreator: isActiveSupporter(actor),
 })
 
-const postFields = (post: Post, badges: BadgeMap | null) => {
+const postFields = (post: Post) => {
   const author = asUser(post.author)
   return {
     postId: post.id,
     postSnippet: snippet(post),
     postAuthorName: author?.name,
     postAuthorUsername: author?.username,
-    postAuthorBadge: badgeFor(badges, author),
+    postAuthorIsCreator: author ? isActiveSupporter(author) : undefined,
   }
 }
 
-const toLikeActivity = (like: Like, badges: BadgeMap | null): ActivityData | null => {
+const toLikeActivity = (like: Like): ActivityData | null => {
   const actor = asUser(like.user)
   const post = asPost(like.post)
   if (!actor || !post) return null
@@ -135,12 +124,12 @@ const toLikeActivity = (like: Like, badges: BadgeMap | null): ActivityData | nul
     id: `like-${like.id}`,
     type: 'like',
     createdAt: like.createdAt,
-    ...actorFields(actor, badges),
-    ...postFields(post, badges),
+    ...actorFields(actor),
+    ...postFields(post),
   }
 }
 
-const toCommentActivity = (comment: Comment, badges: BadgeMap | null): ActivityData | null => {
+const toCommentActivity = (comment: Comment): ActivityData | null => {
   const actor = asUser(comment.author)
   const post = asPost(comment.post)
   if (!actor || !post) return null
@@ -148,13 +137,13 @@ const toCommentActivity = (comment: Comment, badges: BadgeMap | null): ActivityD
     id: `comment-${comment.id}`,
     type: 'comment',
     createdAt: comment.createdAt,
-    ...actorFields(actor, badges),
-    ...postFields(post, badges),
+    ...actorFields(actor),
+    ...postFields(post),
     commentSnippet: snippet(comment),
   }
 }
 
-const toFollowActivity = (follow: Follow, badges: BadgeMap | null): ActivityData | null => {
+const toFollowActivity = (follow: Follow): ActivityData | null => {
   const actor = asUser(follow.follower)
   const target = asUser(follow.following)
   if (!actor || !target) return null
@@ -162,18 +151,15 @@ const toFollowActivity = (follow: Follow, badges: BadgeMap | null): ActivityData
     id: `follow-${follow.id}`,
     type: 'follow',
     createdAt: follow.createdAt,
-    ...actorFields(actor, badges),
+    ...actorFields(actor),
     targetName: target.name,
     targetUsername: target.username,
     targetAvatarUrl: avatarUrl(target),
-    targetBadge: badgeFor(badges, target),
+    targetIsCreator: isActiveSupporter(target),
   }
 }
 
-const toTestimonialActivity = (
-  testimonial: Testimonial,
-  badges: BadgeMap | null,
-): ActivityData | null => {
+const toTestimonialActivity = (testimonial: Testimonial): ActivityData | null => {
   const actor = asUser(testimonial.author)
   const target = asUser(testimonial.recipient)
   if (!actor || !target) return null
@@ -181,16 +167,16 @@ const toTestimonialActivity = (
     id: `testimonial-${testimonial.id}`,
     type: 'testimonial',
     createdAt: testimonial.createdAt,
-    ...actorFields(actor, badges),
+    ...actorFields(actor),
     targetName: target.name,
     targetUsername: target.username,
     targetAvatarUrl: avatarUrl(target),
-    targetBadge: badgeFor(badges, target),
+    targetIsCreator: isActiveSupporter(target),
     testimonialSnippet: snippet(testimonial),
   }
 }
 
-const toBadgeActivity = (award: UserBadge, badges: BadgeMap | null): ActivityData | null => {
+const toBadgeActivity = (award: UserBadge): ActivityData | null => {
   const actor = asUser(award.user)
   const badgeEarned = toBadgeData(award)
   if (!actor || !badgeEarned) return null
@@ -198,12 +184,12 @@ const toBadgeActivity = (award: UserBadge, badges: BadgeMap | null): ActivityDat
     id: `badge-${award.id}`,
     type: 'badge',
     createdAt: award.createdAt,
-    ...actorFields(actor, badges),
+    ...actorFields(actor),
     badgeEarned,
   }
 }
 
-const toProfileViewActivity = (view: ProfileView, badges: BadgeMap | null): ActivityData | null => {
+const toProfileViewActivity = (view: ProfileView): ActivityData | null => {
   const actor = asUser(view.viewer)
   if (!actor) return null
   return {
@@ -211,7 +197,7 @@ const toProfileViewActivity = (view: ProfileView, badges: BadgeMap | null): Acti
     type: 'profile_view',
     // updatedAt is the latest visit — re-views resurface the row.
     createdAt: view.updatedAt,
-    ...actorFields(actor, badges),
+    ...actorFields(actor),
   }
 }
 
@@ -222,7 +208,6 @@ const toHangoutJoinActivity = (
   cardRooms: Map<number, CardRoom>,
   nhieRooms: Map<number, NhieRoom>,
   spinRooms: Map<number, SpinRoom>,
-  badges: BadgeMap | null,
   viewerId: number,
   mutualIds: Set<number>,
 ): ActivityData | null => {
@@ -254,11 +239,11 @@ const toHangoutJoinActivity = (
     type: 'hangout_join',
     // updatedAt is the latest join — re-joins resurface the row.
     createdAt: join.updatedAt,
-    ...actorFields(actor, badges),
+    ...actorFields(actor),
     targetName: inviter?.name,
     targetUsername: inviter?.username,
     targetAvatarUrl: inviter ? avatarUrl(inviter) : undefined,
-    targetBadge: badgeFor(badges, inviter),
+    targetIsCreator: inviter ? isActiveSupporter(inviter) : undefined,
     videokeRoomId: videoke?.id,
     videokeRoomName: videoke ? name : undefined,
     cardRoomId: cards?.id,
@@ -654,47 +639,26 @@ export async function getFollowingActivities(
   const joinNhieRoomMap = new Map(joinNhieRooms.docs.map((r) => [r.id, r]))
   const joinSpinRoomMap = new Map(joinSpinRooms.docs.map((r) => [r.id, r]))
 
-  // One badge lookup for every named user — actors, post authors, and targets.
-  const badgeUserIds = new Set<number>()
-  const collect = (...users: (User | null)[]) => {
-    for (const u of users) if (u) badgeUserIds.add(u.id)
-  }
-  for (const like of likes.docs) collect(asUser(like.user), asUser(asPost(like.post)?.author))
-  for (const comment of comments.docs)
-    collect(asUser(comment.author), asUser(asPost(comment.post)?.author))
-  for (const follow of follows.docs) collect(asUser(follow.follower), asUser(follow.following))
-  for (const testimonial of testimonials.docs)
-    collect(asUser(testimonial.author), asUser(testimonial.recipient))
-  for (const award of badgeAwards.docs) collect(asUser(award.user))
-  for (const view of profileViews.docs) collect(asUser(view.viewer))
-  for (const join of hangoutJoins.docs)
-    collect(
-      joinUserMap.get(relId(join.user) ?? -1) ?? null,
-      joinUserMap.get(relId(join.invitedBy) ?? -1) ?? null,
-    )
-  const topBadges = await getTopBadgesForUsers(payload, [...badgeUserIds])
-  mark('badges')
-
   const entries = [
     ...likes.docs.map((like) => ({
-      data: toLikeActivity(like, topBadges),
+      data: toLikeActivity(like),
       post: asPost(like.post),
     })),
     ...comments.docs.map((comment) => ({
-      data: toCommentActivity(comment, topBadges),
+      data: toCommentActivity(comment),
       post: asPost(comment.post),
     })),
-    ...follows.docs.map((follow) => ({ data: toFollowActivity(follow, topBadges), post: null })),
+    ...follows.docs.map((follow) => ({ data: toFollowActivity(follow), post: null })),
     ...testimonials.docs.map((testimonial) => ({
-      data: toTestimonialActivity(testimonial, topBadges),
+      data: toTestimonialActivity(testimonial),
       post: null,
     })),
     ...badgeAwards.docs.map((award) => ({
-      data: toBadgeActivity(award, topBadges),
+      data: toBadgeActivity(award),
       post: null,
     })),
     ...profileViews.docs.map((view) => ({
-      data: toProfileViewActivity(view, topBadges),
+      data: toProfileViewActivity(view),
       post: null,
     })),
     ...hangoutJoins.docs.map((join) => ({
@@ -705,7 +669,6 @@ export async function getFollowingActivities(
         joinCardRoomMap,
         joinNhieRoomMap,
         joinSpinRoomMap,
-        topBadges,
         viewer.id,
         mutualSet,
       ),

@@ -6,7 +6,6 @@ import type { Payload } from 'payload'
 
 import { getCurrentUser } from '@/lib/auth'
 import { drizzleOf } from '@/lib/db'
-import { getTopBadgesForUsers } from '@/lib/gamification'
 import { getPayloadClient } from '@/lib/payload'
 import { relId, type CommentData, type Paged, toCommentData } from '@/lib/serialize'
 
@@ -86,33 +85,14 @@ export async function getComments(
     ...(user ? { user, overrideAccess: false as const } : {}),
   })
 
-  const [topBadges, replyCounts] = await Promise.all([
-    getTopBadgesForUsers(
-      payload,
-      comments.docs.map((comment) =>
-        typeof comment.author === 'object' && comment.author !== null
-          ? comment.author.id
-          : Number(comment.author),
-      ),
-    ),
-    replyCountsFor(
-      payload,
-      comments.docs.map((comment) => comment.id),
-    ),
-  ])
+  const replyCounts = await replyCountsFor(
+    payload,
+    comments.docs.map((comment) => comment.id),
+  )
 
   return {
     items: comments.docs.map((comment) =>
-      toCommentData(
-        comment,
-        user,
-        topBadges.get(
-          typeof comment.author === 'object' && comment.author !== null
-            ? comment.author.id
-            : Number(comment.author),
-        ),
-        replyCounts.get(comment.id) ?? 0,
-      ),
+      toCommentData(comment, user, replyCounts.get(comment.id) ?? 0),
     ),
     hasMore: comments.hasNextPage,
     commentsDisabled,
@@ -143,27 +123,8 @@ export async function getReplies(parentId: number, page = 1): Promise<Paged<Comm
     ...(user ? { user, overrideAccess: false as const } : {}),
   })
 
-  const topBadges = await getTopBadgesForUsers(
-    payload,
-    replies.docs.map((reply) =>
-      typeof reply.author === 'object' && reply.author !== null
-        ? reply.author.id
-        : Number(reply.author),
-    ),
-  )
-
   return {
-    items: replies.docs.map((reply) =>
-      toCommentData(
-        reply,
-        user,
-        topBadges.get(
-          typeof reply.author === 'object' && reply.author !== null
-            ? reply.author.id
-            : Number(reply.author),
-        ),
-      ),
-    ),
+    items: replies.docs.map((reply) => toCommentData(reply, user)),
     hasMore: replies.hasNextPage,
   }
 }

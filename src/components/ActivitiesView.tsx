@@ -18,6 +18,7 @@ import type { ActivityData, Paged } from '@/lib/serialize'
 import { ActivityListSkeleton } from './ActivityListSkeleton'
 import { Avatar } from './Avatar'
 import { BadgeMark } from './BadgeMark'
+import { CreatorMark } from './CreatorMark'
 import { BadgeSheet } from './BadgeSheet'
 import { CommentsSheet } from './CommentsSheet'
 import { EmptyState } from './EmptyState'
@@ -63,19 +64,19 @@ const ActivityText = ({ activity }: { activity: ActivityData }) => {
   const actor = (
     <>
       <span className="font-semibold">{activity.actorName}</span>{' '}
-      <BadgeMark badge={activity.actorBadge} className="h-3.5 w-3.5" />
+      {activity.actorIsCreator && <CreatorMark className="h-4 w-4" />}
     </>
   )
   const postAuthor = activity.postAuthorName ? (
     <>
       <span className="font-semibold">{activity.postAuthorName}</span>{' '}
-      <BadgeMark badge={activity.postAuthorBadge} className="h-3.5 w-3.5" />
+      {activity.postAuthorIsCreator && <CreatorMark className="h-4 w-4" />}
     </>
   ) : null
   const target = activity.targetName ? (
     <>
       <span className="font-semibold">{activity.targetName}</span>{' '}
-      <BadgeMark badge={activity.targetBadge} className="h-3.5 w-3.5" />
+      {activity.targetIsCreator && <CreatorMark className="h-4 w-4" />}
     </>
   ) : null
   switch (activity.type) {
@@ -939,7 +940,7 @@ const FollowActivityStack = memo(function FollowActivityStack({
             <span className="min-w-0 flex-1">
               <span className="block max-sm:line-clamp-2 sm:truncate text-sm text-neutral-700">
                 <span className="font-semibold">{actor.actorName}</span>{' '}
-                <BadgeMark badge={actor.actorBadge} className="h-3.5 w-3.5" /> started following{' '}
+                {actor.actorIsCreator && <CreatorMark className="h-4 w-4" />} started following{' '}
                 <span className="font-semibold">
                   {peopleCount} {peopleCount === 1 ? 'person' : 'people'}
                 </span>
@@ -1056,7 +1057,7 @@ const HangoutActivityStack = memo(function HangoutActivityStack({
             <span className="min-w-0 flex-1">
               <span className="block max-sm:line-clamp-2 sm:truncate text-sm text-neutral-700">
                 <span className="font-semibold">{actor.actorName}</span>{' '}
-                <BadgeMark badge={actor.actorBadge} className="h-3.5 w-3.5" /> {verb}{' '}
+                {actor.actorIsCreator && <CreatorMark className="h-4 w-4" />} {verb}{' '}
                 <span className="font-semibold">
                   {roomCount} {roomCount === 1 ? 'hangout' : 'hangouts'}
                 </span>

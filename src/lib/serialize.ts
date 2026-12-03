@@ -21,6 +21,7 @@ import { streamHostname } from './bunny'
 import { type PostCategory, isPostCategory } from './categories'
 import { toCdnUrl } from './cdn'
 import { levelForPoints, type LevelInfo } from './levels'
+import { isActiveSupporter } from './subscription'
 
 const isObj = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null
@@ -113,7 +114,7 @@ export interface EmbeddedPostData {
   authorName: string
   authorUsername: string
   authorAvatarUrl?: string
-  authorBadge?: BadgeData
+  authorIsCreator?: boolean
 }
 
 // A mutual tagged on a post — rendered as the "with …" line on cards and as
@@ -133,7 +134,7 @@ export interface PostCardData {
   authorName: string
   authorUsername: string
   authorAvatarUrl?: string
-  authorBadge?: BadgeData
+  authorIsCreator?: boolean
   taggedUsers: PostTagData[]
   likeCount: number
   commentCount: number
@@ -143,7 +144,7 @@ export interface PostCardData {
     authorName: string
     authorUsername: string
     authorAvatarUrl?: string
-    authorBadge?: BadgeData
+    authorIsCreator?: boolean
     content: string
   }[]
   shareCount: number
@@ -163,7 +164,6 @@ export interface PostCardData {
 export interface PostCardExtras {
   likeCount: number
   commentCount: number
-  authorBadge?: BadgeData
   likedByMe: boolean
   likers?: PostCardData['likers']
   latestComments?: PostCardData['latestComments']
@@ -180,7 +180,6 @@ export function toPostCardData(
   {
     likeCount,
     commentCount,
-    authorBadge,
     likedByMe,
     likers = [],
     latestComments = [],
@@ -206,7 +205,7 @@ export function toPostCardData(
     authorName: author.name,
     authorUsername: author.username,
     authorAvatarUrl: avatarUrl(author),
-    authorBadge,
+    authorIsCreator: isActiveSupporter(author),
     taggedUsers: (Array.isArray(post.taggedUsers) ? post.taggedUsers : [])
       .filter((u): u is User => isObj(u))
       .map((u) => ({ id: u.id, name: u.name, username: u.username })),
@@ -441,12 +440,6 @@ export interface BadgeProgressData {
   unit: string
 }
 
-export interface GamificationData {
-  points: number
-  level: LevelInfo
-  badges: BadgeData[]
-}
-
 export interface UserCardData {
   id: number
   name: string
@@ -459,7 +452,8 @@ export interface UserCardData {
   followerCount?: number
   points: number
   level: LevelInfo
-  topBadge?: BadgeData
+  // Active Suki/Alamat subscriber — shows the Creator mark next to the name.
+  isCreator: boolean
 }
 
 export function toUserCardData(
@@ -467,7 +461,6 @@ export function toUserCardData(
   viewer: User | null,
   isFollowing: boolean,
   followerCount?: number,
-  topBadge?: BadgeData,
 ): UserCardData {
   const points = user.points ?? 0
   return {
@@ -482,7 +475,7 @@ export function toUserCardData(
     followerCount,
     points,
     level: levelForPoints(points),
-    topBadge,
+    isCreator: isActiveSupporter(user),
   }
 }
 
@@ -493,7 +486,7 @@ export interface CommentData {
   authorName: string
   authorUsername: string
   authorAvatarUrl?: string
-  authorBadge?: BadgeData
+  authorIsCreator?: boolean
   canEdit: boolean
   replyCount: number
   parentId?: number
@@ -502,7 +495,6 @@ export interface CommentData {
 export function toCommentData(
   comment: Comment,
   viewer: User | null,
-  authorBadge?: BadgeData,
   replyCount = 0,
 ): CommentData {
   const author = comment.author as User
@@ -513,7 +505,7 @@ export function toCommentData(
     authorName: author.name,
     authorUsername: author.username,
     authorAvatarUrl: avatarUrl(author),
-    authorBadge,
+    authorIsCreator: isActiveSupporter(author),
     canEdit: viewer !== null && author.id === viewer.id,
     replyCount,
     parentId: relId(comment.parent) ?? undefined,
@@ -529,7 +521,7 @@ export interface TestimonialData {
   authorName: string
   authorUsername: string
   authorAvatarUrl?: string
-  authorBadge?: BadgeData
+  authorIsCreator?: boolean
   recipientId: number
   recipientName: string
   recipientUsername: string
@@ -541,7 +533,6 @@ export interface TestimonialData {
 export function toTestimonialData(
   testimonial: Testimonial,
   viewer: User | null,
-  authorBadge?: BadgeData,
 ): TestimonialData | null {
   const author = isObj(testimonial.author) ? (testimonial.author as User) : null
   const recipient = isObj(testimonial.recipient) ? (testimonial.recipient as User) : null
@@ -559,7 +550,7 @@ export function toTestimonialData(
     authorName: author.name,
     authorUsername: author.username,
     authorAvatarUrl: avatarUrl(author),
-    authorBadge,
+    authorIsCreator: isActiveSupporter(author),
     recipientId: recipient.id,
     recipientName: recipient.name,
     recipientUsername: recipient.username,
@@ -587,7 +578,7 @@ export interface NotificationData {
   actorName: string
   actorUsername: string
   actorAvatarUrl?: string
-  actorBadge?: BadgeData
+  actorIsCreator?: boolean
   postId?: number
   postSnippet?: string
   commentSnippet?: string
@@ -621,10 +612,7 @@ export const snippet = (value: unknown): string | undefined => {
   return text.length > 80 ? `${text.slice(0, 80)}…` : text
 }
 
-export function toNotificationData(
-  notification: Notification,
-  actorBadge?: BadgeData,
-): NotificationData | null {
+export function toNotificationData(notification: Notification): NotificationData | null {
   const actor = notification.actor
   if (!isObj(actor)) return null
 
@@ -673,7 +661,7 @@ export function toNotificationData(
     actorName: (actor as User).name,
     actorUsername: (actor as User).username,
     actorAvatarUrl: avatarUrl(actor as User),
-    actorBadge,
+    actorIsCreator: isActiveSupporter(actor as User),
     postId: relId(notification.post) ?? undefined,
     postSnippet: snippet(notification.post),
     commentSnippet: snippet(notification.comment),
@@ -709,14 +697,14 @@ export interface ActivityData {
   actorName: string
   actorUsername: string
   actorAvatarUrl?: string
-  actorBadge?: BadgeData
+  actorIsCreator?: boolean
   // The badge the actor earned — only set on 'badge' activities.
   badgeEarned?: BadgeData
   postId?: number
   postSnippet?: string
   postAuthorName?: string
   postAuthorUsername?: string
-  postAuthorBadge?: BadgeData
+  postAuthorIsCreator?: boolean
   commentSnippet?: string
   testimonialSnippet?: string
   // The fully hydrated post card for like/comment rows — the row renders the
@@ -725,7 +713,7 @@ export interface ActivityData {
   targetName?: string
   targetUsername?: string
   targetAvatarUrl?: string
-  targetBadge?: BadgeData
+  targetIsCreator?: boolean
   // Set on 'hangout_join' — the room the actor joined. target* fields carry
   // the member who invited them. Exactly one of
   // videokeRoomId/cardRoomId/nhieRoomId/spinRoomId is populated; hangoutKind
@@ -758,16 +746,12 @@ export interface ThreadData {
   otherName: string
   otherUsername: string
   otherAvatarUrl?: string
-  otherBadge?: BadgeData
+  otherIsCreator?: boolean
   isGuest: boolean
   guestContact: string | null
 }
 
-export function toThreadData(
-  thread: Thread,
-  viewer: User,
-  topBadges?: Map<number, BadgeData>,
-): ThreadData | null {
+export function toThreadData(thread: Thread, viewer: User): ThreadData | null {
   const participants = Array.isArray(thread.participants) ? thread.participants : []
   const other = participants.filter((p): p is User => isObj(p)).find((p) => p.id !== viewer.id)
   // Guest threads hold a single participant (the recipient) — the sender's
@@ -789,7 +773,7 @@ export function toThreadData(
     otherName: other?.name ?? guestName,
     otherUsername: other?.username ?? '',
     otherAvatarUrl: other ? avatarUrl(other) : undefined,
-    otherBadge: other ? topBadges?.get(other.id) : undefined,
+    otherIsCreator: other ? isActiveSupporter(other) : undefined,
     isGuest: !other,
     guestContact: !other ? (thread.guestContact ?? null) : null,
   }
@@ -803,7 +787,7 @@ export interface DraftData {
     name: string
     username: string
     avatarUrl?: string
-    badge?: BadgeData
+    isCreator?: boolean
   } | null
   subject: string
   body: string
@@ -811,7 +795,7 @@ export interface DraftData {
   updatedAt: string
 }
 
-export function toDraftData(draft: MailDraft, topBadges?: Map<number, BadgeData>): DraftData {
+export function toDraftData(draft: MailDraft): DraftData {
   const recipient = isObj(draft.recipient) ? (draft.recipient as User) : null
   const text = (draft.body ?? '')
     .replace(/<[^>]+>/g, ' ')
@@ -827,7 +811,7 @@ export function toDraftData(draft: MailDraft, topBadges?: Map<number, BadgeData>
           name: recipient.name,
           username: recipient.username,
           avatarUrl: avatarUrl(recipient),
-          badge: topBadges?.get(recipient.id),
+          isCreator: isActiveSupporter(recipient),
         }
       : null,
     subject: draft.subject ?? '',

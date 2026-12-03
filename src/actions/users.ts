@@ -4,7 +4,6 @@ import { redirect } from 'next/navigation'
 
 import { getCurrentUser } from '@/lib/auth'
 import { safeConnectPath } from '@/lib/connect-path'
-import { getTopBadgesForUsers } from '@/lib/gamification'
 import { getPayloadClient } from '@/lib/payload'
 import {
   isProfileAccent,
@@ -615,14 +614,10 @@ export async function getSuggestedPeople(page = 1): Promise<Paged<UserCardData>>
   )
   const start = (page - 1) * SUGGESTED_PAGE_SIZE
   const items = ranked.slice(start, start + SUGGESTED_PAGE_SIZE)
-  const topBadges = await getTopBadgesForUsers(
-    payload,
-    items.map((doc) => doc.id),
-  )
 
   return {
     items: items.map((doc: User) =>
-      toUserCardData(doc, user, false, followerCounts.get(doc.id) ?? 0, topBadges.get(doc.id)),
+      toUserCardData(doc, user, false, followerCounts.get(doc.id) ?? 0),
     ),
     hasMore: ranked.length > start + items.length,
   }
@@ -688,14 +683,10 @@ export async function getPeopleYouMayKnow(page = 1): Promise<Paged<UserCardData>
   )
   const start = (page - 1) * SUGGESTED_PAGE_SIZE
   const items = ranked.slice(start, start + SUGGESTED_PAGE_SIZE)
-  const topBadges = await getTopBadgesForUsers(
-    payload,
-    items.map((doc) => doc.id),
-  )
 
   return {
     items: items.map((doc: User) =>
-      toUserCardData(doc, user, false, followerCounts.get(doc.id) ?? 0, topBadges.get(doc.id)),
+      toUserCardData(doc, user, false, followerCounts.get(doc.id) ?? 0),
     ),
     hasMore: ranked.length > start + items.length,
   }
@@ -774,20 +765,9 @@ export async function searchUsers(query: string, page = 1): Promise<Paged<UserCa
     followerCounts.set(id, (followerCounts.get(id) ?? 0) + 1)
   }
 
-  const topBadges = await getTopBadgesForUsers(
-    payload,
-    result.docs.map((doc) => doc.id),
-  )
-
   return {
     items: result.docs.map((doc: User) =>
-      toUserCardData(
-        doc,
-        user,
-        followingIds.has(doc.id),
-        followerCounts.get(doc.id) ?? 0,
-        topBadges.get(doc.id),
-      ),
+      toUserCardData(doc, user, followingIds.has(doc.id), followerCounts.get(doc.id) ?? 0),
     ),
     hasMore: result.hasNextPage,
   }
@@ -817,12 +797,5 @@ export async function searchPublicUsers(query: string): Promise<UserCardData[]> 
     depth: 1,
   })
 
-  const topBadges = await getTopBadgesForUsers(
-    payload,
-    result.docs.map((doc) => doc.id),
-  )
-
-  return result.docs.map((doc: User) =>
-    toUserCardData(doc, null, false, undefined, topBadges.get(doc.id)),
-  )
+  return result.docs.map((doc: User) => toUserCardData(doc, null, false, undefined))
 }

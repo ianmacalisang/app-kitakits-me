@@ -15,7 +15,7 @@ import type { MailMessageData, ThreadData } from '@/lib/serialize'
 import { formatMailDate } from '@/lib/time'
 
 import { Avatar } from './Avatar'
-import { BadgeMark } from './BadgeMark'
+import { CreatorMark } from './CreatorMark'
 import { BlurImage } from './BlurImage'
 import { ChevronLeftIcon, PaperclipIcon, ReplyIcon, SendIcon, TrashIcon, XIcon } from './icons'
 import { MailEditor } from './MailEditor'
@@ -149,7 +149,7 @@ export function MailThreadView({
             {thread.subject}
           </h1>
           <p className="mt-0.5 truncate text-xs text-neutral-500">
-            with {thread.otherName} <BadgeMark badge={thread.otherBadge} />
+            with {thread.otherName} {thread.otherIsCreator && <CreatorMark />}
             {thread.isGuest
               ? `${thread.guestContact ? ` · ${thread.guestContact}` : ''} · Guest`
               : ` · @${thread.otherUsername}`}
@@ -193,8 +193,8 @@ export function MailThreadView({
                       m.isMine ? 'text-accent-700' : ''
                     }`}
                   >
-                    {m.isMine ? 'You' : m.senderName}
-                    {!m.isMine && <BadgeMark badge={thread.otherBadge} />}{' '}
+                    {m.isMine ? 'You' : m.senderName}{' '}
+                    {!m.isMine && thread.otherIsCreator && <CreatorMark />}{' '}
                     {m.senderUsername ? (
                       <span className="font-normal text-neutral-500">@{m.senderUsername}</span>
                     ) : m.senderContact ? (

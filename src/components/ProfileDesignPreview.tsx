@@ -31,6 +31,7 @@ export function ProfileDesignPreview({
   joinedLabel,
   followers,
   following,
+  isCreator,
 }: {
   layout: ProfileLayout
   accent: ProfileAccent
@@ -47,6 +48,7 @@ export function ProfileDesignPreview({
   joinedLabel: string
   followers: number
   following: number
+  isCreator?: boolean
 }) {
   const fontFamily = PROFILE_FONT_FAMILIES[font]
 
@@ -88,6 +90,7 @@ export function ProfileDesignPreview({
             joinedLabel={joinedLabel}
             followers={followers}
             following={following}
+            isCreator={isCreator}
             action={
               <span className="btn-primary mb-0.5 flex shrink-0 items-center gap-2 rounded-full px-5 py-2.5 pl-3.5 text-sm font-semibold shadow-md shadow-accent-900/20">
                 <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/15 ring-1 ring-white/30">

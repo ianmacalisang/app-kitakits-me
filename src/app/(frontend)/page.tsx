@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 
 import { Avatar } from '@/components/Avatar'
-import { BadgeMark } from '@/components/BadgeMark'
+import { CreatorMark } from '@/components/CreatorMark'
 import { BlurImage } from '@/components/BlurImage'
 import { BrandMark } from '@/components/Branding'
 import { CategoryChip, CATEGORY_ICONS } from '@/components/CategoryChip'
@@ -581,7 +581,7 @@ function MarqueePostCard({ post }: { post: PostCardData }) {
         <Avatar src={post.authorAvatarUrl} name={post.authorName} size="sm" />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-semibold leading-tight text-neutral-800">
-            {post.authorName} <BadgeMark badge={post.authorBadge} />
+            {post.authorName} {post.authorIsCreator && <CreatorMark />}
           </span>
           <span className="block truncate text-xs leading-tight text-neutral-500">
             @{post.authorUsername} · <RelativeTime iso={post.createdAt} />

@@ -10,7 +10,7 @@ import { emitPostUpdated } from '@/lib/events'
 import type { CommentData, PostCardData } from '@/lib/serialize'
 
 import { Avatar } from './Avatar'
-import { BadgeMark } from './BadgeMark'
+import { CreatorMark } from './CreatorMark'
 import { CategoryChip, RepostBadge } from './CategoryChip'
 import { CommentForm } from './CommentForm'
 import { CommentList } from './CommentList'
@@ -312,7 +312,7 @@ const SheetPost = memo(function SheetPost({ post }: { post: PostCardData }) {
           <Avatar src={post.authorAvatarUrl} name={post.authorName} size="sm" />
           <span className="min-w-0">
             <span className="block truncate text-sm font-semibold">
-              {post.authorName} <BadgeMark badge={post.authorBadge} />
+              {post.authorName} {post.authorIsCreator && <CreatorMark />}
             </span>
             <span className="block truncate text-xs text-neutral-500">
               @{post.authorUsername} · <RelativeTime iso={post.createdAt} />
@@ -375,7 +375,7 @@ const SheetPost = memo(function SheetPost({ post }: { post: PostCardData }) {
                 <span className="text-sm font-semibold text-neutral-900">
                   {post.sharedPost.authorName}
                 </span>{' '}
-                <BadgeMark badge={post.sharedPost.authorBadge} /> @{post.sharedPost.authorUsername}{' '}
+                {post.sharedPost.authorIsCreator && <CreatorMark />} @{post.sharedPost.authorUsername}{' '}
                 · <RelativeTime iso={post.sharedPost.createdAt} />
               </p>
             </Link>

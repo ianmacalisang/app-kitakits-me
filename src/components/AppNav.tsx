@@ -12,10 +12,10 @@ import { deletePushToken } from '@/lib/pushToken'
 import type { PostVisibility, UserCardData } from '@/lib/serialize'
 
 import { Avatar } from './Avatar'
-import { BadgeMark } from './BadgeMark'
 import { BrandMark } from './Branding'
 import { ChatMenu } from './chat/ChatMenu'
 import { CreatePost } from './CreatePost'
+import { CreatorMark } from './CreatorMark'
 import { FollowButton } from './FollowButton'
 import { NotificationsMenu } from './NotificationsMenu'
 import {
@@ -286,10 +286,10 @@ function HeaderSearch() {
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-1.5 truncate text-sm font-semibold leading-tight">
                       <span className="truncate">{user.name}</span>
-                      <BadgeMark badge={user.topBadge} />
+                      {user.isCreator && <CreatorMark />}
                     </span>
                     <span className="block truncate text-xs leading-tight text-neutral-500">
-                      @{user.username} · {user.level.name}
+                      @{user.username}
                     </span>
                   </span>
                   {!user.isSelf && (

@@ -8,7 +8,7 @@ import { toCdnUrl } from '@/lib/cdn'
 import type { PostCardData } from '@/lib/serialize'
 
 import { Avatar } from './Avatar'
-import { BadgeMark } from './BadgeMark'
+import { CreatorMark } from './CreatorMark'
 import { BlurImage } from './BlurImage'
 import { CategoryChip } from './CategoryChip'
 import { CommentsSheet } from './CommentsSheet'
@@ -144,7 +144,7 @@ function ReelCard({ post, cardTint }: { post: PostCardData; cardTint: string }) 
           <Avatar src={post.authorAvatarUrl} name={post.authorName} size="sm" />
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold text-white">
-              {post.authorName} <BadgeMark badge={post.authorBadge} light />
+              {post.authorName} {post.authorIsCreator && <CreatorMark light />}
             </p>
             <p className="truncate text-xs text-white/60">
               @{post.authorUsername} · <RelativeTime iso={post.createdAt} />
@@ -188,7 +188,7 @@ function PhotoCard({ post, cardTint }: { post: PostCardData; cardTint: string })
           <Avatar src={post.authorAvatarUrl} name={post.authorName} size="sm" />
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold">
-              {post.authorName} <BadgeMark badge={post.authorBadge} />
+              {post.authorName} {post.authorIsCreator && <CreatorMark />}
             </p>
             <p className="truncate text-xs text-neutral-500">@{post.authorUsername}</p>
           </div>
@@ -285,7 +285,7 @@ function PhotoCard({ post, cardTint }: { post: PostCardData; cardTint: string })
             >
               {post.authorName}
             </Link>
-            <BadgeMark badge={post.authorBadge} /> {post.content}
+            {post.authorIsCreator && <CreatorMark />} {post.content}
           </p>
         )}
         <p className="mt-1.5 text-[11px] font-medium uppercase tracking-wide text-neutral-400">
@@ -324,7 +324,7 @@ function QuoteCard({ post, cardTint }: { post: PostCardData; cardTint: string })
           <Avatar src={post.authorAvatarUrl} name={post.authorName} size="xs" />
           <div className="min-w-0">
             <p className="truncate text-[13px] font-semibold leading-tight">
-              {post.authorName} <BadgeMark badge={post.authorBadge} />
+              {post.authorName} {post.authorIsCreator && <CreatorMark />}
             </p>
             <p className="truncate text-[11px] leading-tight text-neutral-500">
               @{post.authorUsername} · <RelativeTime iso={post.createdAt} />

@@ -5,7 +5,7 @@ import { deleteComment, getReplies, updateComment } from '@/actions/comments'
 import type { CommentData } from '@/lib/serialize'
 
 import { Avatar } from './Avatar'
-import { BadgeMark } from './BadgeMark'
+import { CreatorMark } from './CreatorMark'
 import { EmptyState } from './EmptyState'
 import { CommentIcon } from './icons'
 import { RelativeTime } from './RelativeTime'
@@ -195,7 +195,7 @@ const CommentItem = memo(function CommentItem({
           >
             {comment.authorName}
           </Link>{' '}
-          <BadgeMark badge={comment.authorBadge} /> · <RelativeTime iso={comment.createdAt} />
+          {comment.authorIsCreator && <CreatorMark />} · <RelativeTime iso={comment.createdAt} />
         </p>
         {editing ? (
           <div className="mt-1 flex gap-2">

@@ -28,7 +28,7 @@ import type { PostCardData } from '@/lib/serialize'
 import { ActionSheet, type ActionSheetItem } from './ActionSheet'
 import { AuthPrompt } from './AuthPrompt'
 import { Avatar } from './Avatar'
-import { BadgeMark } from './BadgeMark'
+import { CreatorMark } from './CreatorMark'
 import { CategoryChip, RepostBadge } from './CategoryChip'
 import { CommentsSheet } from './CommentsSheet'
 import {
@@ -334,7 +334,7 @@ export const PostCard = memo(function PostCard({
           <Avatar src={post.authorAvatarUrl} name={post.authorName} />
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold">
-              {post.authorName} <BadgeMark badge={post.authorBadge} />
+              {post.authorName} {post.authorIsCreator && <CreatorMark />}
             </p>
             <p className="truncate text-xs text-neutral-500">
               @{post.authorUsername} · <RelativeTime iso={post.createdAt} />
@@ -445,7 +445,7 @@ export const PostCard = memo(function PostCard({
                 <span className="text-sm font-semibold text-neutral-900">
                   {post.sharedPost.authorName}
                 </span>{' '}
-                <BadgeMark badge={post.sharedPost.authorBadge} /> @{post.sharedPost.authorUsername}{' '}
+                {post.sharedPost.authorIsCreator && <CreatorMark />} @{post.sharedPost.authorUsername}{' '}
                 · <RelativeTime iso={post.sharedPost.createdAt} />
               </p>
             </Link>
@@ -546,7 +546,7 @@ export const PostCard = memo(function PostCard({
               <Avatar src={comment.authorAvatarUrl} name={comment.authorName} size="xs" />
               <p className="min-w-0 flex-1 truncate text-sm">
                 <span className="font-semibold">{comment.authorName}</span>{' '}
-                <BadgeMark badge={comment.authorBadge} />{' '}
+                {comment.authorIsCreator && <CreatorMark />}{' '}
                 <span className="text-neutral-600">{comment.content}</span>
               </p>
             </button>

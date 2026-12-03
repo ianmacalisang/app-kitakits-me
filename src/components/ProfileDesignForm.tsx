@@ -30,6 +30,7 @@ export interface DesignPreviewData {
   joinedLabel: string
   followers: number
   following: number
+  isCreator?: boolean
 }
 
 // Design editor for the public /@username page — a live preview on top, then

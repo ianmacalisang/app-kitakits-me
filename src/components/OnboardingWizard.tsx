@@ -21,7 +21,7 @@ import type { AboutBlockData, UserCardData } from '@/lib/serialize'
 
 import { AboutEditor } from './AboutSection'
 import { Avatar } from './Avatar'
-import { BadgeMark } from './BadgeMark'
+import { CreatorMark } from './CreatorMark'
 import { BrandMark } from './Branding'
 import {
   ChevronLeftIcon,
@@ -597,8 +597,7 @@ export function OnboardingWizard({
                           <Avatar src={person.avatarUrl} name={person.name} />
                           <div className="min-w-0 flex-1">
                             <p className="truncate text-sm font-semibold">
-                              {person.name}
-                              <BadgeMark badge={person.topBadge} />
+                              {person.name} {person.isCreator && <CreatorMark />}
                             </p>
                             <p className="truncate text-xs text-neutral-500">
                               @{person.username}

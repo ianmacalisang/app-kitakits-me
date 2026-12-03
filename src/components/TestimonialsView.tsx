@@ -16,7 +16,7 @@ import type { Paged, TestimonialData } from '@/lib/serialize'
 import { TESTIMONIAL_TABS, type TestimonialTab } from '@/lib/tabs'
 
 import { Avatar } from './Avatar'
-import { BadgeMark } from './BadgeMark'
+import { CreatorMark } from './CreatorMark'
 import { CountBadge } from './CountBadge'
 import { EmptyState } from './EmptyState'
 import { CheckIcon, ComposeIcon, QuoteIcon, TrashIcon, XIcon } from './icons'
@@ -171,7 +171,7 @@ export function TestimonialsView({
                       href={`/profile/${t.authorUsername}`}
                       className="block truncate text-sm font-semibold hover:underline"
                     >
-                      {t.authorName} <BadgeMark badge={t.authorBadge} />
+                      {t.authorName} {t.authorIsCreator && <CreatorMark />}
                     </Link>
                     <p className="truncate text-xs text-neutral-500">
                       @{t.authorUsername} · <RelativeTime iso={t.createdAt} />
@@ -226,7 +226,7 @@ export function TestimonialsView({
                       href={`/profile/${t.authorUsername}`}
                       className="block truncate text-sm font-semibold hover:underline"
                     >
-                      {t.authorName} <BadgeMark badge={t.authorBadge} />
+                      {t.authorName} {t.authorIsCreator && <CreatorMark />}
                     </Link>
                     <p className="truncate text-xs text-neutral-500">
                       @{t.authorUsername} · <RelativeTime iso={t.createdAt} />

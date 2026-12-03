@@ -3,8 +3,7 @@ import type { Payload, PayloadRequest } from 'payload'
 
 import type { Badge, UserBadge } from '@/payload-types'
 
-import { levelForPoints } from './levels'
-import type { BadgeData, BadgeProgressData, GamificationData } from './serialize'
+import type { BadgeData, BadgeProgressData } from './serialize'
 import { drizzleOf } from './db'
 
 // Point economy — the amount each ledger event is worth. Received-side
@@ -275,39 +274,6 @@ export const evaluateBadges = async (
   }
 }
 
-// One user-badges query for a whole page of actors — returns each user's
-// "top" badge (lowest definition sort, earliest earned breaks ties), which is
-// what every name-adjacent BadgeMark renders.
-export const getTopBadgesForUsers = async (
-  payload: Payload,
-  userIds: number[],
-): Promise<Map<number, BadgeData>> => {
-  const ids = [...new Set(userIds)].filter((id) => Number.isFinite(id) && id > 0)
-  const map = new Map<number, BadgeData>()
-  if (ids.length === 0) return map
-
-  const awards = await payload.find({
-    collection: 'user-badges',
-    where: { user: { in: ids } },
-    limit: Math.max(ids.length * 10, 100),
-    depth: 1,
-    pagination: false,
-    overrideAccess: true,
-  })
-
-  const sortOf = (award: UserBadge) =>
-    typeof award.badge === 'object' && award.badge ? ((award.badge as Badge).sort ?? 0) : 0
-  awards.docs.sort((a, b) => sortOf(a) - sortOf(b) || a.createdAt.localeCompare(b.createdAt))
-  // First match per user wins — the list is already in shelf order.
-  for (const award of awards.docs) {
-    const userId = idOf(award.user)
-    if (!userId || map.has(userId)) continue
-    const data = toBadgeData(award)
-    if (data) map.set(userId, data)
-  }
-  return map
-}
-
 export const toBadgeData = (award: UserBadge): BadgeData | null => {
   const badge = award.badge
   if (!badge || typeof badge !== 'object') return null
@@ -320,38 +286,6 @@ export const toBadgeData = (award: UserBadge): BadgeData | null => {
     tier: b.tier === 'silver' || b.tier === 'gold' ? b.tier : 'bronze',
     awardedAt: award.createdAt,
   }
-}
-
-// Everything a profile needs to render the level chip + badge shelf. Two
-// queries — the user's balance and their awards joined to definitions.
-export const getUserGamification = async (
-  payload: Payload,
-  userId: number,
-): Promise<GamificationData> => {
-  const [user, awards] = await Promise.all([
-    payload.findByID({ collection: 'users', id: userId, depth: 0 }),
-    payload.find({
-      collection: 'user-badges',
-      where: { user: { equals: userId } },
-      limit: 100,
-      depth: 1,
-      pagination: false,
-    }),
-  ])
-
-  const points = user?.points ?? 0
-  const badges = awards.docs
-    .slice()
-    // Definition order first, earliest earned breaks ties.
-    .sort((a, b) => {
-      const sortOf = (award: UserBadge) =>
-        typeof award.badge === 'object' && award.badge ? ((award.badge as Badge).sort ?? 0) : 0
-      return sortOf(a) - sortOf(b) || a.createdAt.localeCompare(b.createdAt)
-    })
-    .map(toBadgeData)
-    .filter((b): b is BadgeData => b !== null)
-
-  return { points, level: levelForPoints(points), badges }
 }
 
 // Noun the progress bar counts toward — "7 / 10 followers" etc.

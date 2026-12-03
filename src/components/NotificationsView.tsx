@@ -11,7 +11,7 @@ import {
 import type { NotificationData } from '@/lib/serialize'
 
 import { Avatar } from './Avatar'
-import { BadgeMark } from './BadgeMark'
+import { CreatorMark } from './CreatorMark'
 import { CommentsSheet } from './CommentsSheet'
 import { CountBadge } from './CountBadge'
 import { EmptyState } from './EmptyState'
@@ -480,7 +480,7 @@ const NotificationItem = memo(function NotificationItem({
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm">
             <span className="font-semibold">{notification.actorName}</span>{' '}
-            <BadgeMark badge={notification.actorBadge} /> {notificationText(notification)}
+            {notification.actorIsCreator && <CreatorMark />} {notificationText(notification)}
           </span>
           {notification.commentSnippet && (
             <span className="block truncate text-xs italic text-neutral-600">
@@ -561,7 +561,7 @@ const NotificationStack = memo(function NotificationStack({
         <span className="min-w-0 flex-1">
           <span className="block text-sm">
             <span className="font-semibold">{newest.actorName}</span>{' '}
-            <BadgeMark badge={newest.actorBadge} /> {stackText(items)}
+            {newest.actorIsCreator && <CreatorMark />} {stackText(items)}
           </span>
           {context && (
             <span

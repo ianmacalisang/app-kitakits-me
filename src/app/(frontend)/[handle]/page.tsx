@@ -19,7 +19,7 @@ import { getCurrentUser } from '@/lib/auth'
 import { isPostCategory } from '@/lib/categories'
 import { CreatorGate } from '@/components/CreatorGate'
 import { isSubscribedToCreator, lockedPostCount } from '@/lib/creatorSubs'
-import { getBadgeProgressForUser, getUserGamification } from '@/lib/gamification'
+import { getBadgeProgressForUser } from '@/lib/gamification'
 import { getPayloadClient } from '@/lib/payload'
 import {
   FEED_PAGE_SIZE,
@@ -46,7 +46,7 @@ import {
   type TestimonialData,
 } from '@/lib/serialize'
 import { getSiteSettings } from '@/lib/settings'
-import { creatorPricePoint, isCreator } from '@/lib/subscription'
+import { creatorPricePoint, isActiveSupporter, isCreator } from '@/lib/subscription'
 import {
   MEDIA_GRID_TABS,
   PUBLIC_PROFILE_TABS,
@@ -189,7 +189,6 @@ export default async function PublicProfilePage({
     myTestimonial,
     viewerFollows,
     pendingTestimonials,
-    gamification,
     badgeProgress,
   ] = await Promise.all([
     payload.count({
@@ -294,7 +293,6 @@ export default async function PublicProfilePage({
           overrideAccess: false,
         })
       : Promise.resolve({ totalDocs: 0 }),
-    getUserGamification(payload, profileUser.id),
     getBadgeProgressForUser(payload, profileUser.id),
   ])
 
@@ -384,7 +382,7 @@ export default async function PublicProfilePage({
             joinedLabel={joinedLabel}
             followers={followers.totalDocs}
             following={following.totalDocs}
-            gamification={gamification}
+            isCreator={isActiveSupporter(profileUser)}
             action={
               isSelf ? (
                 <span

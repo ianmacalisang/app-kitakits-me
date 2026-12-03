@@ -13,7 +13,7 @@ import { getCurrentUser } from '@/lib/auth'
 import { isPostCategory } from '@/lib/categories'
 import { CreatorGate } from '@/components/CreatorGate'
 import { isSubscribedToCreator, lockedPostCount } from '@/lib/creatorSubs'
-import { getBadgeProgressForUser, getUserGamification } from '@/lib/gamification'
+import { getBadgeProgressForUser } from '@/lib/gamification'
 import { getPayloadClient } from '@/lib/payload'
 import {
   FEED_PAGE_SIZE,
@@ -39,7 +39,7 @@ import {
   toTestimonialData,
   type TestimonialData,
 } from '@/lib/serialize'
-import { creatorPricePoint, isCreator } from '@/lib/subscription'
+import { creatorPricePoint, isActiveSupporter, isCreator } from '@/lib/subscription'
 import { MEDIA_GRID_TABS, PROFILE_TABS, type MediaGridTab, type ProfileTab } from '@/lib/tabs'
 
 export default async function ProfilePage({
@@ -104,7 +104,6 @@ export default async function ProfilePage({
     testimonials,
     myTestimonial,
     pendingTestimonials,
-    gamification,
     badgeProgress,
   ] = await Promise.all([
     payload.count({
@@ -195,7 +194,6 @@ export default async function ProfilePage({
           overrideAccess: false,
         })
       : Promise.resolve({ totalDocs: 0 }),
-    getUserGamification(payload, profileUser.id),
     getBadgeProgressForUser(payload, profileUser.id),
   ])
 
@@ -299,6 +297,7 @@ export default async function ProfilePage({
               joinedLabel,
               followers: followers.totalDocs,
               following: following.totalDocs,
+              isCreator: isActiveSupporter(profileUser),
             }}
           />
         </div>
@@ -323,7 +322,7 @@ export default async function ProfilePage({
             joinedLabel={joinedLabel}
             followers={followers.totalDocs}
             following={following.totalDocs}
-            gamification={gamification}
+            isCreator={isActiveSupporter(profileUser)}
             action={
               isSelf ? (
                 <Link
