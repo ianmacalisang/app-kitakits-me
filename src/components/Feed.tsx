@@ -905,7 +905,7 @@ export function Feed({
     // Only once reel cards are actually mounted — the empty/loading branch
     // keeps the normal FAB since no .reel-snap is up yet.
     reelsMode && posts.length > 0 ? (
-      <div className="fixed left-4 top-[calc(var(--chrome-clearance)+0.5rem)] z-30 sm:hidden">
+      <div className="fixed left-[calc(1rem+env(safe-area-inset-left))] top-[calc(var(--chrome-clearance)+0.5rem)] z-30 sm:hidden">
         <button
           type="button"
           aria-label="Exit reels"
