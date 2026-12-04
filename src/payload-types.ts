@@ -351,13 +351,42 @@ export interface User {
      * Shown on the locked gate — what subscribers get.
      */
     pitch?: string | null;
+    /**
+     * Background photo for the creator card on the profile.
+     */
+    coverImage?: (number | null) | Media;
     enabledAt?: string | null;
     /**
      * Where monthly creator payouts are sent.
      */
     payoutMethod?: ('gcash' | 'maya' | 'bank') | null;
     /**
-     * Account name and number — e.g. "GCash 0917… under Juan D." or "BDO · 0012… · Juan D."
+     * Name registered on the payout account.
+     */
+    payoutAccountName?: string | null;
+    /**
+     * Mobile number for GCash/Maya, account number for bank transfers.
+     */
+    payoutAccountNumber?: string | null;
+    /**
+     * Required for bank-transfer payouts.
+     */
+    payoutBankName?:
+      | (
+          | 'bdo'
+          | 'bpi'
+          | 'metrobank'
+          | 'unionbank'
+          | 'security_bank'
+          | 'rcbc'
+          | 'landbank'
+          | 'pnb'
+          | 'chinabank'
+          | 'other'
+        )
+      | null;
+    /**
+     * Legacy free-form destination — superseded by the structured payout fields above.
      */
     payoutDetails?: string | null;
     /**
@@ -1111,18 +1140,49 @@ export interface CreatorSubscription {
 export interface CreatorPayout {
   id: number;
   creator: number | User;
+  status: 'pending' | 'processing' | 'paid' | 'failed' | 'canceled';
   /**
-   * PHP sent to the creator.
+   * PHP sent to the creator (net of platform fee).
    */
   amount: number;
+  /**
+   * PHP fans paid across the period, before the platform fee.
+   */
+  grossAmount?: number | null;
+  /**
+   * Platform's PHP share of grossAmount.
+   */
+  platformFee?: number | null;
   periodStart: string;
   periodEnd: string;
+  initiatedAt?: string | null;
   paidAt?: string | null;
   method: 'gcash' | 'maya' | 'bank' | 'other';
+  /**
+   * Who moves the money — manual until a disbursement provider is wired.
+   */
+  provider: 'manual' | 'xendit' | 'paymongo';
+  /**
+   * Provider-side payout/transaction id for reconciliation.
+   */
+  providerRef?: string | null;
+  /**
+   * Snapshot of the creator’s payout fields at create time — automation disburses from this, not the live user doc.
+   */
+  destination?: {
+    method?: ('gcash' | 'maya' | 'bank') | null;
+    accountName?: string | null;
+    accountNumber?: string | null;
+    bankName?: string | null;
+  };
   /**
    * Transfer/transaction reference for the payout.
    */
   reference?: string | null;
+  /**
+   * Why the payout failed — surfaced to admins for retry.
+   */
+  failureReason?: string | null;
   note?: string | null;
   updatedAt: string;
   createdAt: string;
@@ -1466,8 +1526,12 @@ export interface UsersSelect<T extends boolean = true> {
         enabled?: T;
         pricePoint?: T;
         pitch?: T;
+        coverImage?: T;
         enabledAt?: T;
         payoutMethod?: T;
+        payoutAccountName?: T;
+        payoutAccountNumber?: T;
+        payoutBankName?: T;
         payoutDetails?: T;
         subscriberCount?: T;
       };
@@ -2025,12 +2089,27 @@ export interface CreatorSubscriptionsSelect<T extends boolean = true> {
  */
 export interface CreatorPayoutsSelect<T extends boolean = true> {
   creator?: T;
+  status?: T;
   amount?: T;
+  grossAmount?: T;
+  platformFee?: T;
   periodStart?: T;
   periodEnd?: T;
+  initiatedAt?: T;
   paidAt?: T;
   method?: T;
+  provider?: T;
+  providerRef?: T;
+  destination?:
+    | T
+    | {
+        method?: T;
+        accountName?: T;
+        accountNumber?: T;
+        bankName?: T;
+      };
   reference?: T;
+  failureReason?: T;
   note?: T;
   updatedAt?: T;
   createdAt?: T;

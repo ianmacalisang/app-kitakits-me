@@ -47,6 +47,12 @@ export function mediaUrl(media: Media | number | null | undefined) {
   return toCdnUrl((media as Media).url)
 }
 
+// Creator-card background (users.creator.coverImage) — needs depth ≥ 1 on the
+// user fetch, same as avatar/cover.
+export function creatorCoverUrl(user: User): string | undefined {
+  return mediaUrl(user.creator?.coverImage as Media | number | null | undefined)
+}
+
 // Feed media filter — 'all' shows everything, 'media' requires at least one
 // image or video attachment, 'images'/'videos' require that specific kind.
 export type MediaFilter = 'all' | 'media' | 'images' | 'videos'

@@ -38,6 +38,7 @@ import { PROFILE_FONT_FAMILIES } from '@/lib/profileFonts'
 import {
   avatarUrl,
   coverUrl,
+  creatorCoverUrl,
   isFeedSort,
   isMediaFilter,
   mediaUrl,
@@ -417,6 +418,7 @@ export default async function PublicProfilePage({
                   lockedCount={lockedCount}
                   pricePoint={creatorPricePoint(profileUser)}
                   isSubscribed={isSubscribed}
+                  coverUrl={creatorCoverUrl(profileUser)}
                 />
               )}
               <ProfileTabs

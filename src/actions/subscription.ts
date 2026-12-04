@@ -3,9 +3,13 @@
 import { redirect } from 'next/navigation'
 
 import { getCurrentUser } from '@/lib/auth'
+import { prepareImageFile } from '@/lib/imageFile'
 import { getPayloadClient } from '@/lib/payload'
 import {
   CREATOR_PRICE_POINTS,
+  PH_BANKS,
+  PAYOUT_METHOD_LABELS,
+  bankLabel,
   isActiveSupporter,
   isCreator,
   type SubscriptionTier,
@@ -238,12 +242,23 @@ export async function updateCreatorSettings(
 }
 
 const PAYOUT_METHODS = ['gcash', 'maya', 'bank'] as const
+type PayoutMethod = (typeof PAYOUT_METHODS)[number]
 
-// Where the monthly payout goes — free-form because GCash/Maya are just a
-// mobile number while banks need name + bank + account no.
-export async function updatePayoutDetails(
-  method: string,
-  details: string,
+// PH mobile numbers for e-wallet payouts: 09XXXXXXXXX or +639XXXXXXXXX.
+const PH_MOBILE = /^(?:\+?63|0)9\d{9}$/
+const BANK_ACCOUNT = /^\d{4,20}$/
+
+export interface PayoutDestinationInput {
+  method: string
+  accountName: string
+  accountNumber: string
+  bankName?: string
+}
+
+// Where the monthly payout goes — structured fields (name + number + bank)
+// because a disbursement provider can't parse the old free-form details.
+export async function updatePayoutDestination(
+  input: PayoutDestinationInput,
 ): Promise<FormState> {
   const user = await getCurrentUser()
   if (!user) redirect('/login')
@@ -251,11 +266,34 @@ export async function updatePayoutDetails(
   const payload = await getPayloadClient()
   const current = await payload.findByID({ collection: 'users', id: user.id, depth: 0 })
   if (!isCreator(current)) return { error: 'Creator tools are not enabled on this account.' }
+
+  const method = input.method as PayoutMethod
   if (!(PAYOUT_METHODS as readonly string[]).includes(method)) {
     return { error: 'Pick a valid payout method.' }
   }
-  const trimmed = details.trim().slice(0, 300)
-  if (!trimmed) return { error: 'Add your account name and number.' }
+
+  const accountName = input.accountName.trim().slice(0, 100)
+  const accountNumber = input.accountNumber.trim().replace(/\s+/g, '').slice(0, 50)
+  const bankName = method === 'bank' ? (input.bankName ?? '').trim() : ''
+
+  if (accountName.length < 2) return { error: 'Add the name on the account.' }
+  if (method === 'bank') {
+    if (!bankName || !PH_BANKS.some((b) => b.value === bankName)) {
+      return { error: 'Pick your bank.' }
+    }
+    if (!BANK_ACCOUNT.test(accountNumber)) {
+      return { error: 'Enter a valid bank account number.' }
+    }
+  } else if (!PH_MOBILE.test(accountNumber)) {
+    return { error: `Enter the ${PAYOUT_METHOD_LABELS[method]} mobile number (e.g. 0917 123 4567).` }
+  }
+
+  // Human-readable mirror for the legacy payoutDetails column admins may
+  // still read — the structured fields above are the source of truth.
+  const summary =
+    method === 'bank'
+      ? `${bankLabel(bankName)} · ${accountNumber} · ${accountName}`
+      : `${PAYOUT_METHOD_LABELS[method]} ${accountNumber} under ${accountName}`
 
   await payload.update({
     collection: 'users',
@@ -263,10 +301,63 @@ export async function updatePayoutDetails(
     data: {
       creator: {
         ...current.creator,
-        payoutMethod: method as (typeof PAYOUT_METHODS)[number],
-        payoutDetails: trimmed,
+        payoutMethod: method,
+        payoutAccountName: accountName,
+        payoutAccountNumber: accountNumber,
+        payoutBankName:
+          (method === 'bank' ? bankName : undefined) as
+            | 'bdo'
+            | 'bpi'
+            | 'metrobank'
+            | 'unionbank'
+            | 'security_bank'
+            | 'rcbc'
+            | 'landbank'
+            | 'pnb'
+            | 'chinabank'
+            | 'other'
+            | undefined,
+        payoutDetails: summary.slice(0, 300),
       },
     },
+    overrideAccess: true,
+  })
+  return { success: true }
+}
+
+// Creator-card background on the profile's locked gate — uploads like
+// avatar/cover (media row, then the relationship id onto the user doc).
+export async function updateCreatorCover(formData: FormData): Promise<FormState> {
+  const user = await getCurrentUser()
+  if (!user) redirect('/login')
+
+  const payload = await getPayloadClient()
+  const current = await payload.findByID({ collection: 'users', id: user.id, depth: 0 })
+  if (!isCreator(current)) return { error: 'Creator tools are not enabled on this account.' }
+
+  let coverImageId: number | null | undefined
+  const file = formData.get('cover')
+  if (file instanceof File && file.size > 0) {
+    const prepared = await prepareImageFile(file)
+    if (!prepared) return { error: 'That photo format is not supported.' }
+    const media = await payload.create({
+      collection: 'media',
+      data: { alt: `${user.username} creator card` },
+      file: prepared,
+      user,
+      overrideAccess: false,
+    })
+    coverImageId = media.id
+  } else if (formData.get('remove')) {
+    coverImageId = null
+  } else {
+    return { error: 'No image provided.' }
+  }
+
+  await payload.update({
+    collection: 'users',
+    id: user.id,
+    data: { creator: { ...current.creator, coverImage: coverImageId } },
     overrideAccess: true,
   })
   return { success: true }

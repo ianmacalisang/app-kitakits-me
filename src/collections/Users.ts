@@ -525,6 +525,15 @@ export const Users: CollectionConfig = {
           },
         },
         {
+          name: 'coverImage',
+          type: 'upload',
+          relationTo: 'media',
+          admin: {
+            condition: (data) => Boolean(data?.creator?.enabled),
+            description: 'Background photo for the creator card on the profile.',
+          },
+        },
+        {
           name: 'enabledAt',
           type: 'date',
           access: {
@@ -551,13 +560,54 @@ export const Users: CollectionConfig = {
           },
         },
         {
+          name: 'payoutAccountName',
+          type: 'text',
+          maxLength: 100,
+          admin: {
+            condition: (data) => Boolean(data?.creator?.enabled),
+            description: 'Name registered on the payout account.',
+          },
+        },
+        {
+          name: 'payoutAccountNumber',
+          type: 'text',
+          maxLength: 50,
+          admin: {
+            condition: (data) => Boolean(data?.creator?.enabled),
+            description:
+              'Mobile number for GCash/Maya, account number for bank transfers.',
+          },
+        },
+        {
+          name: 'payoutBankName',
+          type: 'select',
+          options: [
+            { label: 'BDO Unibank', value: 'bdo' },
+            { label: 'Bank of the Philippine Islands', value: 'bpi' },
+            { label: 'Metrobank', value: 'metrobank' },
+            { label: 'UnionBank', value: 'unionbank' },
+            { label: 'Security Bank', value: 'security_bank' },
+            { label: 'RCBC', value: 'rcbc' },
+            { label: 'LANDBANK', value: 'landbank' },
+            { label: 'PNB', value: 'pnb' },
+            { label: 'Chinabank', value: 'chinabank' },
+            { label: 'Other', value: 'other' },
+          ],
+          admin: {
+            condition: (data) =>
+              Boolean(data?.creator?.enabled) && data?.creator?.payoutMethod === 'bank',
+            description: 'Required for bank-transfer payouts.',
+          },
+        },
+        {
           name: 'payoutDetails',
           type: 'textarea',
           maxLength: 300,
           admin: {
+            readOnly: true,
             condition: (data) => Boolean(data?.creator?.enabled),
             description:
-              'Account name and number — e.g. "GCash 0917… under Juan D." or "BDO · 0012… · Juan D."',
+              'Legacy free-form destination — superseded by the structured payout fields above.',
           },
         },
         {

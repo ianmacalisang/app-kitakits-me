@@ -86,8 +86,8 @@ export function PaywallSheet({ viewerId }: { viewerId: number }) {
           key={tier}
           className={
             recommended
-              ? 'relative flex flex-col overflow-hidden rounded-3xl bg-gradient-to-br from-accent-700 via-accent-900 to-accent-950 p-5 text-white shadow-lg shadow-accent-950/20'
-              : 'glass relative flex flex-col rounded-3xl p-5'
+              ? 'bleed-x relative flex flex-col overflow-hidden rounded-3xl bg-gradient-to-br from-accent-700 via-accent-900 to-accent-950 p-5 text-white shadow-lg shadow-accent-950/20'
+              : 'glass bleed-x relative flex flex-col rounded-3xl p-5'
           }
         >
           {recommended && (

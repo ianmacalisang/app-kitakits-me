@@ -1,6 +1,7 @@
 import Link from 'next/link'
 
 import { SubscribeButton } from '@/components/SubscribeButton'
+import { BlurImage } from '@/components/BlurImage'
 import { LockIcon, StarIcon } from '@/components/icons'
 
 // Lock banner on a creator's profile for non-subscribers — the only thing a
@@ -14,6 +15,7 @@ export function CreatorGate({
   lockedCount,
   pricePoint,
   isSubscribed,
+  coverUrl,
 }: {
   viewerId: number | null
   creatorId: number
@@ -22,9 +24,24 @@ export function CreatorGate({
   lockedCount: number
   pricePoint: number
   isSubscribed: boolean
+  coverUrl?: string
 }) {
   return (
     <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-accent-700 via-accent-900 to-accent-950 p-5 text-white shadow-lg shadow-accent-950/20">
+      {coverUrl && (
+        <>
+          <BlurImage
+            src={coverUrl}
+            alt=""
+            className="absolute inset-0 h-full w-full object-cover"
+          />
+          {/* Scrim — keeps the pitch/CTA readable over any photo */}
+          <span
+            className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/30 to-black/70"
+            aria-hidden="true"
+          />
+        </>
+      )}
       <span
         className="pointer-events-none absolute -right-14 -top-16 h-44 w-44 rounded-full bg-white/10 blur-3xl"
         aria-hidden="true"

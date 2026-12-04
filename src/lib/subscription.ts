@@ -34,6 +34,38 @@ export const isActiveSupporter = (
 export const CREATOR_PRICE_POINTS = [49, 99, 199] as const
 export type CreatorPricePoint = (typeof CREATOR_PRICE_POINTS)[number]
 
+// Minimum accrued net for a payout to run — below it the balance rolls into
+// the next period, which is what the readiness checklist on the hub reports.
+export const PAYOUT_MINIMUM_PHP = 500
+
+// PH bank choices for creator.payoutBankName — values mirror the select in
+// Users.ts so the form, page, and admin render the same labels. Kept here
+// (not creatorSubs.ts) because client components import this module.
+export const PH_BANKS = [
+  { value: 'bdo', label: 'BDO Unibank' },
+  { value: 'bpi', label: 'Bank of the Philippine Islands' },
+  { value: 'metrobank', label: 'Metrobank' },
+  { value: 'unionbank', label: 'UnionBank' },
+  { value: 'security_bank', label: 'Security Bank' },
+  { value: 'rcbc', label: 'RCBC' },
+  { value: 'landbank', label: 'LANDBANK' },
+  { value: 'pnb', label: 'PNB' },
+  { value: 'chinabank', label: 'Chinabank' },
+  { value: 'other', label: 'Other bank' },
+] as const
+
+export const PAYOUT_METHOD_LABELS: Record<string, string> = {
+  gcash: 'GCash',
+  maya: 'Maya',
+  bank: 'Bank transfer',
+  other: 'Other',
+}
+
+export const bankLabel = (value: string | null | undefined): string | null => {
+  if (!value) return null
+  return PH_BANKS.find((b) => b.value === value)?.label ?? value
+}
+
 export const isCreator = (user: Pick<User, 'creator' | 'subscription'> | null | undefined): boolean =>
   Boolean(user?.creator?.enabled) && isActiveSupporter(user)
 

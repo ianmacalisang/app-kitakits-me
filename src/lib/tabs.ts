@@ -17,6 +17,9 @@ export const PUBLIC_PROFILE_TABS: readonly ProfileTab[] = PROFILE_TABS.filter(
 export const SETTINGS_TABS = ['profile', 'privacy', 'account'] as const
 export type SettingsTab = (typeof SETTINGS_TABS)[number]
 
+export const CREATOR_HUB_TABS = ['overview', 'payouts', 'billing', 'settings'] as const
+export type CreatorHubTab = (typeof CREATOR_HUB_TABS)[number]
+
 export const TESTIMONIAL_TABS = ['review', 'profile', 'written'] as const
 export type TestimonialTab = (typeof TESTIMONIAL_TABS)[number]
 
