@@ -128,6 +128,18 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
             }}
           />
         )}
+        {/* Suppress the browser's long-press context menu on touch devices
+            (Android link preview menu, generic WebView menu) — the app owns
+            long-press (PostCard action sheets). Editable targets keep their
+            menu so paste/select-all still works; PostCard's React
+            onContextMenu still fires because preventDefault doesn't stop
+            propagation. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "document.addEventListener('contextmenu',function(e){if(!window.matchMedia('(hover: none)').matches)return;var t=e.target;if(t&&t.closest&&t.closest('input,textarea,[contenteditable=\"true\"],[contenteditable=\"\"]'))return;e.preventDefault()})",
+          }}
+        />
         {/* PWA service worker — enables offline.html + browser install. The
             custom install prompt was removed; users install via the browser's
             own UI (or the native app shell). */}

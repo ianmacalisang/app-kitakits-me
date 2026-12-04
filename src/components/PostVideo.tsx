@@ -321,6 +321,37 @@ export const PostVideo = memo(function PostVideo({
     return () => io.disconnect()
   }, [reel, fullscreen, data.status])
 
+  // Keep the screen awake while a video plays — the OS would otherwise
+  // dim/sleep mid-watch (most visible in reels, which plays hands-free).
+  // The system drops the lock on tab hide, so re-acquire when visible.
+  const wakeLockRef = useRef<WakeLockSentinel | null>(null)
+  useEffect(() => {
+    if (!playing || !('wakeLock' in navigator)) return
+    let cancelled = false
+    const acquire = () => {
+      navigator.wakeLock
+        .request('screen')
+        .then((lock) => {
+          if (cancelled) void lock.release()
+          else wakeLockRef.current = lock
+        })
+        .catch(() => {})
+    }
+    acquire()
+    const onVisibility = () => {
+      if (document.visibilityState !== 'visible') return
+      if (wakeLockRef.current && !wakeLockRef.current.released) return
+      acquire()
+    }
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => {
+      cancelled = true
+      document.removeEventListener('visibilitychange', onVisibility)
+      void wakeLockRef.current?.release()
+      wakeLockRef.current = null
+    }
+  }, [playing])
+
   // Reparent the container into the body-level dock while floating —
   // moving the node keeps the same <video> element, so playback and the
   // hls.js attachment never skip a beat. (Fixed positioning in place

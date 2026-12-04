@@ -416,6 +416,40 @@ body::after {
   }
 }
 
+/* No visible scrollbars on phones — native apps never show them. Unlayered
+   so it beats the base `thin` rule above; scoped to the mobile breakpoint
+   (desktop keeps the thin scrollbar for mouse users). */
+@media (max-width: 639px) {
+  * {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  *::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Long-press belongs to the app (PostCard's hold opens its action sheet), so
+   the browser's own long-press affordances are off on phones: no text
+   selection and no iOS callout bubble. Editable fields keep selection so
+   composing/copy-paste still works; the Android contextmenu is suppressed
+   by the head script in the root layout. */
+@media (max-width: 639px) {
+  body {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  input,
+  textarea,
+  [contenteditable]:not([contenteditable='false']) {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+  * {
+    -webkit-touch-callout: none;
+  }
+}
+
 /* Frosted-glass surface: cards, nav bars, sheets */
 @utility glass {
   @apply border border-white/60 bg-white/75 backdrop-blur-xl backdrop-saturate-150;
