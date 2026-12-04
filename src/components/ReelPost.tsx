@@ -27,20 +27,26 @@ export function ReelPost({ post }: { post: PostCardData }) {
   const tagged = post.taggedUsers ?? []
 
   return (
-    <article className="post-card-cv bleed-x relative h-[75dvh] w-full overflow-hidden rounded-3xl bg-neutral-950">
+    <article className="post-card-cv bleed-x relative h-[75dvh] w-full overflow-hidden rounded-3xl bg-neutral-950 max-sm:h-dvh">
       {post.video && <PostVideo video={post.video} variant="reel" />}
 
       {/* Legibility scrim behind the caption + rail */}
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-black/70 via-black/30 to-transparent" />
 
-      {/* Category badge — beside the volume button (top-left); solid so it
-          stays readable over the video */}
+      {/* Category badge — beside the volume button on the top chrome row;
+          solid so it stays readable over the video. Desktop-only spot —
+          on mobile it lives above the author row instead. */}
       {post.category && (
-        <CategoryChip category={post.category} solid className="absolute left-[52px] top-[19px]" />
+        <CategoryChip
+          category={post.category}
+          solid
+          className="absolute left-[52px] top-[19px] max-sm:hidden"
+        />
       )}
 
-      {/* Right-side action rail — like / comment / share / save */}
-      <div className="absolute bottom-16 right-2.5 flex flex-col items-center gap-4 text-sm">
+      {/* Right-side action rail — like / comment / share / save. Cleared
+          above the seek bar's container (~2.9rem tall) on mobile. */}
+      <div className="absolute bottom-16 right-2.5 flex flex-col items-center gap-4 text-sm max-sm:bottom-[calc(var(--dock-clearance)+3.25rem)]">
         <LikeButton
           postId={post.id}
           initialLiked={post.likedByMe}
@@ -75,17 +81,17 @@ export function ReelPost({ post }: { post: PostCardData }) {
               authenticated={post.viewerAuthenticated}
               onDark
             />
-            <ReportPostButton
-              postId={post.id}
-              authenticated={post.viewerAuthenticated}
-              onDark
-            />
+            <ReportPostButton postId={post.id} authenticated={post.viewerAuthenticated} onDark />
           </>
         )}
       </div>
 
-      {/* Bottom-left author + caption overlay */}
-      <div className="absolute inset-x-3 bottom-6 right-16 flex flex-col gap-2">
+      {/* Bottom-left author + caption overlay — cleared above the seek
+          bar's container (~2.9rem) so they don't overlap. */}
+      <div className="absolute inset-x-3 bottom-14 right-16 flex flex-col gap-2 max-sm:bottom-[calc(var(--dock-clearance)+3.25rem)]">
+        {post.category && (
+          <CategoryChip category={post.category} solid className="w-fit sm:hidden" />
+        )}
         <Link
           href={`/profile/${post.authorUsername}`}
           className="flex min-w-0 items-center gap-2.5"

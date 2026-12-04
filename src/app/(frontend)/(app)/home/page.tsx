@@ -73,12 +73,12 @@ export default function HomePage({
       {/* Mobile FAB — floats above the bottom dock (--dock-clearance covers
           the dock height + its bottom offset; it collapses while the dock is
           auto-hidden so the FAB drops to the freed space) in place of the
-          card above. */}
+          card above. Hidden while the immersive reels view is up. */}
       <Link
         href="/invite"
         aria-label="Your invite code"
         title="Your invite code"
-        className="btn-primary fixed bottom-[calc(var(--dock-clearance)+1rem)] right-4 z-30 flex h-12 w-12 items-center justify-center rounded-full shadow-xl shadow-accent-900/25 sm:hidden"
+        className="invite-fab btn-primary fixed bottom-[calc(var(--dock-clearance)+1rem)] right-4 z-30 flex h-12 w-12 items-center justify-center rounded-full shadow-xl shadow-accent-900/25 sm:hidden"
       >
         <QrCodeIcon className="h-5 w-5" />
       </Link>
@@ -190,7 +190,7 @@ function HomeFeedFallback() {
       <MutualsRailSkeleton />
       {/* Mirrors the real tablist's mobile stickiness so the pill doesn't
           jump when the streamed component replaces this fallback. */}
-      <div className="chrome-float mb-3 max-sm:sticky max-sm:top-[var(--chrome-clearance)] max-sm:z-30">
+      <div className="chrome-float mb-3 max-sm:sticky max-sm:top-(--chrome-clearance) max-sm:z-30">
         <div className="glass bleed-x relative flex rounded-full p-1">
           <span
             aria-hidden

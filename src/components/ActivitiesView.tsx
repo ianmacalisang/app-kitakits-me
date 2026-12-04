@@ -690,7 +690,7 @@ const AvatarTypeBadge = ({
   mobileOnly?: boolean
 }) => (
   <span
-    className={`absolute -bottom-0.5 -right-0.5 h-[18px] w-[18px] items-center justify-center rounded-full ring-2 ring-white ${typeColor[type]} ${
+    className={`absolute -bottom-0.5 -right-0.5 h-4.5 w-4.5 items-center justify-center rounded-full ring-2 ring-white ${typeColor[type]} ${
       mobileOnly ? 'hidden max-sm:flex' : 'flex'
     }`}
   >
@@ -719,14 +719,14 @@ const Rail = ({
         single
           ? 'hidden'
           : isLast
-            ? 'top-0 h-[34px]'
+            ? 'top-0 h-8.5'
             : isFirst
-              ? 'bottom-0 top-[34px]'
+              ? 'bottom-0 top-8.5'
               : 'inset-y-0'
       }`}
     />
     <span
-      className={`absolute left-1/2 top-[22px] flex h-6 w-6 -translate-x-1/2 items-center justify-center rounded-full ring-[3px] ring-white/80 ${typeColor[type]}`}
+      className={`absolute left-1/2 top-5.5 flex h-6 w-6 -translate-x-1/2 items-center justify-center rounded-full ring-[3px] ring-white/80 ${typeColor[type]}`}
     >
       {typeIcon[type]}
     </span>

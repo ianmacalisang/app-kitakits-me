@@ -61,7 +61,7 @@ export function HomeTabs({
       <div
         role="tablist"
         aria-label="Home feed"
-        className="chrome-float mb-3 max-sm:sticky max-sm:top-[var(--chrome-clearance)] max-sm:z-30"
+        className="chrome-float mb-3 max-sm:sticky max-sm:top-(--chrome-clearance) max-sm:z-30"
       >
         <div className="glass bleed-x relative flex rounded-full p-1">
           {/* Sliding thumb — covers the active tab; with three equal tabs each

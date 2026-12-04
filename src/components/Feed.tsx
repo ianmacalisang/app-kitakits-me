@@ -1,6 +1,14 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState, useTransition, type ReactNode } from 'react'
+import {
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  useTransition,
+  type ReactNode,
+} from 'react'
 
 import { getNewerPosts, getPost, loadMorePosts } from '@/actions/posts'
 import {
@@ -25,6 +33,7 @@ import { isFeedSort, isMediaFilter } from '@/lib/serialize'
 
 import { CATEGORY_ICONS } from './CategoryChip'
 import { DateRangePicker } from './DateRangePicker'
+import { HomeTabContext } from './HomeTabContext'
 import { EmptyState } from './EmptyState'
 import {
   CalendarIcon,
@@ -35,6 +44,7 @@ import {
   ImageIcon,
   ListIcon,
   VideoIcon,
+  XIcon,
 } from './icons'
 import { LoadSentinel } from './LoadSentinel'
 import { PhotoPost } from './PhotoPost'
@@ -168,9 +178,17 @@ export function Feed({
   const filterRestoredRef = useRef(false)
   const [resetNonce, setResetNonce] = useState(0)
 
+  // Reels mode is only "live" while the feed panel is the active home tab —
+  // HomeTabs keeps inactive panels mounted, so without this the hidden
+  // state would leak into the Activities/Saved tabs.
+  const homeTab = useContext(HomeTabContext)
+  const reelsMode = !timeline && mediaFilter === 'videos' && homeTab === 'feed'
+
   // Pull-to-refresh — the native gesture on window-scrolled feeds; engages
-  // only at the top of the page and triggers router.refresh().
-  const ptr = usePullToRefresh()
+  // only at the top of the page and triggers router.refresh(). In reels
+  // mode the gesture starts mid-document, so it engages once a drag
+  // reaches the top instead.
+  const ptr = usePullToRefresh({ dragToTop: reelsMode })
 
   // New posts fetched in the background but not yet inserted — they sit
   // behind the pill until the user taps it or scrolls back to the top.
@@ -219,11 +237,7 @@ export function Feed({
     if (value === null) params.delete(name)
     else params.set(name, value)
     const query = params.toString()
-    window.history.replaceState(
-      null,
-      '',
-      `${window.location.pathname}${query ? `?${query}` : ''}`,
-    )
+    window.history.replaceState(null, '', `${window.location.pathname}${query ? `?${query}` : ''}`)
   }
 
   // URL is the source of truth for persisted controls; flags gate which
@@ -404,8 +418,7 @@ export function Feed({
             (p) =>
               !freshIds.has(p.id) &&
               (next.sort === 'oldest'
-                ? p.createdAt > tail.createdAt ||
-                  (p.createdAt === tail.createdAt && p.id > tail.id)
+                ? p.createdAt > tail.createdAt || (p.createdAt === tail.createdAt && p.id > tail.id)
                 : p.createdAt < tail.createdAt ||
                   (p.createdAt === tail.createdAt && p.id < tail.id)),
           )
@@ -677,18 +690,18 @@ export function Feed({
             onClick={() => setCategoryOpen((open) => !open)}
             className="glass flex items-center gap-1.5 rounded-full py-1.5 pl-3 pr-2.5 text-xs font-semibold text-neutral-600 transition-all hover:text-neutral-800 active:scale-[0.97]"
           >
-          <ActiveCategoryIcon
-            className={`h-3.5 w-3.5 ${
-              activeCategory ? CATEGORY_TINTS[activeCategory.tint].icon : 'text-accent-600'
-            }`}
-          />
-          {activeCategory?.label ?? 'Category'}
-          <ChevronDownIcon
-            className={`h-3.5 w-3.5 text-neutral-400 transition-transform duration-200 ${
-              categoryOpen ? 'rotate-180' : ''
-            }`}
-          />
-        </button>
+            <ActiveCategoryIcon
+              className={`h-3.5 w-3.5 ${
+                activeCategory ? CATEGORY_TINTS[activeCategory.tint].icon : 'text-accent-600'
+              }`}
+            />
+            {activeCategory?.label ?? 'Category'}
+            <ChevronDownIcon
+              className={`h-3.5 w-3.5 text-neutral-400 transition-transform duration-200 ${
+                categoryOpen ? 'rotate-180' : ''
+              }`}
+            />
+          </button>
           {categoryOpen && (
             <div
               role="listbox"
@@ -743,9 +756,7 @@ export function Feed({
               aria-expanded={dateOpen}
               onClick={() => setDateOpen((open) => !open)}
               className={`glass flex items-center gap-1.5 rounded-full py-1.5 pl-3 pr-2.5 text-xs font-semibold transition-all active:scale-[0.97] ${
-                dateFrom || dateTo
-                  ? 'text-accent-700'
-                  : 'text-neutral-600 hover:text-neutral-800'
+                dateFrom || dateTo ? 'text-accent-700' : 'text-neutral-600 hover:text-neutral-800'
               }`}
             >
               <CalendarIcon className="h-3.5 w-3.5 text-accent-600" />
@@ -879,117 +890,142 @@ export function Feed({
       ? 'bg-white'
       : undefined
 
+  // Reels take over the viewport on mobile — while the Videos filter is
+  // active the HomeTabs pill hides (CSS) and an exit control takes its
+  // place at the top-left; tapping it drops back to the unfiltered feed
+  // (unmounting .reel-snap releases the document snap).
+
   // Mobile FAB — replaces the inline bar under sm. Stacks just above the QR
   // invite FAB (dock clearance + QR's 1rem offset + its 3rem height) with
   // the same btn-primary treatment; the sheet opens upward and holds both
-  // selectors. The touchstart stop keeps sheet scrolls from registering as
-  // a pull-to-refresh gesture.
+  // selectors. In reels mode it's replaced by a top-left exit button. The
+  // touchstart stop keeps sheet scrolls from registering as a
+  // pull-to-refresh gesture.
   const filterFab = filtersEnabled ? (
-    <div
-      ref={fabRef}
-      onTouchStart={(e) => e.stopPropagation()}
-      style={{ bottom: fabOffset }}
-      className="fixed right-4 z-30 sm:hidden"
-    >
-      {fabOpen && (
-        <div
-          role="dialog"
-          aria-label="Filter posts"
-          className="glass-pop motion-safe:animate-menu-pop absolute bottom-full right-0 mb-2.5 max-h-[65vh] w-64 origin-bottom-right overflow-y-auto rounded-3xl p-2.5"
+    // Only once reel cards are actually mounted — the empty/loading branch
+    // keeps the normal FAB since no .reel-snap is up yet.
+    reelsMode && posts.length > 0 ? (
+      <div className="fixed left-4 top-[calc(var(--chrome-clearance)+0.5rem)] z-30 sm:hidden">
+        <button
+          type="button"
+          aria-label="Exit reels"
+          title="Exit reels"
+          onClick={() => {
+            applyMediaFilter('all')
+            window.scrollTo({ top: 0 })
+          }}
+          className="flex h-11 w-11 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-sm transition-colors hover:bg-black/70 active:scale-95"
         >
-          {filterable && (
-            <>
-              <p className="px-1 pb-1.5 text-[10px] font-semibold uppercase tracking-wide text-neutral-400">
-                Category
-              </p>
-              <div role="listbox" aria-label="Category" className="grid grid-cols-3 gap-1">
-                {categoryChips}
-              </div>
-              <p className="px-1 pb-1.5 pt-3 text-[10px] font-semibold uppercase tracking-wide text-neutral-400">
-                Filter
-              </p>
-              <div
-                role="listbox"
-                aria-label="Media type"
-                className="grid grid-cols-3 gap-1 rounded-xl bg-neutral-200/50 p-1"
-              >
-                {mediaSegment}
-              </div>
-            </>
-          )}
-          {dateFilter && (
-            <>
-              <p className="px-1 pb-1.5 pt-3 text-[10px] font-semibold uppercase tracking-wide text-neutral-400">
-                Date
-              </p>
-              <DateRangePicker
-                from={dateFrom}
-                to={dateTo}
-                onApplyAction={(f, t) => {
-                  closeFilterMenus()
-                  applyDates(f, t)
-                }}
-                onClearAction={() => {
-                  closeFilterMenus()
-                  applyDates('', '')
-                }}
-              />
-            </>
-          )}
-          {sortable && (
-            <>
-              <p className="px-1 pb-1.5 pt-3 text-[10px] font-semibold uppercase tracking-wide text-neutral-400">
-                Sort
-              </p>
-              <div
-                role="listbox"
-                aria-label="Sort order"
-                className="grid grid-cols-2 gap-1 rounded-xl bg-neutral-200/50 p-1"
-              >
-                {(['newest', 'oldest'] as const).map((value) => {
-                  const active = sort === value
-                  const Icon = value === 'oldest' ? ChevronUpIcon : ChevronDownIcon
-                  return (
-                    <button
-                      key={value}
-                      type="button"
-                      role="option"
-                      aria-selected={active}
-                      onClick={() => {
-                        closeFilterMenus()
-                        applySort(value)
-                      }}
-                      className={segmentButton(active)}
-                    >
-                      <Icon className="h-3.5 w-3.5" />
-                      <span className="text-[10px] font-semibold leading-none capitalize">
-                        {value}
-                      </span>
-                    </button>
-                  )
-                })}
-              </div>
-            </>
-          )}
-        </div>
-      )}
-      <button
-        type="button"
-        aria-label="Filter posts"
-        title="Filter posts"
-        aria-haspopup="dialog"
-        aria-expanded={fabOpen}
-        onClick={() => setFabOpen((open) => !open)}
-        className="btn-primary relative flex h-12 w-12 items-center justify-center rounded-full shadow-xl shadow-accent-900/25 transition-all active:scale-95"
+          <XIcon className="h-5 w-5" />
+        </button>
+      </div>
+    ) : (
+      <div
+        ref={fabRef}
+        onTouchStart={(e) => e.stopPropagation()}
+        style={{ bottom: fabOffset }}
+        className="fixed right-4 z-30 sm:hidden"
       >
-        <FabIcon className="h-5 w-5" />
-        {fabDot && (
-          <span
-            className={`absolute -right-1 -top-1 h-5 w-5 rounded-full border-2 border-white ${fabDot}`}
-          />
+        {fabOpen && (
+          <div
+            role="dialog"
+            aria-label="Filter posts"
+            className="glass-pop motion-safe:animate-menu-pop absolute bottom-full right-0 mb-2.5 max-h-[65vh] w-64 origin-bottom-right overflow-y-auto rounded-3xl p-2.5"
+          >
+            {filterable && (
+              <>
+                <p className="px-1 pb-1.5 text-[10px] font-semibold uppercase tracking-wide text-neutral-400">
+                  Category
+                </p>
+                <div role="listbox" aria-label="Category" className="grid grid-cols-3 gap-1">
+                  {categoryChips}
+                </div>
+                <p className="px-1 pb-1.5 pt-3 text-[10px] font-semibold uppercase tracking-wide text-neutral-400">
+                  Filter
+                </p>
+                <div
+                  role="listbox"
+                  aria-label="Media type"
+                  className="grid grid-cols-3 gap-1 rounded-xl bg-neutral-200/50 p-1"
+                >
+                  {mediaSegment}
+                </div>
+              </>
+            )}
+            {dateFilter && (
+              <>
+                <p className="px-1 pb-1.5 pt-3 text-[10px] font-semibold uppercase tracking-wide text-neutral-400">
+                  Date
+                </p>
+                <DateRangePicker
+                  from={dateFrom}
+                  to={dateTo}
+                  onApplyAction={(f, t) => {
+                    closeFilterMenus()
+                    applyDates(f, t)
+                  }}
+                  onClearAction={() => {
+                    closeFilterMenus()
+                    applyDates('', '')
+                  }}
+                />
+              </>
+            )}
+            {sortable && (
+              <>
+                <p className="px-1 pb-1.5 pt-3 text-[10px] font-semibold uppercase tracking-wide text-neutral-400">
+                  Sort
+                </p>
+                <div
+                  role="listbox"
+                  aria-label="Sort order"
+                  className="grid grid-cols-2 gap-1 rounded-xl bg-neutral-200/50 p-1"
+                >
+                  {(['newest', 'oldest'] as const).map((value) => {
+                    const active = sort === value
+                    const Icon = value === 'oldest' ? ChevronUpIcon : ChevronDownIcon
+                    return (
+                      <button
+                        key={value}
+                        type="button"
+                        role="option"
+                        aria-selected={active}
+                        onClick={() => {
+                          closeFilterMenus()
+                          applySort(value)
+                        }}
+                        className={segmentButton(active)}
+                      >
+                        <Icon className="h-3.5 w-3.5" />
+                        <span className="text-[10px] font-semibold leading-none capitalize">
+                          {value}
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
+              </>
+            )}
+          </div>
         )}
-      </button>
-    </div>
+        <button
+          type="button"
+          aria-label="Filter posts"
+          title="Filter posts"
+          aria-haspopup="dialog"
+          aria-expanded={fabOpen}
+          onClick={() => setFabOpen((open) => !open)}
+          className="btn-primary relative flex h-12 w-12 items-center justify-center rounded-full shadow-xl shadow-accent-900/25 transition-all active:scale-95"
+        >
+          <FabIcon className="h-5 w-5" />
+          {fabDot && (
+            <span
+              className={`absolute -right-1 -top-1 h-5 w-5 rounded-full border-2 border-white ${fabDot}`}
+            />
+          )}
+        </button>
+      </div>
+    )
   ) : null
 
   // Saved feed only: keep the list in sync with bookmark toggles on any post
@@ -1193,7 +1229,7 @@ export function Feed({
             cards. A post whose media lives on the embedded share falls back
             to the normal card. */}
         <div className={`transition-opacity ${pending ? 'opacity-60' : ''}`}>
-          <div className={`flex flex-col ${mediaFilter === 'videos' ? 'gap-4' : 'gap-3'}`}>
+          <div className={`flex flex-col ${reelsMode ? 'reel-snap gap-4 max-sm:gap-0' : 'gap-3'}`}>
             {posts.map((post) =>
               mediaFilter === 'videos' && post.video ? (
                 <ReelPost key={post.id} post={post} />

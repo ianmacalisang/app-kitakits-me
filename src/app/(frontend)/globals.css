@@ -456,6 +456,69 @@ body::after {
   }
 }
 
+/* Reels mode — the Videos filter's cards fill the viewport and the
+   document snaps to their top edges like TikTok: mandatory (a scroll
+   always lands on a card boundary) + snap-stop: always (one reel per
+   gesture). The .reel-snap marker lives on the feed's reel list, so this
+   only activates while a reel feed is mounted; cards inside hidden tab
+   panels contribute no snap areas. */
+@media (max-width: 639px) {
+  html:has(.reel-snap) {
+    scroll-snap-type: y mandatory;
+    /* Fully immersive — collapse the chrome clearances for the whole
+       session (same values as the scroll-driven auto-hide) so the card's
+       overlays ride the screen edges. Later source order + equal
+       specificity beats the data-chrome-hidden remap, keeping these
+       stable regardless of scroll direction. */
+    --dock-clearance: env(safe-area-inset-bottom);
+    --chrome-clearance: calc(env(safe-area-inset-top) + 0.5rem);
+  }
+  .reel-snap > * {
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
+  /* The HomeTabs pill is replaced by the reel-mode exit control at the
+     top-left — keep its space (visibility, not display) so the feed's
+     layout and snap positions don't shift. */
+  html:has(.reel-snap) [role='tablist'] {
+    visibility: hidden;
+  }
+  /* The QR invite FAB and mutuals rail overlap the immersive reels —
+     drop them while the snap feed is up; pulling past the first reel
+     shows the feed's pull indicator instead of the rail. */
+  html:has(.reel-snap) .invite-fab,
+  html:has(.reel-snap) .mutuals-rail {
+    display: none;
+  }
+  /* Header (the whole fixed container — bar + account/chat/bell pills)
+     and the dock stay hidden for the entire reel session, not just on
+     scroll-down — same motion language as the chrome auto-hide. */
+  html:has(.reel-snap) div:has(> [data-app-header]) {
+    transform: translateY(calc(-100% - env(safe-area-inset-top) - 1rem));
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  html:has(.reel-snap) [data-app-dock] {
+    transform: translateY(calc(100% + max(1rem, env(safe-area-inset-bottom))));
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  /* .post-card-cv's 420px intrinsic estimate is sized for normal cards —
+     give unrendered reel cards a viewport-height estimate so snap
+     positions don't drift. */
+  .reel-snap .post-card-cv {
+    contain-intrinsic-size: auto 100dvh;
+  }
+}
+@media (max-width: 639px) and (prefers-reduced-motion: no-preference) {
+  html:has(.reel-snap) div:has(> [data-app-header]),
+  html:has(.reel-snap) [data-app-dock] {
+    transition: all 0.3s ease-out;
+  }
+}
+
 /* Mobile type floor — Poppins' wide geometric forms blur below ~11px on
    standard-density phone screens, so the smallest size utilities step up
    on narrow viewports (8–9px→10px, 10px→11px, 11px→12px, text-xs 12px→13px).

@@ -41,7 +41,7 @@ export function SettingsTabs({
       {/* Sticky on mobile — pins under the header (--chrome-clearance) and
           floats rounded at the screen top while the chrome auto-hides,
           same as HomeTabs/ProfileTabs. */}
-      <div className="chrome-float max-sm:sticky max-sm:top-[var(--chrome-clearance)] max-sm:z-30">
+      <div className="chrome-float max-sm:sticky max-sm:top-(--chrome-clearance) max-sm:z-30">
         <div className="glass bleed-x relative flex rounded-full p-1" role="tablist" aria-label="Settings">
         {/* Sliding gradient thumb — same pattern as HomeTabs / ProfileTabs */}
         <span

@@ -723,7 +723,7 @@ export function AppNav({
             expand across the full-width bar. Scoped to role=search: a bare
             `form:focus-within` would also match the chat composer and hide
             the panel (blurring its input) the moment it's tapped. */}
-        <div className="flex shrink-0 items-center gap-2 max-sm:absolute max-sm:bottom-2 max-sm:right-16 max-sm:group-has-[[role=search]:focus-within]/header:hidden max-sm:group-has-[[data-search-open]]/header:hidden">
+        <div className="flex shrink-0 items-center gap-2 max-sm:absolute max-sm:bottom-2 max-sm:right-16 max-sm:group-has-[[role=search]:focus-within]/header:hidden max-sm:group-has-data-search-open/header:hidden">
           <ChatMenu />
           <NotificationsMenu unreadCount={badges.unread} />
         </div>

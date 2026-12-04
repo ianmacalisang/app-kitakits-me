@@ -226,8 +226,7 @@ export const PostVideo = memo(function PostVideo({
   // events on the <video> for native fullscreen instead.
   useEffect(() => {
     const el = videoRef.current as
-      | (HTMLVideoElement & { webkitEnterFullscreen?: () => void })
-      | null
+      (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | null
     const onFs = () => setFullscreen(Boolean(document.fullscreenElement))
     const onWebkitFs = () =>
       setFullscreen(
@@ -292,6 +291,35 @@ export const PostVideo = memo(function PostVideo({
     io.observe(slot)
     return () => io.disconnect()
   }, [reel, fullscreen])
+
+  // Reels never float — the dominant card autoplays on snap-in and pauses
+  // once it scrolls mostly out of view, like TikTok's one-visible-player
+  // model. Browsers may block unmuted autoplay, so a rejected play()
+  // retries muted (the volume state syncs back through onVolumeChange and
+  // the corner button unmutes).
+  useEffect(() => {
+    if (!reel) return
+    const container = containerRef.current
+    if (!container) return
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        const el = videoRef.current
+        if (!el || fullscreen) return
+        if (entry.intersectionRatio >= 0.5) {
+          if (!el.paused) return
+          void el.play().catch(() => {
+            el.muted = true
+            void el.play().catch(() => {})
+          })
+        } else if (!el.paused) {
+          el.pause()
+        }
+      },
+      { threshold: [0, 0.5, 1] },
+    )
+    io.observe(container)
+    return () => io.disconnect()
+  }, [reel, fullscreen, data.status])
 
   // Reparent the container into the body-level dock while floating —
   // moving the node keeps the same <video> element, so playback and the
@@ -370,8 +398,7 @@ export const PostVideo = memo(function PostVideo({
     // Native player fullscreen (iOS/WKWebView) — leaves the page layout
     // untouched, unlike DOM fullscreen which resizes this container.
     const el = videoRef.current as
-      | (HTMLVideoElement & { webkitEnterFullscreen?: () => void })
-      | null
+      (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | null
     if (el?.webkitEnterFullscreen) {
       el.webkitEnterFullscreen()
       return
@@ -491,6 +518,7 @@ export const PostVideo = memo(function PostVideo({
             <video
               ref={videoRef}
               playsInline
+              loop={reel}
               preload="metadata"
               poster={data.thumbnailUrl || undefined}
               onPlay={handlePlay}
@@ -512,7 +540,7 @@ export const PostVideo = memo(function PostVideo({
               }}
               className="relative h-full w-full object-contain"
             />
-  
+
             {/* Center affordance — big play button when paused, spinner while
                 buffering. Clicking anywhere on the video also toggles. */}
             {buffering ? (
@@ -535,19 +563,19 @@ export const PostVideo = memo(function PostVideo({
                 </button>
               )
             )}
-  
+
             {/* Reel mode: slim always-visible progress bar + mute toggle —
                 transport controls live in the card player only. */}
             {reel ? (
               <>
-                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 to-transparent px-3 pb-1.5 pt-6">
+                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 to-transparent px-3 pb-1.5 pt-6 max-sm:bottom-[var(--dock-clearance)]">
                   {seekBar}
                 </div>
                 <button
                   type="button"
                   onClick={toggleMute}
                   aria-label={muted ? 'Unmute' : 'Mute'}
-                  className="absolute left-3 top-3 flex h-8 w-8 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-sm transition-colors hover:bg-black/70"
+                  className="absolute left-3 top-3 flex h-8 w-8 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-sm transition-colors hover:bg-black/70 max-sm:left-[4.25rem] max-sm:top-[calc(var(--chrome-clearance)+0.5rem)] max-sm:h-11 max-sm:w-11"
                 >
                   {muted ? <VolumeXIcon className="h-4 w-4" /> : <VolumeIcon className="h-4 w-4" />}
                 </button>
@@ -587,7 +615,7 @@ export const PostVideo = memo(function PostVideo({
                 }`}
               >
                 {seekBar}
-  
+
                 <div className="mt-0.5 flex items-center gap-2 text-white">
                   <button
                     type="button"
@@ -638,7 +666,7 @@ export const PostVideo = memo(function PostVideo({
           <div className="relative flex h-full w-full flex-col items-center justify-center gap-3 overflow-hidden">
             {/* Breathing accent wash behind the icon */}
             <div className="absolute -inset-10 bg-[radial-gradient(ellipse_at_center,rgba(64,64,64,0.22),rgba(20,20,20,0.1)_45%,transparent_70%)] motion-safe:animate-processing-glow" />
-  
+
             <span className="relative flex h-14 w-14 items-center justify-center rounded-full bg-white/10 ring-1 ring-white/20 backdrop-blur-md">
               <VideoIcon className="h-6 w-6 text-accent-300" />
             </span>
@@ -648,7 +676,7 @@ export const PostVideo = memo(function PostVideo({
                 It&apos;ll start playing here once it&apos;s ready
               </span>
             </div>
-  
+
             {/* Indeterminate sweep — Bunny doesn't report encode progress */}
             <div className="absolute inset-x-0 bottom-0 h-1 bg-white/10">
               <div className="h-full w-1/3 rounded-full bg-gradient-to-r from-accent-400 to-accent-400 motion-safe:animate-processing-sweep" />
@@ -661,7 +689,9 @@ export const PostVideo = memo(function PostVideo({
           </div>
         )}
         {ready && data.playCount > 0 && !floating && (
-          <span className="pointer-events-none absolute right-3 top-3 flex items-center gap-1.5 rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-sm">
+          <span
+            className={`pointer-events-none absolute right-3 top-3 flex items-center gap-1.5 rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-sm ${reel ? 'max-sm:top-[calc(var(--chrome-clearance)+1.125rem)]' : ''}`}
+          >
             <PlayIcon className="h-3 w-3" />
             {data.playCount}
           </span>

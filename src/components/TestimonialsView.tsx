@@ -130,7 +130,7 @@ export function TestimonialsView({
       {/* Sticky on mobile — pins under the header (--chrome-clearance) and
           floats rounded at the screen top while the chrome auto-hides,
           same as HomeTabs/ProfileTabs. */}
-      <div className="chrome-float mb-4 max-sm:sticky max-sm:top-[var(--chrome-clearance)] max-sm:z-30">
+      <div className="chrome-float mb-4 max-sm:sticky max-sm:top-(--chrome-clearance) max-sm:z-30">
         <div className="glass bleed-x flex rounded-full p-1">
         {tabs.map(({ value, label, count }) => (
           <button

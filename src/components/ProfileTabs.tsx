@@ -215,7 +215,7 @@ export function ProfileTabs({
         className={`sticky z-10 mb-4 ${
           isPublicPage
             ? 'top-3'
-            : 'chrome-float top-[var(--chrome-clearance)] sm:top-20'
+            : 'chrome-float top-(--chrome-clearance) sm:top-20'
         }`}
       >
         <div className="glass bleed-x relative flex rounded-full p-1">

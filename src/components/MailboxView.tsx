@@ -386,12 +386,12 @@ export function MailboxView({
           {/* Inbox / Sent / Drafts filter — sticky on mobile like the other
               page tab pills: pins under the header (--chrome-clearance),
               floats rounded at the screen top while the chrome auto-hides. */}
-          <div className="chrome-float mb-3 max-sm:sticky max-sm:top-[var(--chrome-clearance)] max-sm:z-30">
+          <div className="chrome-float mb-3 max-sm:sticky max-sm:top-(--chrome-clearance) max-sm:z-30">
             <div className="glass bleed-x relative flex rounded-full p-1">
             {/* Sliding gradient thumb — same pattern as HomeTabs */}
             <span
               aria-hidden
-              className={`absolute inset-y-1 left-1 w-[calc((100%-0.5rem)/3)] rounded-full bg-gradient-to-br from-accent-500 to-accent-600 shadow-md shadow-accent-600/30 motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-out ${BOX_THUMB[box]}`}
+              className={`absolute inset-y-1 left-1 w-[calc((100%-0.5rem)/3)] rounded-full bg-linear-to-br from-accent-500 to-accent-600 shadow-md shadow-accent-600/30 motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-out ${BOX_THUMB[box]}`}
             />
             {(['inbox', 'sent', 'drafts'] as const).map((value) => (
               <button
@@ -491,8 +491,8 @@ const MailRow = memo(function MailRow({
         onClick={() => onOpenAction(thread)}
         className={`flex w-full items-center gap-3 border-l-[3px] px-4 py-3.5 text-left transition-colors ${
           thread.unread
-            ? 'border-accent-500 bg-accent-500/[0.06] hover:bg-accent-500/10'
-            : 'border-transparent hover:bg-black/[0.04]'
+            ? 'border-accent-500 bg-accent-500/6 hover:bg-accent-500/10'
+            : 'border-transparent hover:bg-black/4'
         }`}
       >
         {/* Unread dot rides the avatar corner — same pattern as the type

@@ -208,7 +208,7 @@ export function ExploreSearch({
       <div
         role="tablist"
         aria-label="Explore"
-        className="chrome-float mb-3 max-sm:sticky max-sm:top-[var(--chrome-clearance)] max-sm:z-30"
+        className="chrome-float mb-3 max-sm:sticky max-sm:top-(--chrome-clearance) max-sm:z-30"
       >
         <div className="glass bleed-x relative flex rounded-full p-1">
           <span

@@ -83,7 +83,7 @@ export function OnlineMutuals({ mutuals }: { mutuals: MutualsPage }) {
   }
 
   return (
-    <div className="glass bleed-x mb-3 rounded-3xl p-4">
+    <div className="mutuals-rail glass bleed-x mb-3 rounded-3xl p-4">
       <p className="mb-3 flex items-center gap-1.5 text-xs font-semibold text-neutral-500">
         <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
         Mutuals
