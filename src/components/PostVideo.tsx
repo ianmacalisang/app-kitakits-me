@@ -58,11 +58,17 @@ const fmtTime = (s: number) => {
 export const PostVideo = memo(function PostVideo({
   video,
   variant = 'card',
+  appChrome = false,
 }: {
   video: PostVideoData
   // 'reel' fills its parent edge-to-edge (object-cover, minimal chrome) for
   // the reels-style Videos feed; 'card' is the standard in-post player.
   variant?: 'card' | 'reel'
+  // Reel-mode chrome (mute, seek, play count) offsets for the in-app nav
+  // dock + header on mobile. Public surfaces (Discover, /p permalinks) have
+  // no chrome — leave this off so the controls sit flush instead of
+  // floating mid-card.
+  appChrome?: boolean
 }) {
   const [data, setData] = useState(video)
   const videoRef = useRef<HTMLVideoElement>(null)
@@ -599,14 +605,24 @@ export const PostVideo = memo(function PostVideo({
                 transport controls live in the card player only. */}
             {reel ? (
               <>
-                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 to-transparent px-3 pb-1.5 pt-6 max-sm:bottom-(--dock-clearance) max-sm:pl-[calc(0.75rem+env(safe-area-inset-left))] max-sm:pr-[calc(0.75rem+env(safe-area-inset-right))]">
+                <div
+                  className={`absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 to-transparent px-3 pb-1.5 pt-6 ${
+                    appChrome
+                      ? 'max-sm:bottom-(--dock-clearance) max-sm:pl-[calc(0.75rem+env(safe-area-inset-left))] max-sm:pr-[calc(0.75rem+env(safe-area-inset-right))]'
+                      : ''
+                  }`}
+                >
                   {seekBar}
                 </div>
                 <button
                   type="button"
                   onClick={toggleMute}
                   aria-label={muted ? 'Unmute' : 'Mute'}
-                  className="absolute left-3 top-3 flex h-8 w-8 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-sm transition-colors hover:bg-black/70 max-sm:left-[calc(4.25rem+env(safe-area-inset-left))] max-sm:top-[calc(var(--chrome-clearance)+0.5rem)] max-sm:h-11 max-sm:w-11"
+                  className={`absolute left-3 top-3 flex h-8 w-8 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-sm transition-colors hover:bg-black/70 ${
+                    appChrome
+                      ? 'max-sm:left-[calc(4.25rem+env(safe-area-inset-left))] max-sm:top-[calc(var(--chrome-clearance)+0.5rem)] max-sm:h-11 max-sm:w-11'
+                      : ''
+                  }`}
                 >
                   {muted ? <VolumeXIcon className="h-4 w-4" /> : <VolumeIcon className="h-4 w-4" />}
                 </button>
@@ -721,7 +737,7 @@ export const PostVideo = memo(function PostVideo({
         )}
         {ready && data.playCount > 0 && !floating && (
           <span
-            className={`pointer-events-none absolute right-3 top-3 flex items-center gap-1.5 rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-sm ${reel ? 'max-sm:right-[calc(0.75rem+env(safe-area-inset-right))] max-sm:top-[calc(var(--chrome-clearance)+1.125rem)]' : ''}`}
+            className={`pointer-events-none absolute right-3 top-3 flex items-center gap-1.5 rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-sm ${reel && appChrome ? 'max-sm:right-[calc(0.75rem+env(safe-area-inset-right))] max-sm:top-[calc(var(--chrome-clearance)+1.125rem)]' : ''}`}
           >
             <PlayIcon className="h-3 w-3" />
             {data.playCount}

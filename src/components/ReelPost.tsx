@@ -29,7 +29,7 @@ export function ReelPost({ post }: { post: PostCardData }) {
 
   return (
     <article className="post-card-cv bleed-x relative h-[75dvh] w-full overflow-hidden rounded-3xl bg-neutral-950 max-sm:h-dvh">
-      {post.video && <PostVideo video={post.video} variant="reel" />}
+      {post.video && <PostVideo video={post.video} variant="reel" appChrome />}
 
       {/* Legibility scrim behind the caption + rail */}
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-black/70 via-black/30 to-transparent" />
