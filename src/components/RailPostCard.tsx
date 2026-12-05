@@ -19,6 +19,7 @@ import {
   UsersIcon,
   VideoIcon,
 } from './icons'
+import { NsfwGate } from './NsfwGate'
 import { PostSheet } from './PostSheet'
 
 // Uniform media tile for the Explore rails — the photo or video thumbnail
@@ -184,6 +185,8 @@ export const RailPostCard = memo(function RailPostCard({
       </div>
 
       <PostSheet postId={post.id} open={postOpen} onCloseAction={closePost} />
+
+      <NsfwGate post={post} />
     </article>
   )
 })

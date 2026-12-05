@@ -11,6 +11,7 @@ import { CategoryChip } from './CategoryChip'
 import { CommentsSheet } from './CommentsSheet'
 import { CommentIcon, LockIcon, TagIcon, UsersIcon } from './icons'
 import { LikeButton } from './LikeButton'
+import { NsfwGate } from './NsfwGate'
 import { PostVideo } from './PostVideo'
 import { RelativeTime } from './RelativeTime'
 import { ReportPostButton } from './ReportPostButton'
@@ -145,6 +146,8 @@ export function ReelPost({ post }: { post: PostCardData }) {
         authenticated={post.viewerAuthenticated}
         commentsDisabled={post.commentsDisabled}
       />
+
+      <NsfwGate post={post} />
     </article>
   )
 }

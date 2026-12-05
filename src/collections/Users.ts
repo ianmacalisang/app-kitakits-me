@@ -1,6 +1,13 @@
 import type { CollectionConfig } from 'payload'
 
-import { isAdmin, isAdminField, isAdminUser, isAuthenticated, isSelfOrAdmin } from '../access'
+import {
+  isAdmin,
+  isAdminField,
+  isAdminUser,
+  isAuthenticated,
+  isBirthdayWritable,
+  isSelfOrAdmin,
+} from '../access'
 import { parallelAfterChange } from '../hooks/afterChangeParallel'
 import { sendWelcomeEmail } from '../hooks/sendWelcomeEmail'
 import { deleteGamificationData, profileBadgeCheck } from '../hooks/gamification'
@@ -227,6 +234,19 @@ export const Users: CollectionConfig = {
     {
       name: 'website',
       type: 'text',
+    },
+    {
+      name: 'birthday',
+      type: 'date',
+      access: {
+        // Write-once for non-admins — verified when the member first opens
+        // 18+ (NSFW) content, so it can't be re-rolled to bypass the gate.
+        update: isBirthdayWritable,
+      },
+      admin: {
+        date: { pickerAppearance: 'dayOnly' },
+        description: 'Age check for NSFW content — set once, admin-editable after.',
+      },
     },
     {
       name: 'about',

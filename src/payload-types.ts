@@ -211,6 +211,10 @@ export interface User {
   profileFont?: ('default' | 'serif' | 'rounded' | 'modern' | 'mono' | 'handwritten') | null;
   bio?: string | null;
   website?: string | null;
+  /**
+   * Age check for NSFW content — set once, admin-editable after.
+   */
+  birthday?: string | null;
   about?:
     | (
         | {
@@ -1386,6 +1390,7 @@ export interface UsersSelect<T extends boolean = true> {
   profileFont?: T;
   bio?: T;
   website?: T;
+  birthday?: T;
   about?:
     | T
     | {

@@ -11,6 +11,11 @@ export const isAdminField: FieldAccess = ({ req }) => req.user?.role === 'admin'
 
 export const isAuthenticated: Access = ({ req }) => Boolean(req.user)
 
+// Birthday verifies NSFW access — non-admins can set it only while it's
+// still empty so the age check can't be re-rolled through the REST API.
+export const isBirthdayWritable: FieldAccess = ({ req, doc }) =>
+  req.user?.role === 'admin' || !doc?.birthday
+
 // Users can update/delete their own document; admins can do anything.
 // `field` is the relationship field on the doc that holds the owner (e.g. 'author', 'follower').
 export const isOwnerOrAdmin =

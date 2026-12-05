@@ -17,6 +17,7 @@ import type {
   VideokeRoom,
 } from '@/payload-types'
 
+import { isAdult } from './age'
 import { streamHostname } from './bunny'
 import { type PostCategory, isPostCategory } from './categories'
 import type { LinkPreviewData } from './links'
@@ -186,6 +187,9 @@ export interface PostCardData {
   canShare: boolean
   commentsDisabled: boolean
   viewerAuthenticated: boolean
+  // NSFW gate state — booleans only, the birthday itself never leaves the server.
+  viewerHasBirthday: boolean
+  viewerIsAdult: boolean
   visibility: PostVisibility
 }
 
@@ -252,6 +256,8 @@ export function toPostCardData(
     category: isPostCategory(post.category) ? post.category : 'kwento',
     canEdit: viewer !== null && author.id === viewer.id,
     viewerAuthenticated: viewer !== null,
+    viewerHasBirthday: Boolean(viewer?.birthday),
+    viewerIsAdult: isAdult(viewer?.birthday),
     // Reposts target the embedded original when present; your own posts and
     // your own share cards can't be reposted.
     canShare:

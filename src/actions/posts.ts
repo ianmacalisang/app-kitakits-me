@@ -689,6 +689,9 @@ export interface MediaItem {
   id: number
   postId: number
   url: string
+  // NSFW-category post — tiles blur and open the gated PostSheet instead of
+  // the raw lightbox.
+  nsfw: boolean
 }
 
 export type MediaType = 'images' | 'videos'
@@ -724,22 +727,24 @@ export async function getUserMedia(
     page,
     limit: 30,
     depth: 1,
-    select: mediaType === 'videos' ? { video: true } : { image: true },
+    select:
+      mediaType === 'videos' ? { video: true, category: true } : { image: true, category: true },
     // Anonymous queries run with access off — the inline publicPostClauses
     // above is the constraint, evaluated as a plain DB filter like getPost.
     ...(user ? { user, overrideAccess: false as const } : {}),
   })
 
   const items = result.docs.flatMap((post): MediaItem[] => {
+    const nsfw = post.category === 'nsfw'
     if (mediaType === 'videos') {
       const video = post.video
       if (typeof video !== 'object' || video === null) return []
       const { id, thumbnailUrl } = toVideoData(video as Video)
-      return [{ id, postId: post.id, url: thumbnailUrl }]
+      return [{ id, postId: post.id, url: thumbnailUrl, nsfw }]
     }
     return (Array.isArray(post.image) ? post.image : [])
       .filter((m): m is Media => typeof m === 'object' && m !== null)
-      .map((m) => ({ id: m.id, postId: post.id, url: mediaUrl(m) }))
+      .map((m) => ({ id: m.id, postId: post.id, url: mediaUrl(m), nsfw }))
       .filter((i): i is MediaItem => Boolean(i.url))
   })
 

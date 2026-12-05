@@ -2,6 +2,7 @@
 
 import { redirect } from 'next/navigation'
 
+import { isAdult } from '@/lib/age'
 import { getCurrentUser } from '@/lib/auth'
 import { safeConnectPath } from '@/lib/connect-path'
 import { prepareImageFile } from '@/lib/imageFile'
@@ -313,6 +314,44 @@ export async function updateDefaultPostVisibility(visibility: PostVisibility): P
   }
 
   return { success: true }
+}
+
+// One-time age verification for NSFW content — the NSFW gate calls this
+// when a signed-in member has no birthday on file yet. Write-once: if a
+// birthday already exists it's never overwritten, we just report whether
+// it clears the 18+ check.
+export async function saveBirthday(
+  isoDate: string,
+): Promise<FormState & { isAdult?: boolean }> {
+  const user = await getCurrentUser()
+  if (!user) return { error: 'Log in to continue.' }
+
+  if (user.birthday) return { success: true, isAdult: isAdult(user.birthday) }
+
+  const date = new Date(isoDate)
+  if (
+    !isoDate ||
+    Number.isNaN(date.getTime()) ||
+    date.getFullYear() < 1900 ||
+    date.getTime() > Date.now()
+  ) {
+    return { error: 'Enter a valid birthday.' }
+  }
+
+  const payload = await getPayloadClient()
+  try {
+    await payload.update({
+      collection: 'users',
+      id: user.id,
+      data: { birthday: date.toISOString() },
+      user,
+      overrideAccess: false,
+    })
+  } catch (err) {
+    return { error: errorMessage(err, 'Could not save your birthday.') }
+  }
+
+  return { success: true, isAdult: isAdult(date.toISOString()) }
 }
 
 export async function completeOnboarding(next?: string): Promise<FormState> {

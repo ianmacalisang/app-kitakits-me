@@ -47,6 +47,7 @@ import {
 import { ExpandableText } from './ExpandableText'
 import { LikeButton } from './LikeButton'
 import { LinkPreviewCard } from './LinkPreviewCard'
+import { NsfwGate } from './NsfwGate'
 import { RelativeTime } from './RelativeTime'
 import { SaveButton } from './SaveButton'
 import { ShareButton } from './ShareButton'
@@ -190,7 +191,7 @@ export const PostCard = memo(function PostCard({
   const isInteractiveTarget = (target: EventTarget | null) =>
     target instanceof HTMLElement &&
     !!target.closest(
-      'a,button,input,textarea,select,video,[role="slider"],[contenteditable="true"]',
+      'a,button,input,textarea,select,video,[role="slider"],[contenteditable="true"],[data-nsfw-gate]',
     )
 
   const openActions = useCallback(() => {
@@ -313,7 +314,7 @@ export const PostCard = memo(function PostCard({
       onTouchCancel={onGestureTouchEnd}
       onContextMenu={onContextMenu}
       onPointerUp={onArticlePointerUp}
-      className={`post-card-cv glass relative rounded-3xl p-4 transition-transform duration-300 hover:-translate-y-0.5 ${
+      className={`post-card-cv glass relative overflow-hidden rounded-3xl p-4 transition-transform duration-300 hover:-translate-y-0.5 ${
         bleed ? 'bleed-x ' : ''
       }${categoryEntry ? CATEGORY_TINTS[categoryEntry.tint].card : ''}`}
     >
@@ -692,6 +693,8 @@ export const PostCard = memo(function PostCard({
           </div>,
           document.body,
         )}
+
+      <NsfwGate post={post} />
     </article>
   )
 })

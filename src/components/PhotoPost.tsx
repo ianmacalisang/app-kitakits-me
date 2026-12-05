@@ -23,6 +23,7 @@ import {
 } from './icons'
 import { ImageLightbox } from './ImageLightbox'
 import { LikeButton } from './LikeButton'
+import { NsfwGate } from './NsfwGate'
 import { RelativeTime } from './RelativeTime'
 import { ReportPostButton } from './ReportPostButton'
 import { SaveButton } from './SaveButton'
@@ -55,7 +56,7 @@ export const PhotoPost = memo(function PhotoPost({ post }: { post: PostCardData 
 
   return (
     <article
-      className={`post-card-cv glass bleed-x overflow-hidden rounded-3xl transition-transform duration-300 hover:-translate-y-0.5 ${
+      className={`post-card-cv glass bleed-x relative overflow-hidden rounded-3xl transition-transform duration-300 hover:-translate-y-0.5 ${
         categoryEntry ? CATEGORY_TINTS[categoryEntry.tint].card : ''
       }`}
     >
@@ -266,6 +267,8 @@ export const PhotoPost = memo(function PhotoPost({ post }: { post: PostCardData 
         authenticated={post.viewerAuthenticated}
         commentsDisabled={post.commentsDisabled}
       />
+
+      <NsfwGate post={post} />
     </article>
   )
 })

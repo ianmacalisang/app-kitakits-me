@@ -22,6 +22,7 @@ import {
   VideoIcon,
 } from './icons'
 import { LikeButton } from './LikeButton'
+import { NsfwGate } from './NsfwGate'
 import { PostSheet } from './PostSheet'
 import { RelativeTime } from './RelativeTime'
 
@@ -53,7 +54,7 @@ export const ExplorePostCard = memo(function ExplorePostCard({ post }: { post: P
 
   return (
     <article
-      className={`glass bleed-x group flex flex-col rounded-3xl p-3.5 transition-transform duration-300 hover:-translate-y-0.5 ${
+      className={`glass bleed-x group relative flex flex-col overflow-hidden rounded-3xl p-3.5 transition-transform duration-300 hover:-translate-y-0.5 ${
         categoryEntry ? CATEGORY_TINTS[categoryEntry.tint].card : ''
       }`}
     >
@@ -209,6 +210,8 @@ export const ExplorePostCard = memo(function ExplorePostCard({ post }: { post: P
       </div>
 
       <PostSheet postId={post.id} open={postOpen} onCloseAction={closePost} />
+
+      <NsfwGate post={post} />
     </article>
   )
 })

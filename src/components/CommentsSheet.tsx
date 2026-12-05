@@ -18,6 +18,7 @@ import { ExpandableText } from './ExpandableText'
 import { LinkPreviewCard } from './LinkPreviewCard'
 import { LockIcon, TagIcon, UsersIcon, XIcon } from './icons'
 import { LoadSentinel } from './LoadSentinel'
+import { NsfwGate } from './NsfwGate'
 import { PostImages } from './PostImages'
 import { PostVideo } from './PostVideo'
 import { RelativeTime } from './RelativeTime'
@@ -304,7 +305,7 @@ const SheetPost = memo(function SheetPost({ post }: { post: PostCardData }) {
   // Stale router-cache payloads can predate the field — default to untagged.
   const tagged = post.taggedUsers ?? []
   return (
-    <div className="pb-4 pt-3">
+    <div className="relative pb-4 pt-3">
       <div className="flex items-center justify-between gap-2">
         <Link
           href={`/profile/${post.authorUsername}`}
@@ -399,6 +400,8 @@ const SheetPost = memo(function SheetPost({ post }: { post: PostCardData }) {
           {post.video && <PostVideo video={post.video} />}
         </>
       )}
+
+      <NsfwGate post={post} />
     </div>
   )
 })

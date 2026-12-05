@@ -17,7 +17,7 @@ import { MEDIA_GRID_TABS } from '@/lib/tabs'
 
 import { BlurImage } from './BlurImage'
 import { EmptyState } from './EmptyState'
-import { ImageIcon, PlayIcon, VideoIcon } from './icons'
+import { EyeOffIcon, ImageIcon, PlayIcon, VideoIcon } from './icons'
 import { ImageLightbox } from './ImageLightbox'
 import { LoadSentinel } from './LoadSentinel'
 import { PostSheet } from './PostSheet'
@@ -83,6 +83,7 @@ export function MediaGrid({
               publicOnly={publicOnly}
               mediaType={value}
               username={username}
+              isSelf={isSelf}
               emptyMessage={
                 isSelf
                   ? `${label} you post will show up here.`
@@ -103,12 +104,14 @@ function MediaWall({
   publicOnly,
   mediaType,
   username,
+  isSelf = false,
   emptyMessage,
 }: {
   authorId: number
   publicOnly: boolean
   mediaType: MediaType
   username: string
+  isSelf?: boolean
   emptyMessage: string
 }) {
   const [items, setItems] = useState<MediaItem[] | null>(null)
@@ -251,16 +254,26 @@ function MediaWall({
             <VideoTile
               key={item.id}
               url={item.url}
+              nsfw={Boolean(item.nsfw) && !isSelf}
               onSelectAction={() => setOpenPostId(item.postId)}
             />
           ) : (
-            <MediaTile key={item.id} url={item.url} index={i} onSelectAction={setOpenIdx} />
+            <MediaTile
+              key={item.id}
+              url={item.url}
+              index={i}
+              nsfw={Boolean(item.nsfw) && !isSelf}
+              onSelectAction={(index) =>
+                // NSFW media goes through the age-gated PostSheet rather than
+                // the raw lightbox.
+                item.nsfw && !isSelf ? setOpenPostId(item.postId) : setOpenIdx(index)
+              }
+            />
           ),
         )}
       </div>
-      {mediaType === 'videos' ? (
-        <PostSheet postId={openPostId ?? 0} open={openPostId !== null} onCloseAction={closePost} />
-      ) : (
+      <PostSheet postId={openPostId ?? 0} open={openPostId !== null} onCloseAction={closePost} />
+      {mediaType === 'images' && (
         <ImageLightbox
           urls={urls}
           index={openIdx}
@@ -276,10 +289,12 @@ function MediaWall({
 const MediaTile = memo(function MediaTile({
   url,
   index,
+  nsfw = false,
   onSelectAction,
 }: {
   url: string
   index: number
+  nsfw?: boolean
   onSelectAction: (index: number) => void
 }) {
   return (
@@ -294,6 +309,7 @@ const MediaTile = memo(function MediaTile({
         loading="lazy"
         className="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
       />
+      {nsfw && <NsfwThumbCover />}
     </button>
   )
 })
@@ -302,9 +318,11 @@ const MediaTile = memo(function MediaTile({
 // full URL (not a CDN path), so no toCdnUrl here.
 const VideoTile = memo(function VideoTile({
   url,
+  nsfw = false,
   onSelectAction,
 }: {
   url: string
+  nsfw?: boolean
   onSelectAction: () => void
 }) {
   return (
@@ -330,6 +348,22 @@ const VideoTile = memo(function VideoTile({
           <PlayIcon className="ml-0.5 h-4 w-4" fill="currentColor" stroke="none" />
         </span>
       </span>
+      {nsfw && <NsfwThumbCover />}
     </button>
   )
 })
+
+// Frosted cover over an NSFW media tile — the thumb hints at the shape but
+// the contents stay unreadable until the PostSheet's age gate clears.
+function NsfwThumbCover() {
+  return (
+    <span className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-neutral-950/60 backdrop-blur-2xl backdrop-saturate-150">
+      <span className="flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-white/10 backdrop-blur-md">
+        <EyeOffIcon className="h-4 w-4 text-white/85" />
+      </span>
+      <span className="rounded border border-fuchsia-400/70 px-1 text-[9px] font-extrabold tracking-widest text-fuchsia-300">
+        18+
+      </span>
+    </span>
+  )
+}
