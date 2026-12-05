@@ -42,7 +42,7 @@ const EMIT_BODY_MAX = 64 * 1024
 /** @type {Map<number, {info: object, mutuals: Set<number>, sockets: Set<import('ws').WebSocket>}>} */
 const online = new Map()
 
-/** @type {Map<string, {key: string, members: Set<number>, info: Map<number, object>, sockets: Map<number, Set<import('ws').WebSocket>>, left: Set<number>, buffer: object[], seq: number, purgeTimer: NodeJS.Timeout | null}>} */
+/** @type {Map<string, {key: string, members: Set<number>, info: Map<number, object>, sockets: Map<number, Set<import('ws').WebSocket>>, buffer: object[], seq: number, readUpTo: Map<number, number>, purgeTimer: NodeJS.Timeout | null}>} */
 const rooms = new Map()
 
 /** @type {Map<string, {from: number, to: number, timer: NodeJS.Timeout}>} */
@@ -183,11 +183,21 @@ const broadcastToRoom = (room, msg) => {
 
 const userHasSocketInRoom = (room, userId) => (room.sockets.get(userId)?.size ?? 0) > 0
 
+// Peer messages past the member's read watermark — sent on `joined` so a
+// rejoin or reconnect doesn't recount history the user already had open.
+const roomUnread = (room, userId) => {
+  const upto = room.readUpTo.get(userId) ?? 0
+  let n = 0
+  for (const m of room.buffer) {
+    if (m.from !== userId && m.id > upto) n += 1
+  }
+  return n
+}
+
 const addSocketToRoom = (room, ws) => {
   const set = room.sockets.get(ws.user.id) ?? new Set()
   set.add(ws)
   room.sockets.set(ws.user.id, set)
-  room.left.delete(ws.user.id)
   ws.rooms.add(room.key)
   if (room.purgeTimer) {
     clearTimeout(room.purgeTimer)
@@ -205,13 +215,6 @@ const schedulePurge = (room) => {
 }
 
 const maybePurgeRoom = (room) => {
-  // Explicitly left by everyone — gone immediately.
-  if (room.left.size >= room.members.size) {
-    if (room.purgeTimer) clearTimeout(room.purgeTimer)
-    dropRoom(room)
-    rooms.delete(room.key)
-    return
-  }
   // No live sockets — hold the buffer briefly for reconnects, then drop it.
   let anySockets = false
   for (const set of room.sockets.values()) {
@@ -256,9 +259,9 @@ const activateRoom = (key, memberIds) => {
       members: new Set(memberIds),
       info: new Map(),
       sockets: new Map(),
-      left: new Set(),
       buffer: [],
       seq: 0,
+      readUpTo: new Map(),
       purgeTimer: null,
     }
     rooms.set(key, room)
@@ -343,12 +346,19 @@ const handleAuth = async (ws, ticket) => {
     // to their rooms instead of scanning every live room.
     for (const key of roomsByUser.get(id) ?? []) {
       const room = rooms.get(key)
-      // Rooms the user explicitly left don't auto-rejoin on reconnect.
-      if (!room || room.left.has(id)) continue
+      // Left rooms are deleted outright, so anything still indexed rejoins.
+      if (!room) continue
       addSocketToRoom(room, ws)
       room.info.set(id, entry.info)
       const { peer, peerIn } = roomPeer(room, id)
-      send(ws, { type: 'joined', room: room.key, peer, peerIn, history: room.buffer })
+      send(ws, {
+        type: 'joined',
+        room: room.key,
+        peer,
+        peerIn,
+        history: room.buffer,
+        unread: roomUnread(room, id),
+      })
       broadcastToRoom(room, { type: 'peer:joined', room: room.key, userId: id })
     }
   } catch {
@@ -382,10 +392,16 @@ const handleInvite = (ws, to) => {
   const room = rooms.get(key)
   if (room?.members.has(from)) {
     addSocketToRoom(room, ws)
-    room.left.delete(from)
     room.info.set(from, publicInfo(ws.user))
     const { peer, peerIn } = roomPeer(room, from)
-    send(ws, { type: 'joined', room: key, peer, peerIn, history: room.buffer })
+    send(ws, {
+      type: 'joined',
+      room: key,
+      peer,
+      peerIn,
+      history: room.buffer,
+      unread: roomUnread(room, from),
+    })
     return
   }
 
@@ -422,7 +438,14 @@ const activateForPair = (key, a, b) => {
     for (const socket of entry.sockets) {
       addSocketToRoom(room, socket)
       const { peer, peerIn } = roomPeer(room, uid)
-      send(socket, { type: 'joined', room: key, peer, peerIn, history: room.buffer })
+      send(socket, {
+        type: 'joined',
+        room: key,
+        peer,
+        peerIn,
+        history: room.buffer,
+        unread: roomUnread(room, uid),
+      })
     }
   }
 }
@@ -440,7 +463,11 @@ const handleDecline = (ws, key) => {
   if (!invite || invite.to !== ws.user.id) return
   clearTimeout(invite.timer)
   pending.delete(key)
-  sendToUser(invite.from, { type: 'invite:declined', room: key, by: publicInfo(ws.user) })
+  const payload = { type: 'invite:declined', room: key, by: publicInfo(ws.user) }
+  sendToUser(invite.from, payload)
+  // Echo to the decliner's own sockets — the banner lives in their `incoming`
+  // list, which only clears on this frame (covers their other tabs too).
+  sendToUser(ws.user.id, payload)
 }
 
 const handleJoin = (ws, key) => {
@@ -449,14 +476,51 @@ const handleJoin = (ws, key) => {
   addSocketToRoom(room, ws)
   room.info.set(ws.user.id, ws.user)
   const { peer, peerIn } = roomPeer(room, ws.user.id)
-  send(ws, { type: 'joined', room: key, peer, peerIn, history: room.buffer })
+  send(ws, {
+    type: 'joined',
+    room: key,
+    peer,
+    peerIn,
+    history: room.buffer,
+    unread: roomUnread(room, ws.user.id),
+  })
   broadcastToRoom(room, { type: 'peer:joined', room: key, userId: ws.user.id })
+}
+
+// Read watermark — the client reports the last message id it had on screen.
+// Kept on the room (server-side) so reloads and other tabs/devices recount
+// only what genuinely arrived after that point.
+const handleRead = (ws, key, upTo) => {
+  const room = rooms.get(key)
+  const upto = Number(upTo)
+  if (!room || !room.members.has(ws.user.id) || !Number.isFinite(upto)) return
+  const current = room.readUpTo.get(ws.user.id) ?? 0
+  if (upto <= current) return
+  room.readUpTo.set(ws.user.id, upto)
+  // Fan the recomputed count to every in-room socket of this user — the
+  // sender's own badge and their other tabs/devices stay in sync.
+  const raw = JSON.stringify({
+    type: 'read:sync',
+    room: key,
+    unread: roomUnread(room, ws.user.id),
+  })
+  for (const socket of room.sockets.get(ws.user.id) ?? []) sendRaw(socket, raw)
 }
 
 const handleMessage = (ws, key, body) => {
   const room = rooms.get(key)
   if (!room || !userHasSocketInRoom(room, ws.user.id)) {
     return send(ws, { type: 'error', code: 'forbidden', message: 'You are not in this room.' })
+  }
+  // No sockets on the other end — sending into a room nobody is in just
+  // buffers messages nobody will read until a rejoin that may never come.
+  const peerId = [...room.members].find((m) => m !== ws.user.id)
+  if (peerId != null && !userHasSocketInRoom(room, peerId)) {
+    return send(ws, {
+      type: 'error',
+      code: 'peer:left',
+      message: "They left the chat — the message wasn't delivered.",
+    })
   }
   const text = typeof body === 'string' ? body.trim() : ''
   if (!text || text.length > BODY_MAX) return
@@ -486,17 +550,18 @@ const handleTyping = (ws, key) => {
 const handleLeave = (ws, key) => {
   const room = rooms.get(key)
   if (!room || !room.members.has(ws.user.id)) return
-  const userId = ws.user.id
-  room.left.add(userId)
-  // Broadcast before detaching the leaver's sockets so their other tabs see
-  // the notice too.
-  broadcastToRoom(room, { type: 'peer:left', room: key, userId })
-  for (const socket of room.sockets.get(userId) ?? []) {
-    socket.rooms.delete(key)
+  // Leaving ends the chat for BOTH sides — announce it to every socket still
+  // attached (the leaver's too, so their other tabs sever), then drop the
+  // room outright. `peer:left` fires first so clients can order the notice;
+  // `room:ended` is what actually kills it.
+  broadcastToRoom(room, { type: 'peer:left', room: key, userId: ws.user.id })
+  broadcastToRoom(room, { type: 'room:ended', room: key })
+  for (const set of room.sockets.values()) {
+    for (const socket of set) socket.rooms.delete(key)
   }
-  room.sockets.delete(userId)
-  ws.rooms.delete(key)
-  maybePurgeRoom(room)
+  if (room.purgeTimer) clearTimeout(room.purgeTimer)
+  dropRoom(room)
+  rooms.delete(key)
 }
 
 const server = http.createServer((req, res) => {
@@ -616,6 +681,8 @@ wss.on('connection', (ws) => {
         return handleMessage(ws, String(msg.room ?? ''), msg.body)
       case 'typing':
         return handleTyping(ws, String(msg.room ?? ''))
+      case 'read':
+        return handleRead(ws, String(msg.room ?? ''), msg.upTo)
       case 'leave':
         return handleLeave(ws, String(msg.room ?? ''))
     }

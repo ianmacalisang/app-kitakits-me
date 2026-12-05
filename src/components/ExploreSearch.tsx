@@ -7,6 +7,7 @@ import type { HangoutPresence } from '@/actions/hangouts'
 import { type CategorySpotlight, searchPosts } from '@/actions/posts'
 import { getSuggestedReplacement, searchUsers } from '@/actions/users'
 import { CATEGORY_TINTS, postCategory } from '@/lib/categories'
+import { hashtagQuery } from '@/lib/hashtags'
 import type { PostCardData, UserCardData } from '@/lib/serialize'
 import { EXPLORE_TABS, type ExploreTab } from '@/lib/tabs'
 
@@ -76,6 +77,8 @@ export function ExploreSearch({
   // The query only ever comes from the URL (header search, tag chips) — the
   // page has no input, so it can't change while mounted.
   const query = initialQuery.trim()
+  // Whole-query hashtag — posts only, no people section.
+  const tag = hashtagQuery(query)
   // ?tab= persists the For You / Hangouts selection across refreshes.
   const [tab, setTab] = useUrlTab(EXPLORE_TABS, 'foryou', initialTab)
   const [users, setUsers] = useState(initialUsers)
@@ -259,16 +262,19 @@ export function ExploreSearch({
         )}
 
         {/* Only the unqueried "People you may know" rail swaps cards on
-          follow — search results keep showing the real follow state. */}
-        <PeopleResults
-          users={users}
-          query={query}
-          onFollowChange={query ? undefined : handlePersonFollow}
-        />
+          follow — search results keep showing the real follow state. Hashtag
+          queries show tagged posts only, so the people rail stays hidden. */}
+        {!tag && (
+          <PeopleResults
+            users={users}
+            query={query}
+            onFollowChange={query ? undefined : handlePersonFollow}
+          />
+        )}
 
         {/* A button rather than a sentinel — auto-loading people here would keep
           pushing the posts section down the page. */}
-        {usersMore && (
+        {!tag && usersMore && (
           <div className="mt-3 flex justify-center">
             <button
               onClick={() => loadMore('people')}
@@ -609,9 +615,10 @@ function SpotlightRail({
 // Search results — vertical masonry with the classic bottom sentinel.
 // (The unqueried trending list uses the horizontal PostRail instead.)
 function PostResults({ posts, query }: { posts: PostCardData[]; query: string }) {
+  const tag = hashtagQuery(query)
   return (
     <>
-      <SectionLabel>Posts</SectionLabel>
+      <SectionLabel>{tag ? `Posts with #${tag}` : 'Posts'}</SectionLabel>
       {posts.length === 0 ? (
         <EmptyState
           icon={<SearchIcon />}

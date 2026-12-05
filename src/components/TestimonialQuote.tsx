@@ -1,8 +1,10 @@
+import type { ReactNode } from 'react'
+
 import { QuoteIcon } from './icons'
 
 // Blockquote-style testimonial body — accent rule on the left, serif italic
 // text, and a faint quote mark in the corner.
-export function TestimonialQuote({ content }: { content: string }) {
+export function TestimonialQuote({ content }: { content: ReactNode }) {
   return (
     <blockquote className="relative pl-4">
       <span

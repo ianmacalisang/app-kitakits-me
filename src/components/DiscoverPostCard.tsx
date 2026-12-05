@@ -20,6 +20,7 @@ import { NsfwGate } from './NsfwGate'
 import { PostVideo } from './PostVideo'
 import { RelativeTime } from './RelativeTime'
 import { ShareButton } from './ShareButton'
+import { TagText } from './TagText'
 import { TestimonialQuote } from './TestimonialQuote'
 
 // Content-first post card for public surfaces (Discover + the landing
@@ -155,7 +156,10 @@ function ReelCard({ post, cardTint }: { post: PostCardData; cardTint: string }) 
         </Link>
         {post.content && (
           <p className="line-clamp-3 break-words whitespace-pre-wrap text-sm leading-snug text-white/90">
-            {post.content}
+            <TagText
+              content={post.content}
+              tagClassName="font-medium text-accent-300 transition-colors hover:text-white hover:underline"
+            />
           </p>
         )}
       </div>
@@ -289,7 +293,7 @@ function PhotoCard({ post, cardTint }: { post: PostCardData; cardTint: string })
             >
               {post.authorName}
             </Link>
-            {post.authorIsCreator && <CreatorMark />} {post.content}
+            {post.authorIsCreator && <CreatorMark />} <TagText content={post.content} />
           </p>
         )}
         {post.linkPreview && <LinkPreviewCard link={post.linkPreview} className="mt-2.5" />}
@@ -343,7 +347,7 @@ function QuoteCard({ post, cardTint }: { post: PostCardData; cardTint: string })
 
       {post.content && (
         <div className="mt-3.5">
-          <TestimonialQuote content={post.content} />
+          <TestimonialQuote content={<TagText content={post.content} />} />
         </div>
       )}
       {post.linkPreview && <LinkPreviewCard link={post.linkPreview} className="mt-3.5" />}

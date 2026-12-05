@@ -132,8 +132,7 @@ export function ChatRoom({ room }: { room: RoomState }) {
         </ul>
         {room.peerLeftAt > 0 && !room.ended && (
           <p className="mt-3 text-center text-xs text-neutral-400">
-            {peer?.name?.split(' ')[0] ?? 'They'} left the chat — new messages wait for them to come
-            back.
+            {peer?.name?.split(' ')[0] ?? 'They'} left the chat.
           </p>
         )}
         {room.peerTyping && !room.ended && (
@@ -166,16 +165,15 @@ export function ChatRoom({ room }: { room: RoomState }) {
           <input
             value={draft}
             onChange={(e) => onDraftChange(e.target.value)}
-            placeholder={
-              room.peerInRoom || peerOnline ? 'Message…' : 'They left — messages wait for them'
-            }
+            placeholder={room.peerInRoom ? 'Message…' : 'They left the chat'}
+            disabled={!room.peerInRoom}
             enterKeyHint="send"
             maxLength={2000}
-            className="min-w-0 flex-1 rounded-full bg-neutral-100 px-4 py-2 text-sm outline-none transition placeholder:text-neutral-400 focus:ring-2 focus:ring-accent-500/40 dark:bg-white/10 dark:text-neutral-100 dark:placeholder:text-neutral-500 dark:focus:ring-accent-400/40"
+            className="min-w-0 flex-1 rounded-full bg-neutral-100 px-4 py-2 text-sm outline-none transition placeholder:text-neutral-400 focus:ring-2 focus:ring-accent-500/40 disabled:opacity-60 dark:bg-white/10 dark:text-neutral-100 dark:placeholder:text-neutral-500 dark:focus:ring-accent-400/40"
           />
           <button
             type="submit"
-            disabled={!draft.trim()}
+            disabled={!draft.trim() || !room.peerInRoom}
             aria-label="Send"
             className="rounded-full bg-accent-600 p-2.5 text-white transition hover:bg-accent-700 disabled:opacity-40 dark:bg-accent-200 dark:text-accent-900 dark:hover:bg-accent-100"
           >

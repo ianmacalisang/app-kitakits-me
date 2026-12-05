@@ -2,6 +2,8 @@
 
 import { useState } from 'react'
 
+import { TagText } from './TagText'
+
 const CONTENT_PREVIEW_LEN = 300
 
 // Collapses long text behind an inline "See more" toggle.
@@ -19,7 +21,7 @@ export function ExpandableText({ content, className }: { content: string; classN
   return (
     <div className={className}>
       <p className="break-words whitespace-pre-wrap leading-relaxed">
-        {shown}
+        <TagText content={shown} />
         {isLong && (
           <>
             {!expanded && '…'}{' '}

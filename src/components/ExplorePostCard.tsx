@@ -25,6 +25,7 @@ import { LikeButton } from './LikeButton'
 import { NsfwGate } from './NsfwGate'
 import { PostSheet } from './PostSheet'
 import { RelativeTime } from './RelativeTime'
+import { TagText } from './TagText'
 
 const fmtDuration = (s: number) => {
   if (!Number.isFinite(s) || s < 0) return '0:00'
@@ -91,11 +92,29 @@ export const ExplorePostCard = memo(function ExplorePostCard({ post }: { post: P
       </div>
 
       {snippet && (
-        <button type="button" onClick={openPost} className="mt-2 block w-full text-left">
+        // A role=button div rather than <button> so the hashtag links inside
+        // stay valid HTML — tag clicks stop propagation and navigate to
+        // Explore instead of opening the sheet.
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={(e) => {
+            if ((e.target as HTMLElement).closest('a')) return
+            openPost()
+          }}
+          onKeyDown={(e) => {
+            if (e.target !== e.currentTarget) return
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault()
+              openPost()
+            }
+          }}
+          className="mt-2 block w-full cursor-pointer text-left"
+        >
           <p className="line-clamp-3 break-words whitespace-pre-wrap text-[13px] leading-snug text-neutral-600">
-            {snippet}
+            <TagText content={snippet} />
           </p>
-        </button>
+        </div>
       )}
 
       {/* Link tile — fills the media slot when the post has no photo/video.

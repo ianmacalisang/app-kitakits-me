@@ -21,6 +21,7 @@ import {
 } from './icons'
 import { NsfwGate } from './NsfwGate'
 import { PostSheet } from './PostSheet'
+import { TagText } from './TagText'
 
 // Uniform media tile for the Explore rails — the photo or video thumbnail
 // fills a fixed-aspect card with author and engagement floating on a scrim.
@@ -62,11 +63,25 @@ export const RailPostCard = memo(function RailPostCard({
         hasMedia ? 'bg-neutral-900' : 'bg-black/5'
       }`}
     >
-      <button
-        type="button"
-        onClick={openPost}
+      {/* role=button div rather than <button> — the text tile's hashtag
+          links would otherwise be nested interactive elements. Tag clicks
+          stop propagation and navigate instead of opening the sheet. */}
+      <div
+        role="button"
+        tabIndex={0}
+        onClick={(e) => {
+          if ((e.target as HTMLElement).closest('a')) return
+          openPost()
+        }}
+        onKeyDown={(e) => {
+          if (e.target !== e.currentTarget) return
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault()
+            openPost()
+          }
+        }}
         aria-label={`View post by ${post.authorName}`}
-        className="absolute inset-0 block h-full w-full"
+        className="absolute inset-0 block h-full w-full cursor-pointer"
       >
         {thumb ? (
           <BlurImage
@@ -87,7 +102,7 @@ export const RailPostCard = memo(function RailPostCard({
             centered={overlaySnippet}
           />
         )}
-      </button>
+      </div>
 
       {/* Snippet centered over the media (question-card sections) — needs a
           scrim to stay readable on photos */}
@@ -217,7 +232,7 @@ function TextTile({
     >
       {snippet && (
         <p className="line-clamp-4 break-words whitespace-pre-wrap text-[15px] font-semibold leading-snug text-neutral-800 dark:text-neutral-100">
-          “{snippet}”
+          “<TagText content={snippet} />”
         </p>
       )}
     </div>

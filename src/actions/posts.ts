@@ -7,6 +7,7 @@ import type { Where } from 'payload'
 import { getCurrentUser } from '@/lib/auth'
 import { isPostCategory, type PostCategory } from '@/lib/categories'
 import { getEmbed } from '@/lib/embed'
+import { extractHashtags, hashtagQuery } from '@/lib/hashtags'
 import { firstUrl, withScheme } from '@/lib/links'
 import { scrapeLinkPreview } from '@/lib/linkPreview'
 import { getMutualFollowIds } from '@/lib/chat'
@@ -595,7 +596,6 @@ export async function getCategorySpotlights(): Promise<CategorySpotlight[]> {
     .map(([category, posts]) => ({ category, posts }))
 }
 
-const HASHTAG_RE = /#([\p{L}\p{N}_]{1,30})/gu
 const TAG_POOL = 100
 
 // Most-used hashtags across recent posts — powers the trending chips on
@@ -619,12 +619,9 @@ export async function getTrendingTags(limit = 8): Promise<string[]> {
 
   const counts = new Map<string, number>()
   for (const post of result.docs) {
-    const tags = new Set<string>()
-    for (const match of post.content?.matchAll(HASHTAG_RE) ?? []) {
-      const tag = match[1]?.toLowerCase()
-      if (tag) tags.add(tag)
+    for (const tag of extractHashtags(post.content ?? '')) {
+      counts.set(tag, (counts.get(tag) ?? 0) + 1)
     }
-    for (const tag of tags) counts.set(tag, (counts.get(tag) ?? 0) + 1)
   }
 
   return [...counts.entries()]
@@ -633,6 +630,8 @@ export async function getTrendingTags(limit = 8): Promise<string[]> {
     .map(([tag]) => `#${tag}`)
 }
 
+const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
 export async function searchPosts(query: string, page = 1): Promise<Paged<PostCardData>> {
   const user = await getCurrentUser()
   if (!user) redirect('/login')
@@ -640,10 +639,15 @@ export async function searchPosts(query: string, page = 1): Promise<Paged<PostCa
   const trimmed = query.trim()
   if (!trimmed) return getTrendingPosts(page)
 
+  // Hashtag queries (#tag) match the exact tag only — `contains` is substring
+  // matching, so '#foo' would otherwise also surface '#foobar'. The DB
+  // pre-filters the candidates; a boundary-aware re-test drops the extras.
+  const tag = hashtagQuery(trimmed)
+
   const payload = await getPayloadClient()
   const result = await payload.find({
     collection: 'posts',
-    where: { content: { contains: trimmed } },
+    where: { content: { contains: tag ? `#${tag}` : trimmed } },
     sort: '-createdAt',
     page,
     limit: 20,
@@ -652,7 +656,14 @@ export async function searchPosts(query: string, page = 1): Promise<Paged<PostCa
     overrideAccess: false,
   })
 
-  return { items: await hydratePosts(result.docs, user), hasMore: result.hasNextPage }
+  const items = await hydratePosts(result.docs, user)
+  if (!tag) return { items, hasMore: result.hasNextPage }
+
+  const tagRe = new RegExp(`#${escapeRegExp(tag)}(?![\\p{L}\\p{N}_])`, 'iu')
+  return {
+    items: items.filter((post) => post.content != null && tagRe.test(post.content)),
+    hasMore: result.hasNextPage,
+  }
 }
 
 export interface FeedPage {

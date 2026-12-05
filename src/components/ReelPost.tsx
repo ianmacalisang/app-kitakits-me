@@ -17,6 +17,7 @@ import { RelativeTime } from './RelativeTime'
 import { ReportPostButton } from './ReportPostButton'
 import { SaveButton } from './SaveButton'
 import { ShareButton } from './ShareButton'
+import { TagText } from './TagText'
 
 // Reels-style card for the Videos feed filter — the video fills a tall
 // snap-friendly frame while author, caption, and the action rail float on
@@ -134,7 +135,10 @@ export function ReelPost({ post }: { post: PostCardData }) {
         )}
         {post.content && (
           <p className="line-clamp-2 whitespace-pre-wrap text-sm leading-snug text-white/90">
-            {post.content}
+            <TagText
+              content={post.content}
+              tagClassName="font-medium text-accent-300 transition-colors hover:text-white hover:underline"
+            />
           </p>
         )}
       </div>

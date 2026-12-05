@@ -10,6 +10,7 @@ import { EmptyState } from './EmptyState'
 import { CommentIcon } from './icons'
 import { RelativeTime } from './RelativeTime'
 import { Spinner } from './Spinner'
+import { TagText } from './TagText'
 
 export function CommentList({
   comments,
@@ -223,7 +224,9 @@ const CommentItem = memo(function CommentItem({
             </button>
           </div>
         ) : (
-          <p className="mt-0.5 whitespace-pre-wrap text-sm">{comment.content}</p>
+          <p className="mt-0.5 whitespace-pre-wrap text-sm">
+            <TagText content={comment.content} />
+          </p>
         )}
         {((canReply && !isReply) || comment.canEdit) && !editing && (
           <div className="mt-1 flex gap-3 text-xs text-neutral-500">

@@ -51,6 +51,7 @@ import { NsfwGate } from './NsfwGate'
 import { RelativeTime } from './RelativeTime'
 import { SaveButton } from './SaveButton'
 import { ShareButton } from './ShareButton'
+import { TagText } from './TagText'
 import { PostEditForm } from './PostEditForm'
 import { PostImages } from './PostImages'
 import { ReportPostSheet } from './ReportPostSheet'
@@ -543,19 +544,34 @@ export const PostCard = memo(function PostCard({
       {post.latestComments.length > 0 && (
         <div className="mt-2 flex flex-col gap-1.5">
           {post.latestComments.map((comment, i) => (
-            <button
+            // role=button div — a <button> can't hold the comment's hashtag
+            // links; tag clicks stop propagation and navigate to Explore.
+            <div
               key={i}
-              type="button"
-              onClick={openComments}
-              className="flex items-center gap-2 text-left"
+              role="button"
+              tabIndex={0}
+              onClick={(e) => {
+                if ((e.target as HTMLElement).closest('a')) return
+                openComments()
+              }}
+              onKeyDown={(e) => {
+                if (e.target !== e.currentTarget) return
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault()
+                  openComments()
+                }
+              }}
+              className="flex cursor-pointer items-center gap-2 text-left"
             >
               <Avatar src={comment.authorAvatarUrl} name={comment.authorName} size="xs" />
               <p className="min-w-0 flex-1 truncate text-sm">
                 <span className="font-semibold">{comment.authorName}</span>{' '}
                 {comment.authorIsCreator && <CreatorMark />}{' '}
-                <span className="text-neutral-600">{comment.content}</span>
+                <span className="text-neutral-600">
+                  <TagText content={comment.content} />
+                </span>
               </p>
-            </button>
+            </div>
           ))}
         </div>
       )}

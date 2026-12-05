@@ -28,6 +28,7 @@ import { RelativeTime } from './RelativeTime'
 import { ReportPostButton } from './ReportPostButton'
 import { SaveButton } from './SaveButton'
 import { ShareButton } from './ShareButton'
+import { TagText } from './TagText'
 
 // Instagram-feed-style card for the Photos filter — author header, then a
 // full-bleed image (swipeable carousel when the post has several), then the
@@ -237,7 +238,7 @@ export const PhotoPost = memo(function PhotoPost({ post }: { post: PostCardData 
             >
               {post.authorName}
             </Link>
-            {post.authorIsCreator && <CreatorMark />} {post.content}
+            {post.authorIsCreator && <CreatorMark />} <TagText content={post.content} />
           </p>
         )}
         {post.commentCount > 0 && (

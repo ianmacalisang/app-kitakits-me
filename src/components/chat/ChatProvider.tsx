@@ -124,6 +124,21 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     })
   }, [])
 
+  // Fully sever a room on this client — list tile, unread count, and buffer
+  // all go, and an open view of it backs out to the roster.
+  const dropRoom = useCallback((key: string) => {
+    setRooms((prev) => {
+      if (!prev.has(key)) return prev
+      const next = new Map(prev)
+      next.delete(key)
+      return next
+    })
+    if (activeRoomRef.current === key) {
+      activeRoomRef.current = null
+      setActiveRoom(null)
+    }
+  }, [])
+
   const clearTyping = useCallback(
     (key: string) => {
       const timer = typingTimersRef.current.get(key)
@@ -135,6 +150,27 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     },
     [patchRoom],
   )
+
+  // Latest rooms map for WS callbacks that need a synchronous peek (e.g.
+  // openRoom's read watermark) — state values would stale inside handlers.
+  const roomsRef = useRef(rooms)
+  useEffect(() => {
+    roomsRef.current = rooms
+  }, [rooms])
+
+  const send_ = useCallback((payload: Record<string, unknown>) => {
+    const ws = wsRef.current
+    if (ws?.readyState === WebSocket.OPEN && authedRef.current) {
+      ws.send(JSON.stringify(payload))
+      return
+    }
+    // Queue frames until the socket re-auths — a message typed mid-reconnect
+    // should deliver, not vanish. Typing pings are dropped: they'd arrive
+    // stale anyway.
+    if (payload.type === 'typing') return
+    const outbox = outboxRef.current
+    if (outbox.length < OUTBOX_MAX) outbox.push(payload)
+  }, [])
 
   const handleMessage = useCallback(
     (raw: MessageEvent) => {
@@ -198,11 +234,19 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         case 'invite:cancelled': {
           const room = String(msg.room)
           setIncoming((prev) => prev.filter((i) => i.room !== room))
-          if (outgoingRef.current.has(room)) {
+          const outgoingInvite = outgoingRef.current.get(room)
+          if (outgoingInvite) {
             const next = new Map(outgoingRef.current)
             next.delete(room)
             outgoingRef.current = next
             setOutgoing(next)
+            // Only the inviter holds an `outgoing` entry for this room, so
+            // the toast can't fire on the decliner's own echo. Prefer the
+            // `by` name from the frame; fall back to who we invited.
+            if (msg.type === 'invite:declined') {
+              const by = (msg.by as ChatUser | undefined)?.name || outgoingInvite.name
+              toast(`${by} declined your chat request`)
+            }
           }
           break
         }
@@ -216,13 +260,15 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
             // info a previous `joined` already gave us.
             const peer = incomingPeer?.name ? incomingPeer : (existing?.peer ?? incomingPeer)
             const history = (msg.history as ChatMessage[]) ?? existing?.messages ?? []
-            // History replayed on join/reconnect — entries we haven't seen
-            // that came from the peer count as unread (unless looking now).
+            // History replayed on join/reconnect. The server counts peer
+            // messages past our read watermark; fall back to "new-to-this-
+            // buffer" for older server builds that don't send `unread`.
             const seen = new Set((existing?.messages ?? []).map((m) => m.id))
-            const newUnread =
-              key === activeRoomRef.current
-                ? 0
+            const replayedUnread =
+              typeof msg.unread === 'number'
+                ? msg.unread
                 : history.filter((m) => !seen.has(m.id) && m.from !== selfIdRef.current).length
+            const newUnread = key === activeRoomRef.current ? 0 : replayedUnread
             next.set(key, {
               key,
               peer,
@@ -257,17 +303,19 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         }
         case 'msg': {
           const key = String(msg.room)
+          const viewing = key === activeRoomRef.current
+          const entry: ChatMessage = {
+            id: Number(msg.id),
+            from: Number(msg.from),
+            body: String(msg.body ?? ''),
+            ts: Number(msg.ts ?? Date.now()),
+          }
+          const isNew = !roomsRef.current
+            .get(key)
+            ?.messages.some((m) => m.id === entry.id)
           setRooms((prev) => {
             const room = prev.get(key)
-            if (!room) return prev
-            const entry: ChatMessage = {
-              id: Number(msg.id),
-              from: Number(msg.from),
-              body: String(msg.body ?? ''),
-              ts: Number(msg.ts ?? Date.now()),
-            }
-            if (room.messages.some((m) => m.id === entry.id)) return prev
-            const viewing = key === activeRoomRef.current
+            if (!room || room.messages.some((m) => m.id === entry.id)) return prev
             const fromPeer = entry.from !== selfIdRef.current
             const next = new Map(prev)
             next.set(key, {
@@ -277,8 +325,20 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
             })
             return next
           })
+          // Advance the server-side read watermark while the room is open so
+          // a rejoin/reload doesn't recount this as unread.
+          if (viewing && isNew) send_({ type: 'read', room: key, upTo: entry.id })
           // A delivered message supersedes any in-flight typing flag.
           clearTyping(key)
+          break
+        }
+        case 'read:sync': {
+          // Another of our sockets marked this room read — mirror the count
+          // unless we're the one looking at it.
+          const key = String(msg.room)
+          if (key !== activeRoomRef.current) {
+            patchRoom(key, { unread: Number(msg.unread ?? 0) })
+          }
           break
         }
         case 'typing': {
@@ -297,7 +357,15 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
           break
         }
         case 'peer:left': {
-          patchRoom(String(msg.room), {
+          const key = String(msg.room)
+          // The server broadcasts our own `leave` back to our sockets before
+          // detaching them — every tab severs the room locally, not just the
+          // one the button was pressed on.
+          if (Number(msg.userId) === selfIdRef.current) {
+            dropRoom(key)
+            break
+          }
+          patchRoom(key, {
             peerInRoom: false,
             peerTyping: false,
             peerLeftAt: Date.now(),
@@ -418,7 +486,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         }
       }
     },
-    [patchRoom, clearTyping],
+    [patchRoom, dropRoom, clearTyping, send_],
   )
 
   useEffect(() => {
@@ -520,38 +588,46 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     }
   }, [enabled, handleMessage])
 
-  const send_ = useCallback((payload: Record<string, unknown>) => {
-    const ws = wsRef.current
-    if (ws?.readyState === WebSocket.OPEN && authedRef.current) {
-      ws.send(JSON.stringify(payload))
-      return
-    }
-    // Queue frames until the socket re-auths — a message typed mid-reconnect
-    // should deliver, not vanish. Typing pings are dropped: they'd arrive
-    // stale anyway.
-    if (payload.type === 'typing') return
-    const outbox = outboxRef.current
-    if (outbox.length < OUTBOX_MAX) outbox.push(payload)
-  }, [])
-
   const invite = useCallback((to: number) => send_({ type: 'invite', to }), [send_])
   const accept = useCallback((room: string) => send_({ type: 'accept', room }), [send_])
-  const decline = useCallback((room: string) => send_({ type: 'decline', room }), [send_])
+  const decline = useCallback(
+    (room: string) => {
+      // Optimistic — the server also echoes `invite:declined` back, but
+      // dropping the banner now keeps Decline snappy on a slow socket.
+      setIncoming((prev) => prev.filter((i) => i.room !== room))
+      send_({ type: 'decline', room })
+    },
+    [send_],
+  )
   const join = useCallback((room: string) => send_({ type: 'join', room }), [send_])
   const send = useCallback(
     (room: string, body: string) => send_({ type: 'msg', room, body }),
     [send_],
   )
   const typing = useCallback((room: string) => send_({ type: 'typing', room }), [send_])
-  const leave = useCallback((room: string) => send_({ type: 'leave', room }), [send_])
+  const leave = useCallback(
+    (room: string) => {
+      // Optimistic sever — the server also echoes `peer:left` back to our
+      // sockets, but dropping now removes the tile/unread instantly even if
+      // the frame is queued behind a reconnect.
+      dropRoom(room)
+      send_({ type: 'leave', room })
+    },
+    [dropRoom, send_],
+  )
   const openRoom = useCallback(
     (room: string | null) => {
       activeRoomRef.current = room
       setActiveRoom(room)
-      // Opening counts as reading.
-      if (room) patchRoom(room, { unread: 0 })
+      // Opening counts as reading — clear locally and report the watermark so
+      // the server stops counting this history on later `joined` replays.
+      if (room) {
+        patchRoom(room, { unread: 0 })
+        const lastId = roomsRef.current.get(room)?.messages.at(-1)?.id ?? 0
+        if (lastId > 0) send_({ type: 'read', room, upTo: lastId })
+      }
     },
-    [patchRoom],
+    [patchRoom, send_],
   )
 
   // Closing the menu backs out of any open room — a hidden room would keep
