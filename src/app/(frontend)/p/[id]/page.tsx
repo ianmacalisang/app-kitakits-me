@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { cache } from 'react'
 
 import { BrandMark } from '@/components/Branding'
+import { DiscoverPostCard } from '@/components/DiscoverPostCard'
 import { EyeOffIcon } from '@/components/icons'
 import { PostCard } from '@/components/PostCard'
 import { ProductionCredit } from '@/components/ProductionCredit'
@@ -49,12 +50,13 @@ export async function generateMetadata({
       ? `${content.slice(0, 77)}…`
       : content
     : `${post.authorName} (@${post.authorUsername})`
-  // Card image: first post image → video thumbnail → the site-wide OG
-  // image, so a shared link always unfurls with art.
+  // Card image mirrors the card selection below — a video post unfurls
+  // with its stream thumbnail, a photo post with its first photo, and
+  // anything else falls back to the site-wide OG image.
   const image =
+    source.video?.thumbnailUrl ??
     ('imageUrls' in source ? source.imageUrls[0] : undefined) ??
     ('images' in source ? source.images[0]?.url : undefined) ??
-    source.video?.thumbnailUrl ??
     settings.ogImageUrl
 
   return {
@@ -93,9 +95,9 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
 
   return (
     <main className="animate-page-in">
-      <div className="mx-auto w-full max-w-3xl px-4 pb-16 pt-6">
+      <div className="mx-auto w-full max-w-3xl pb-[max(4rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-[max(1.5rem,env(safe-area-inset-top))]">
         <div className="flex items-center justify-between gap-3">
-          <Link href="/" className="flex w-fit items-center gap-2.5">
+          <Link href="/home" className="flex w-fit items-center gap-2.5">
             <BrandMark size="sm" />
           </Link>
           {viewer ? (
@@ -122,7 +124,15 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
 
         <div className="mt-6">
           {post ? (
-            <PostCard post={post} isPublicPage bleed={false} />
+            // Card shape follows the content like Discover: video → reel
+            // player, images → media-first card, text → pull-quote. Reposts
+            // keep the standard card — the public card set has no
+            // share-card variant, so the embed only renders there.
+            post.sharedPost ? (
+              <PostCard post={post} isPublicPage bleed={false} />
+            ) : (
+              <DiscoverPostCard post={post} />
+            )
           ) : (
             <div className="glass flex flex-col items-center gap-2 rounded-3xl p-8 text-center">
               <EyeOffIcon className="h-6 w-6 text-neutral-400" />
