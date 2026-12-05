@@ -16,7 +16,7 @@ import {
   MegaphoneIcon,
   MusicIcon,
   QuestionIcon,
-  ShareIcon,
+  RepostIcon,
   ShuffleIcon,
   TagIcon,
   UtensilsIcon,
@@ -71,7 +71,7 @@ export function RepostBadge({ className }: { className?: string }) {
     <span
       className={`inline-flex items-center gap-1 rounded-full border border-neutral-500/25 bg-neutral-500/10 px-2 py-0.5 text-[10px] font-semibold leading-tight text-neutral-600 dark:text-neutral-300 ${className ?? ''}`}
     >
-      <ShareIcon className="h-3 w-3" />
+      <RepostIcon className="h-3 w-3" />
       Reposted
     </span>
   )

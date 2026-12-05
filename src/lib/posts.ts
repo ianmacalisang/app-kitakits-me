@@ -142,6 +142,42 @@ export async function getSavedPosts(
   }
 }
 
+// Single hydrated post — powers the /p/[id] permalink page and the getPost
+// action used by sheets that show a post outside the feed. Signed-in viewers
+// defer to canReadPosts via overrideAccess; signed-out readers get the
+// anonymous constraint inline because the nested author.isPrivate path
+// requires read permission on the users collection.
+export async function getPostById(
+  postId: number,
+  viewer: User | null,
+): Promise<PostCardData | null> {
+  const payload = await getPayloadClient()
+  try {
+    const post = viewer
+      ? await payload.findByID({
+          collection: 'posts',
+          id: postId,
+          depth: 2,
+          user: viewer,
+          overrideAccess: false,
+        })
+      : (
+          await payload.find({
+            collection: 'posts',
+            where: { and: [{ id: { equals: postId } }, ...publicPostClauses()] },
+            limit: 1,
+            depth: 2,
+            pagination: false,
+          })
+        ).docs[0]
+    if (!post) return null
+    const [hydrated] = await hydratePosts([post], viewer)
+    return hydrated ?? null
+  } catch {
+    return null
+  }
+}
+
 const isObj = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null
 

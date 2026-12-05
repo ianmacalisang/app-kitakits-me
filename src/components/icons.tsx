@@ -316,6 +316,18 @@ export const MonitorIcon = (props: IconProps) => (
 
 export const ShareIcon = (props: IconProps) => (
   <svg viewBox="0 0 24 24" {...base} {...props}>
+    <circle cx="18" cy="5" r="3" />
+    <circle cx="6" cy="12" r="3" />
+    <circle cx="18" cy="19" r="3" />
+    <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+    <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+  </svg>
+)
+
+// The pre-share repost glyph (looping arrows) — kept for surfaces that
+// literally mean "repost": the Reposted badge and the Repost menu item.
+export const RepostIcon = (props: IconProps) => (
+  <svg viewBox="0 0 24 24" {...base} {...props}>
     <polyline points="17 1 21 5 17 9" />
     <path d="M3 11V9a4 4 0 0 1 4-4h14" />
     <polyline points="7 23 3 19 7 15" />

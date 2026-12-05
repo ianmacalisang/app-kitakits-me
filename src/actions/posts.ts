@@ -20,6 +20,7 @@ import {
   FEED_PAGE_SIZE,
   categoryFilterClauses,
   dateRangeClauses,
+  getPostById,
   getSavedPosts,
   hydratePosts,
   mediaFilterClauses,
@@ -439,33 +440,7 @@ export async function deletePost(postId: number): Promise<FormState> {
 // apply it for them because the nested author.isPrivate path requires read
 // permission on the users collection.
 export async function getPost(postId: number): Promise<PostCardData | null> {
-  const user = await getCurrentUser()
-
-  const payload = await getPayloadClient()
-  try {
-    const post = user
-      ? await payload.findByID({
-          collection: 'posts',
-          id: postId,
-          depth: 2,
-          user,
-          overrideAccess: false,
-        })
-      : (
-          await payload.find({
-            collection: 'posts',
-            where: { and: [{ id: { equals: postId } }, ...publicPostClauses()] },
-            limit: 1,
-            depth: 2,
-            pagination: false,
-          })
-        ).docs[0]
-    if (!post) return null
-    const [hydrated] = await hydratePosts([post], user)
-    return hydrated ?? null
-  } catch {
-    return null
-  }
+  return getPostById(postId, await getCurrentUser())
 }
 
 // Trending pool size — posts are ranked by engagement out of this pool and
