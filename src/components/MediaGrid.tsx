@@ -357,7 +357,7 @@ const VideoTile = memo(function VideoTile({
 // the contents stay unreadable until the PostSheet's age gate clears.
 function NsfwThumbCover() {
   return (
-    <span className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-neutral-950/60 backdrop-blur-2xl backdrop-saturate-150">
+    <span className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-neutral-950/85 backdrop-blur-[80px] backdrop-brightness-75 backdrop-saturate-150">
       <span className="flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-white/10 backdrop-blur-md">
         <EyeOffIcon className="h-4 w-4 text-white/85" />
       </span>

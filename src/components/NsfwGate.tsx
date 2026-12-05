@@ -126,12 +126,12 @@ export function NsfwGate({ post }: { post: PostCardData }) {
     <>
       <div
         data-nsfw-gate
-        className={`absolute inset-0 z-30 flex flex-col items-center justify-center gap-3.5 overflow-hidden p-6 text-center backdrop-blur-3xl backdrop-saturate-150 ${
+        className={`absolute inset-0 z-30 flex flex-col items-center justify-center gap-3.5 overflow-hidden p-6 text-center backdrop-blur-[140px] backdrop-brightness-75 backdrop-saturate-150 ${
           fading ? 'pointer-events-none motion-safe:animate-fade-out' : ''
         }`}
       >
         {/* Scrim + soft fuchsia glow (the NSFW category tint) */}
-        <div aria-hidden className="pointer-events-none absolute inset-0 bg-neutral-950/70" />
+        <div aria-hidden className="pointer-events-none absolute inset-0 bg-neutral-950/90" />
         <div
           aria-hidden
           className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_50%_at_50%_35%,rgb(217_70_239/0.18),transparent_75%)]"
