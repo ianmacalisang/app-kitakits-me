@@ -3,17 +3,30 @@ import { Upload } from 'tus-js-client'
 
 import { getPost, updatePost } from '@/actions/posts'
 import { createVideoUpload, discardVideo, markVideoUploaded } from '@/actions/videos'
-import { CATEGORY_TINTS, type PostCategory, postCategory } from '@/lib/categories'
+import {
+  CATEGORY_TINTS,
+  categorySpecialty,
+  type PostCategory,
+  type PostMood,
+  postCategory,
+} from '@/lib/categories'
 import { toCdnUrl } from '@/lib/cdn'
 import { emitPostUpdated } from '@/lib/events'
 import { compressImage, isMaybeImage } from '@/lib/image'
 import type { LinkPreviewData } from '@/lib/links'
-import type { PostTagData, PostVideoData, PostVisibility } from '@/lib/serialize'
+import type {
+  PlaceData,
+  PollData,
+  PostTagData,
+  PostVideoData,
+  PostVisibility,
+} from '@/lib/serialize'
 
 import { BlurImage } from './BlurImage'
 import { CategoryPicker } from './CategoryPicker'
 import { LinkPreviewCard } from './LinkPreviewCard'
 import { MutualTagSheet } from './MutualTagSheet'
+import { PostSpecialtyFields, type SpecialtyValues } from './PostSpecialtyFields'
 import {
   CheckIcon,
   ChevronDownIcon,
@@ -78,6 +91,9 @@ export function PostEditForm({
   initialCategory = null,
   initialTagged = [],
   initialLink = null,
+  initialMood = null,
+  initialPlace = null,
+  initialPoll = undefined,
   images: initialImages,
   video: initialVideo,
   onDoneAction,
@@ -88,6 +104,9 @@ export function PostEditForm({
   initialCategory?: PostCategory | null
   initialTagged?: PostTagData[]
   initialLink?: LinkPreviewData | null
+  initialMood?: PostMood | null
+  initialPlace?: PlaceData | null
+  initialPoll?: PollData
   images: { id: number; url: string }[]
   video?: PostVideoData
   onDoneAction: () => void
@@ -103,6 +122,17 @@ export function PostEditForm({
   const link = useLinkPreview(content, initialLink, stripLink)
   const [visibility, setVisibility] = useState<PostVisibility>(initialVisibility)
   const [category, setCategory] = useState<PostCategory | null>(initialCategory)
+  const [specialty, setSpecialty] = useState<SpecialtyValues>(() => ({
+    mood: initialMood,
+    place: initialPlace,
+    pollOptions: (initialPoll?.options ?? []).map((o) => o.text),
+    // Seed the dedicated link field only when the post's attached card came
+    // from this specialty — an inline-URL card stays managed by useLinkPreview.
+    link:
+      categorySpecialty(initialCategory)?.kind === 'link' && initialLink
+        ? initialLink.url
+        : '',
+  }))
   const [tagged, setTagged] = useState<PostTagData[]>(initialTagged)
   const [tagOpen, setTagOpen] = useState(false)
   const [audienceOpen, setAudienceOpen] = useState(false)
@@ -299,8 +329,28 @@ export function PostEditForm({
     formData.set('visibility', visibility)
     formData.set('category', category ?? '')
     formData.set('tagged', tagged.map((u) => u.id).join(','))
-    if (link.attached) formData.set('link', link.attached.url)
-    if (link.dismissed) formData.set('nolink', '1')
+    // Specialty fields — the server clears any that don't match the category.
+    if (specialty.mood) formData.set('mood', specialty.mood)
+    if (specialty.place) {
+      formData.set('placeName', specialty.place.name)
+      if (specialty.place.label) formData.set('placeLabel', specialty.place.label)
+      if (specialty.place.lat != null) formData.set('placeLat', String(specialty.place.lat))
+      if (specialty.place.lon != null) formData.set('placeLon', String(specialty.place.lon))
+    }
+    for (const text of specialty.pollOptions) {
+      if (text.trim()) formData.append('pollOption', text.trim())
+    }
+    // A specialty link (Tugtugan/Promotion) wins the link slot; clearing it
+    // sends nolink so an old card doesn't linger.
+    const specLink = specialty.link.trim()
+    if (specLink) {
+      formData.set('link', specLink)
+    } else if (link.attached) {
+      formData.set('link', link.attached.url)
+    }
+    if (!specLink && (link.dismissed || categorySpecialty(category)?.kind === 'link')) {
+      formData.set('nolink', '1')
+    }
     for (const id of keptIds) formData.append('keepImage', String(id))
     for (const item of newImages) formData.append('image', item.file)
     const videoId = video?.videoId ?? (initialVideo && keepVideo ? initialVideo.id : null)
@@ -544,6 +594,17 @@ export function PostEditForm({
               )}
             </div>
           )}
+
+          {/* Category specialty — same widgets as the composer; polls freeze
+              once votes exist. */}
+          <div className="px-3 pb-3">
+            <PostSpecialtyFields
+              category={category}
+              values={specialty}
+              onChangeAction={(patch) => setSpecialty((s) => ({ ...s, ...patch }))}
+              pollLocked={(initialPoll?.totalVotes ?? 0) > 0}
+            />
+          </div>
         </div>
 
         {/* Tagged mutuals — removable chips, same "with" treatment as the composer */}

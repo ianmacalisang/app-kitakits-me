@@ -14,7 +14,7 @@ import {
 import { createPortal } from 'react-dom'
 
 import { deletePost, togglePin } from '@/actions/posts'
-import { CATEGORY_TINTS, postCategory } from '@/lib/categories'
+import { CATEGORY_TINTS, postCategory, postMoodIcon, postMoodLabel } from '@/lib/categories'
 import {
   POST_SAVE_TOGGLED,
   emitPostDeleted,
@@ -29,7 +29,7 @@ import { ActionSheet, type ActionSheetItem } from './ActionSheet'
 import { AuthPrompt } from './AuthPrompt'
 import { Avatar } from './Avatar'
 import { CreatorMark } from './CreatorMark'
-import { CategoryChip, RepostBadge } from './CategoryChip'
+import { CategoryChip, MOOD_ICONS, RepostBadge } from './CategoryChip'
 import { CommentsSheet } from './CommentsSheet'
 import {
   BookmarkIcon,
@@ -38,6 +38,7 @@ import {
   FlagIcon,
   HeartIcon,
   LockIcon,
+  MapPinIcon,
   PinIcon,
   StarIcon,
   TagIcon,
@@ -48,6 +49,8 @@ import { ExpandableText } from './ExpandableText'
 import { LikeButton } from './LikeButton'
 import { LinkPreviewCard } from './LinkPreviewCard'
 import { NsfwGate } from './NsfwGate'
+import { PollBlock } from './PollBlock'
+import { PostPlaceMap } from './PostPlaceMap'
 import { RelativeTime } from './RelativeTime'
 import { SaveButton } from './SaveButton'
 import { ShareButton } from './ShareButton'
@@ -61,6 +64,13 @@ import { useSheetDragClose } from './useSheetDrag'
 import { useVisualViewportSheet } from './useVisualViewportSheet'
 
 const CLOSE_MS = 300
+
+// Per-mood glyph on the "feeling…" line — falls back to the heart if the
+// stored mood predates a list change.
+function MoodGlyph({ mood, className }: { mood: string; className?: string }) {
+  const Icon = MOOD_ICONS[postMoodIcon(mood) ?? 'heart']
+  return <Icon className={className} />
+}
 
 export const PostCard = memo(function PostCard({
   post,
@@ -462,6 +472,30 @@ export const PostCard = memo(function PostCard({
           {post.sharedPost.linkPreview && (
             <LinkPreviewCard link={post.sharedPost.linkPreview} className="mt-2" />
           )}
+          {/* The original's specialty data rides along on shares — votes land
+              on the original post's id. */}
+          {post.sharedPost.mood && (
+            <p className="mt-2 flex items-center gap-1.5 text-xs text-neutral-500">
+              <MoodGlyph mood={post.sharedPost.mood} className="h-3.5 w-3.5 shrink-0" />{' '}
+              feeling {postMoodLabel(post.sharedPost.mood)}
+            </p>
+          )}
+          {post.sharedPost.place && (
+            <div className="mt-2">
+              <p className="flex items-center gap-1.5 text-xs text-neutral-500">
+                <MapPinIcon className="h-3.5 w-3.5 shrink-0" /> at {post.sharedPost.place.name}
+              </p>
+              <PostPlaceMap place={post.sharedPost.place} />
+            </div>
+          )}
+          {post.sharedPost.poll && (
+            <PollBlock
+              postId={post.sharedPost.id}
+              poll={post.sharedPost.poll}
+              authenticated={post.viewerAuthenticated}
+              tint={sharedEntry?.tint ?? 'sky'}
+            />
+          )}
         </div>
       ) : (
         <>
@@ -470,6 +504,30 @@ export const PostCard = memo(function PostCard({
           {post.linkPreview && <LinkPreviewCard link={post.linkPreview} className="mt-3" />}
           {imageUrls.length > 0 && <PostImages urls={imageUrls} />}
           {post.video && <PostVideo video={post.video} />}
+
+          {/* Category specialties — mood badge, place + directions map, votable poll. */}
+          {post.mood && (
+            <p className="mt-2 flex items-center gap-1.5 text-xs text-neutral-500">
+              <MoodGlyph mood={post.mood} className="h-3.5 w-3.5 shrink-0" /> feeling{' '}
+              {postMoodLabel(post.mood)}
+            </p>
+          )}
+          {post.place && (
+            <div className="mt-2">
+              <p className="flex items-center gap-1.5 text-xs text-neutral-500">
+                <MapPinIcon className="h-3.5 w-3.5 shrink-0" /> at {post.place.name}
+              </p>
+              <PostPlaceMap place={post.place} />
+            </div>
+          )}
+          {post.poll && (
+            <PollBlock
+              postId={post.id}
+              poll={post.poll}
+              authenticated={post.viewerAuthenticated}
+              tint={categoryEntry?.tint ?? 'sky'}
+            />
+          )}
         </>
       )}
 
@@ -645,6 +703,9 @@ export const PostCard = memo(function PostCard({
                 initialCategory={post.category}
                 initialTagged={post.taggedUsers ?? []}
                 initialLink={post.linkPreview}
+                initialMood={post.mood ?? null}
+                initialPlace={post.place ?? null}
+                initialPoll={post.poll}
                 images={post.images}
                 video={post.video}
                 onDoneAction={closeEdit}

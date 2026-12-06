@@ -111,7 +111,7 @@ export const ExplorePostCard = memo(function ExplorePostCard({ post }: { post: P
           }}
           className="mt-2 block w-full cursor-pointer text-left"
         >
-          <p className="line-clamp-3 break-words whitespace-pre-wrap text-[13px] leading-snug text-neutral-600">
+          <p className="line-clamp-3 wrap-break-word whitespace-pre-wrap text-[13px] leading-snug text-neutral-600">
             <TagText content={snippet} />
           </p>
         </div>
@@ -247,14 +247,14 @@ function LinkTileBody({ link }: { link: NonNullable<PostCardData['linkPreview']>
   const provider = getEmbed(link.url)?.provider
   return (
     <div className="p-2.5">
-      <p className="break-words text-[10px] font-medium uppercase tracking-wide text-neutral-500">
+      <p className="wrap-break-word text-[10px] font-medium uppercase tracking-wide text-neutral-500">
         {link.siteName || provider || host}
       </p>
-      <p className="mt-0.5 line-clamp-2 break-words text-[13px] font-semibold leading-snug">
+      <p className="mt-0.5 line-clamp-2 wrap-break-word text-[13px] font-semibold leading-snug">
         {link.title || provider || host}
       </p>
       {link.description && (
-        <p className="mt-0.5 line-clamp-2 break-words text-[11px] leading-snug text-neutral-500">
+        <p className="mt-0.5 line-clamp-2 wrap-break-word text-[11px] leading-snug text-neutral-500">
           {link.description}
         </p>
       )}

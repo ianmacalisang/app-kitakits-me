@@ -461,7 +461,7 @@ const AboutBlock = ({
                 <dt className="text-[11px] font-semibold uppercase tracking-wide text-accent-700/60">
                   {item.label}
                 </dt>
-                <dd className="mt-0.5 break-words text-sm font-medium text-neutral-800">
+                <dd className="mt-0.5 wrap-break-word text-sm font-medium text-neutral-800">
                   {item.value}
                 </dd>
               </div>

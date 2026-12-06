@@ -4,22 +4,30 @@ import {
   CATEGORY_TINTS,
   type PostCategory,
   type PostCategoryIcon,
+  type PostMoodIcon,
   postCategory,
 } from '@/lib/categories'
 
 import {
   BookIcon,
   CarIcon,
+  CloudLightningIcon,
   EyeOffIcon,
+  FrownIcon,
   HeartIcon,
   LaughIcon,
   MegaphoneIcon,
+  MoonIcon,
   MusicIcon,
   QuestionIcon,
   RepostIcon,
   ShuffleIcon,
+  SmileIcon,
+  SparklesIcon,
   TagIcon,
   UtensilsIcon,
+  WorriedIcon,
+  ZapIcon,
 } from './icons'
 
 type IconComponent = ComponentType<SVGProps<SVGSVGElement>>
@@ -36,6 +44,18 @@ export const CATEGORY_ICONS: Record<PostCategoryIcon, IconComponent> = {
   'eye-off': EyeOffIcon,
   shuffle: ShuffleIcon,
   tag: TagIcon,
+}
+
+// One icon per Feels mood — keyed by the icon name on each POST_MOODS entry.
+export const MOOD_ICONS: Record<PostMoodIcon, IconComponent> = {
+  smile: SmileIcon,
+  sparkles: SparklesIcon,
+  frown: FrownIcon,
+  zap: ZapIcon,
+  'cloud-lightning': CloudLightningIcon,
+  moon: MoonIcon,
+  worried: WorriedIcon,
+  heart: HeartIcon,
 }
 
 export function CategoryChip({

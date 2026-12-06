@@ -111,7 +111,7 @@ export function ChatRoom({ room }: { room: RoomState }) {
             return (
               <li key={msg.id} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
                 <div
-                  className={`max-w-[78%] rounded-2xl px-3.5 py-2 text-sm leading-relaxed break-words ${
+                  className={`max-w-[78%] rounded-2xl px-3.5 py-2 text-sm leading-relaxed wrap-break-word ${
                     mine
                       ? 'rounded-br-md bg-accent-600 text-white dark:bg-accent-200 dark:text-accent-900'
                       : 'rounded-bl-md bg-neutral-100 text-neutral-900 dark:bg-white/10'

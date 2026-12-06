@@ -19,6 +19,11 @@ import { BlurImage } from './BlurImage'
 import { LinkPreviewCard } from './LinkPreviewCard'
 import { MutualTagSheet } from './MutualTagSheet'
 import {
+  PostSpecialtyFields,
+  emptySpecialty,
+  type SpecialtyValues,
+} from './PostSpecialtyFields'
+import {
   CheckIcon,
   ChevronDownIcon,
   EyeIcon,
@@ -99,6 +104,7 @@ export const CreatePost = memo(function CreatePost({
   const [video, setVideo] = useState<PickedVideo | null>(null)
   const [visibility, setVisibility] = useState<PostVisibility>(defaultVisibility)
   const [category, setCategory] = useState<PostCategory | null>('kwento')
+  const [specialty, setSpecialty] = useState<SpecialtyValues>(emptySpecialty)
   const [tagged, setTagged] = useState<PostTagData[]>([])
   const [tagOpen, setTagOpen] = useState(false)
   const [audienceOpen, setAudienceOpen] = useState(false)
@@ -110,7 +116,9 @@ export const CreatePost = memo(function CreatePost({
       c.replace(raw, '').replace(/[ \t]{2,}/g, ' ').replace(/\n{3,}/g, '\n\n').trim(),
     )
   }, [])
-  const link = useLinkPreview(content, undefined, stripLink)
+  // A filled specialty link takes the post's single link slot — suspend the
+  // inline-URL detection so its card doesn't preview what won't be attached.
+  const link = useLinkPreview(specialty.link.trim() ? '' : content, undefined, stripLink)
   const formRef = useRef<HTMLFormElement>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   const videoRef = useRef<HTMLInputElement>(null)
@@ -332,6 +340,7 @@ export const CreatePost = memo(function CreatePost({
         setTagged([])
         setError(null)
         setCategory('kwento')
+        setSpecialty(emptySpecialty())
         toast('Posted!')
         router.refresh()
         close()
@@ -576,6 +585,19 @@ export const CreatePost = memo(function CreatePost({
                         )}
                       </div>
                     )}
+
+                    {/* Category specialty — poll options, mood chips, a
+                        geo-tagged place, or a dedicated link, depending on
+                        the picked category. */}
+                    <div className="px-3 pb-3">
+                      <PostSpecialtyFields
+                        category={category}
+                        values={specialty}
+                        onChangeAction={(patch) =>
+                          setSpecialty((s) => ({ ...s, ...patch }))
+                        }
+                      />
+                    </div>
                   </div>
 
                   {/* Tagged mutuals — removable chips, Facebook-style "with" */}
@@ -615,10 +637,38 @@ export const CreatePost = memo(function CreatePost({
                 <input type="hidden" name="visibility" value={visibility} />
                 <input type="hidden" name="category" value={category ?? ''} />
                 <input type="hidden" name="tagged" value={tagged.map((u) => u.id).join(',')} />
-                {link.attached && (
-                  <input type="hidden" name="link" value={link.attached.url} />
+                {specialty.mood && <input type="hidden" name="mood" value={specialty.mood} />}
+                {specialty.place && (
+                  <>
+                    <input type="hidden" name="placeName" value={specialty.place.name} />
+                    {specialty.place.label && (
+                      <input type="hidden" name="placeLabel" value={specialty.place.label} />
+                    )}
+                    {specialty.place.lat != null && (
+                      <input type="hidden" name="placeLat" value={specialty.place.lat} />
+                    )}
+                    {specialty.place.lon != null && (
+                      <input type="hidden" name="placeLon" value={specialty.place.lon} />
+                    )}
+                  </>
                 )}
-                {link.dismissed && <input type="hidden" name="nolink" value="1" />}
+                {specialty.pollOptions
+                  .filter((text) => text.trim())
+                  .map((text) => (
+                    <input key={text} type="hidden" name="pollOption" value={text.trim()} />
+                  ))}
+                {/* A specialty link (Tugtugan/Promotion) wins the link slot
+                    over the auto-detected inline-URL card. */}
+                {specialty.link.trim() ? (
+                  <input type="hidden" name="link" value={specialty.link.trim()} />
+                ) : (
+                  <>
+                    {link.attached && (
+                      <input type="hidden" name="link" value={link.attached.url} />
+                    )}
+                    {link.dismissed && <input type="hidden" name="nolink" value="1" />}
+                  </>
+                )}
                 {video && !video.uploading && video.videoId !== null && (
                   <input type="hidden" name="video" value={video.videoId} />
                 )}

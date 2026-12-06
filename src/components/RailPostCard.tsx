@@ -108,7 +108,7 @@ export const RailPostCard = memo(function RailPostCard({
           scrim to stay readable on photos */}
       {overlaySnippet && snippet && hasMedia && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/40 p-4 pb-16 text-center">
-          <p className="line-clamp-4 break-words whitespace-pre-wrap text-[15px] font-semibold leading-snug text-white drop-shadow-md">
+          <p className="line-clamp-4 wrap-break-word whitespace-pre-wrap text-[15px] font-semibold leading-snug text-white drop-shadow-md">
             “{snippet}”
           </p>
         </div>
@@ -231,7 +231,7 @@ function TextTile({
       } ${entry ? tint!.card : 'bg-black/5'}`}
     >
       {snippet && (
-        <p className="line-clamp-4 break-words whitespace-pre-wrap text-[15px] font-semibold leading-snug text-neutral-800 dark:text-neutral-100">
+        <p className="line-clamp-4 wrap-break-word whitespace-pre-wrap text-[15px] font-semibold leading-snug text-neutral-800 dark:text-neutral-100">
           “<TagText content={snippet} />”
         </p>
       )}

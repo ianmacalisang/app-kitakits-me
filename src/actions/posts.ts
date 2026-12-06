@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation'
 import type { Where } from 'payload'
 
 import { getCurrentUser } from '@/lib/auth'
-import { isPostCategory, type PostCategory } from '@/lib/categories'
+import { isPostCategory, isPostMood, type PostCategory } from '@/lib/categories'
 import { getEmbed } from '@/lib/embed'
 import { extractHashtags, hashtagQuery } from '@/lib/hashtags'
 import { firstUrl, withScheme } from '@/lib/links'
@@ -25,12 +25,14 @@ import {
   getSavedPosts,
   hydratePosts,
   mediaFilterClauses,
+  pollOptionList,
   publicPostClauses,
 } from '@/lib/posts'
 import {
   type FeedSort,
   type MediaFilter,
   type Paged,
+  type PollData,
   type PostCardData,
   isPostVisibility,
   mediaUrl,
@@ -136,6 +138,162 @@ const taggedIds = (value: FormDataEntryValue | null): number[] => [
   ),
 ]
 
+// --- Category specialty fields -------------------------------------------
+// Each specialty is only honored on its matching category; anything else is
+// cleared so switching categories never leaves stale data behind.
+
+const PLACE_MAX_NAME = 160
+const PLACE_MAX_LABEL = 255
+const MAX_POLL_OPTIONS = 4
+
+// Group fields clear via explicit null subfields — the update type doesn't
+// accept a bare null for the whole group.
+const EMPTY_PLACE = { name: null, label: null, lat: null, lon: null }
+
+// Food trip/Gala — a plain-text place is allowed; lat/lon attach only when
+// both parse as a valid coordinate pair (Photon pick).
+function placeField(formData: FormData) {
+  const name = String(formData.get('placeName') ?? '')
+    .trim()
+    .slice(0, PLACE_MAX_NAME)
+  if (!name) return null
+  const label = String(formData.get('placeLabel') ?? '')
+    .trim()
+    .slice(0, PLACE_MAX_LABEL)
+  const lat = Number(formData.get('placeLat'))
+  const lon = Number(formData.get('placeLon'))
+  const hasCoords =
+    Number.isFinite(lat) &&
+    Number.isFinite(lon) &&
+    Math.abs(lat) <= 90 &&
+    Math.abs(lon) <= 180
+  return {
+    name,
+    ...(label ? { label } : {}),
+    ...(hasCoords ? { lat, lon } : {}),
+  }
+}
+
+// Tanong — deduped, trimmed option texts submitted as repeated `pollOption`
+// entries. Fewer than 2 means no poll. Keys are generated server-side so
+// option text can be edited without orphaning votes.
+function pollOptionTexts(formData: FormData): string[] {
+  return [...new Set(formData.getAll('pollOption').map((v) => String(v).trim()).filter(Boolean))]
+    .slice(0, MAX_POLL_OPTIONS)
+}
+
+const newPollKey = () => `o${crypto.randomUUID().replace(/-/g, '').slice(0, 12)}`
+
+const toPollRows = (texts: string[]) => texts.map((text) => ({ key: newPollKey(), text }))
+
+// Fresh per-option tallies — returned by votePoll so the card can reconcile
+// its optimistic state without refetching the whole post.
+async function pollDataFor(
+  payload: PayloadClient,
+  postId: number,
+  userId?: number,
+): Promise<PollData | undefined> {
+  const post = await payload.findByID({
+    collection: 'posts',
+    id: postId,
+    depth: 0,
+    overrideAccess: true,
+  })
+  const options = pollOptionList(post)
+  if (options.length === 0) return undefined
+
+  const db = drizzleOf(payload)
+  const rows = db
+    ? ((await db.execute(sql`
+        SELECT choice, COUNT(*)::int AS votes
+        FROM poll_votes WHERE post_id = ${postId}
+        GROUP BY choice
+      `)) as { rows: { choice: string; votes: number }[] }).rows
+    : []
+  const counts = new Map(rows.map((row) => [row.choice, Number(row.votes)]))
+
+  let myVote: string | null = null
+  if (userId) {
+    const mine = await payload.find({
+      collection: 'poll-votes',
+      where: { and: [{ user: { equals: userId } }, { post: { equals: postId } }] },
+      limit: 1,
+      depth: 0,
+      select: { choice: true },
+      pagination: false,
+      overrideAccess: true,
+    })
+    myVote = mine.docs[0]?.choice ?? null
+  }
+
+  let totalVotes = 0
+  const mapped = options.map((o) => {
+    const votes = counts.get(o.key) ?? 0
+    totalVotes += votes
+    return { key: o.key, text: o.text, votes }
+  })
+  return { options: mapped, totalVotes, myVote }
+}
+
+// Vote on a Tanong poll — one row per (user, post). Same choice again
+// retracts the vote; a different one switches it.
+export async function votePoll(
+  postId: number,
+  optionKey: string,
+): Promise<{ poll?: PollData; error?: string }> {
+  const user = await getCurrentUser()
+  if (!user) redirect('/login')
+
+  const payload = await getPayloadClient()
+
+  let post
+  try {
+    post = await payload.findByID({
+      collection: 'posts',
+      id: postId,
+      depth: 0,
+      user,
+      overrideAccess: false,
+    })
+  } catch {
+    return { error: 'Post not found.' }
+  }
+  if (!pollOptionList(post).some((o) => o.key === optionKey)) {
+    return { error: 'That poll option is gone.' }
+  }
+
+  const existing = await payload.find({
+    collection: 'poll-votes',
+    where: { and: [{ user: { equals: user.id } }, { post: { equals: postId } }] },
+    limit: 1,
+    depth: 0,
+    user,
+    overrideAccess: false,
+  })
+
+  const current = existing.docs[0]
+  if (current && current.choice === optionKey) {
+    await payload.delete({ collection: 'poll-votes', id: current.id, user, overrideAccess: false })
+  } else if (current) {
+    await payload.update({
+      collection: 'poll-votes',
+      id: current.id,
+      data: { choice: optionKey },
+      user,
+      overrideAccess: false,
+    })
+  } else {
+    await payload.create({
+      collection: 'poll-votes',
+      data: { user: user.id, post: postId, choice: optionKey },
+      user,
+      overrideAccess: false,
+    })
+  }
+
+  return { poll: await pollDataFor(payload, postId, user.id) }
+}
+
 export async function createPost(_prev: FormState, formData: FormData): Promise<FormState> {
   const user = await getCurrentUser()
   if (!user) redirect('/login')
@@ -155,6 +313,14 @@ export async function createPost(_prev: FormState, formData: FormData): Promise<
   const videoId = await ownedVideoId(payload, user, formData.get('video'))
   const link = await postLinkData(content, formData)
 
+  // Category specialties — each is honored only on its own category.
+  const rawMood = formData.get('mood')
+  const mood = category === 'feels' && isPostMood(rawMood) ? rawMood : null
+  const place =
+    category === 'food' || category === 'gala' ? (placeField(formData) ?? undefined) : undefined
+  const pollOptions =
+    category === 'tanong' ? toPollRows(pollOptionTexts(formData)) : []
+
   try {
     await payload.create({
       collection: 'posts',
@@ -164,6 +330,9 @@ export async function createPost(_prev: FormState, formData: FormData): Promise<
         content: content || undefined,
         image: imageIds,
         link,
+        mood,
+        place,
+        pollOptions,
         taggedUsers: taggedIds(formData.get('tagged')),
         video: videoId,
         visibility,
@@ -224,6 +393,46 @@ export async function updatePost(postId: number, formData: FormData): Promise<Fo
   const rawTagged = formData.get('tagged')
   const link = await postLinkData(content, formData)
 
+  const rawMood = formData.get('mood')
+  const mood = category === 'feels' && isPostMood(rawMood) ? rawMood : null
+  const place =
+    category === 'food' || category === 'gala'
+      ? (placeField(formData) ?? EMPTY_PLACE)
+      : EMPTY_PLACE
+
+  // Tanong polls: options may change only while nobody has voted — otherwise
+  // keys (which votes point at) would shift underneath the ballots. An
+  // identical resubmit keeps the existing keys and field untouched.
+  let pollOptions: { key: string; text: string }[] | undefined
+  if (category === 'tanong') {
+    const texts = pollOptionTexts(formData)
+    const current = pollOptionList(
+      await payload.findByID({
+        collection: 'posts',
+        id: postId,
+        depth: 0,
+        overrideAccess: true,
+      }),
+    )
+    if (texts.length > 0) {
+      const unchanged =
+        texts.length === current.length && texts.every((t, i) => current[i]?.text === t)
+      if (!unchanged) {
+        const votes = await payload.count({
+          collection: 'poll-votes',
+          where: { post: { equals: postId } },
+          overrideAccess: true,
+        })
+        if (votes.totalDocs > 0) {
+          return { error: "Poll options can't change once people have voted." }
+        }
+        pollOptions = toPollRows(texts)
+      }
+    }
+  } else {
+    pollOptions = []
+  }
+
   try {
     await payload.update({
       collection: 'posts',
@@ -234,6 +443,9 @@ export async function updatePost(postId: number, formData: FormData): Promise<Fo
         visibility,
         image: [...keepIds, ...newIds],
         link,
+        mood,
+        place,
+        ...(pollOptions === undefined ? {} : { pollOptions }),
         ...(rawTagged === null ? {} : { taggedUsers: taggedIds(rawTagged) }),
         video: videoId,
       },

@@ -20,7 +20,7 @@ export function ExpandableText({ content, className }: { content: string; classN
 
   return (
     <div className={className}>
-      <p className="break-words whitespace-pre-wrap leading-relaxed">
+      <p className="wrap-break-word whitespace-pre-wrap leading-relaxed">
         <TagText content={shown} />
         {isLong && (
           <>

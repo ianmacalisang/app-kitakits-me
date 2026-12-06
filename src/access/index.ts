@@ -362,6 +362,10 @@ export const canLike: Access = async ({ req, data }) => {
   return isAuthorOrFollower(req, author.id)
 }
 
+// Voting on a poll follows the same rule as liking — you can't vote on a
+// post you can't see.
+export const canVote: Access = canLike
+
 const relIdOf = (value: unknown): number | null => {
   if (typeof value === 'number') return value
   if (typeof value === 'string') return Number(value)

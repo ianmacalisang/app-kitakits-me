@@ -12,6 +12,7 @@ import { Media } from './collections/Media'
 import { Posts } from './collections/Posts'
 import { Follows } from './collections/Follows'
 import { Likes } from './collections/Likes'
+import { PollVotes } from './collections/PollVotes'
 import { Saves } from './collections/Saves'
 import { Comments } from './collections/Comments'
 import { Notifications } from './collections/Notifications'
@@ -68,6 +69,7 @@ export default buildConfig({
     Posts,
     Follows,
     Likes,
+    PollVotes,
     Saves,
     Comments,
     Notifications,

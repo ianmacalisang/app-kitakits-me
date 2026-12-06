@@ -72,6 +72,7 @@ export interface Config {
     posts: Post;
     follows: Follow;
     likes: Like;
+    'poll-votes': PollVote;
     saves: Save;
     comments: Comment;
     notifications: Notification;
@@ -108,6 +109,7 @@ export interface Config {
     posts: PostsSelect<false> | PostsSelect<true>;
     follows: FollowsSelect<false> | FollowsSelect<true>;
     likes: LikesSelect<false> | LikesSelect<true>;
+    'poll-votes': PollVotesSelect<false> | PollVotesSelect<true>;
     saves: SavesSelect<false> | SavesSelect<true>;
     comments: CommentsSelect<false> | CommentsSelect<true>;
     notifications: NotificationsSelect<false> | NotificationsSelect<true>;
@@ -460,6 +462,29 @@ export interface Post {
   category:
     'kwento' | 'tanong' | 'feels' | 'food' | 'gala' | 'music' | 'memes' | 'rant' | 'promotion' | 'nsfw' | 'random';
   content?: string | null;
+  /**
+   * Tanong specialty — poll choices. Keys are stable ids votes point at.
+   */
+  pollOptions?:
+    | {
+        key: string;
+        text: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Feels specialty — the mood badge on the card.
+   */
+  mood?: ('happy' | 'kilig' | 'sad' | 'excited' | 'stressed' | 'tired' | 'anxious' | 'grateful') | null;
+  /**
+   * Food trip/Gala specialty — lat/lon power the directions map.
+   */
+  place?: {
+    name?: string | null;
+    label?: string | null;
+    lat?: number | null;
+    lon?: number | null;
+  };
   image?: (number | Media)[] | null;
   video?: (number | null) | Video;
   sharedPost?: (number | null) | Post;
@@ -525,6 +550,18 @@ export interface Like {
   id: number;
   user: number | User;
   post: number | Post;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "poll-votes".
+ */
+export interface PollVote {
+  id: number;
+  user: number | User;
+  post: number | Post;
+  choice: string;
   updatedAt: string;
   createdAt: string;
 }
@@ -1236,6 +1273,10 @@ export interface PayloadLockedDocument {
         value: number | Like;
       } | null)
     | ({
+        relationTo: 'poll-votes';
+        value: number | PollVote;
+      } | null)
+    | ({
         relationTo: 'saves';
         value: number | Save;
       } | null)
@@ -1591,6 +1632,22 @@ export interface PostsSelect<T extends boolean = true> {
   visibility?: T;
   category?: T;
   content?: T;
+  pollOptions?:
+    | T
+    | {
+        key?: T;
+        text?: T;
+        id?: T;
+      };
+  mood?: T;
+  place?:
+    | T
+    | {
+        name?: T;
+        label?: T;
+        lat?: T;
+        lon?: T;
+      };
   image?: T;
   video?: T;
   sharedPost?: T;
@@ -1621,6 +1678,17 @@ export interface FollowsSelect<T extends boolean = true> {
 export interface LikesSelect<T extends boolean = true> {
   user?: T;
   post?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "poll-votes_select".
+ */
+export interface PollVotesSelect<T extends boolean = true> {
+  user?: T;
+  post?: T;
+  choice?: T;
   updatedAt?: T;
   createdAt?: T;
 }

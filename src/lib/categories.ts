@@ -12,6 +12,7 @@ export const POST_CATEGORIES = [
     icon: 'question',
     tint: 'sky',
     prompt: 'May tanong ka ba, {name}…',
+    specialty: { kind: 'poll', label: 'Add a poll', hint: 'People vote on your tanong' },
   },
   {
     value: 'feels',
@@ -19,6 +20,7 @@ export const POST_CATEGORIES = [
     icon: 'heart',
     tint: 'rose',
     prompt: 'Anong feels mo ngayon, {name}…',
+    specialty: { kind: 'mood', label: 'Mood' },
   },
   {
     value: 'food',
@@ -26,14 +28,23 @@ export const POST_CATEGORIES = [
     icon: 'utensils',
     tint: 'orange',
     prompt: 'Saan tayo kakain, {name}…',
+    specialty: { kind: 'place', label: 'Place', placeholder: 'Saan? Search a place…' },
   },
-  { value: 'gala', label: 'Gala', icon: 'car', tint: 'emerald', prompt: 'Saan ang gala, {name}…' },
+  {
+    value: 'gala',
+    label: 'Gala',
+    icon: 'car',
+    tint: 'emerald',
+    prompt: 'Saan ang gala, {name}…',
+    specialty: { kind: 'place', label: 'Place', placeholder: 'Saan? Search a place…' },
+  },
   {
     value: 'music',
     label: 'Tugtugan',
     icon: 'music',
     tint: 'violet',
     prompt: 'Anong tumutugtog, {name}…',
+    specialty: { kind: 'link', label: 'Link', placeholder: 'Spotify / YouTube link…' },
   },
   {
     value: 'memes',
@@ -49,6 +60,7 @@ export const POST_CATEGORIES = [
     icon: 'tag',
     tint: 'pink',
     prompt: 'May ipo-promote ka ba, {name}…',
+    specialty: { kind: 'link', label: 'Link', placeholder: 'Shop / promo link…' },
   },
   {
     value: 'nsfw',
@@ -163,3 +175,42 @@ export const postCategory = (value: string | null | undefined) =>
   POST_CATEGORIES.find((c) => c.value === value)
 
 export const postCategoryLabel = (value: string | null | undefined) => postCategory(value)?.label
+
+// The specialty input a category unlocks in the composer — poll options for
+// Tanong, a mood for Feels, a geo-tagged place for Food trip/Gala, and a
+// dedicated link for Tugtugan/Promotion.
+export type PostSpecialty = {
+  kind: 'poll' | 'mood' | 'place' | 'link'
+  label: string
+  placeholder?: string
+  hint?: string
+}
+
+export const categorySpecialty = (value: string | null | undefined) =>
+  (postCategory(value) as { specialty?: PostSpecialty } | undefined)?.specialty
+
+// Moods offered on Feels posts — stored as the value, rendered as the label;
+// each carries an icon name resolved through MOOD_ICONS.
+export const POST_MOODS = [
+  { value: 'happy', label: 'Happy', icon: 'smile' },
+  { value: 'kilig', label: 'Kilig', icon: 'sparkles' },
+  { value: 'sad', label: 'Sad', icon: 'frown' },
+  { value: 'excited', label: 'Excited', icon: 'zap' },
+  { value: 'stressed', label: 'Stressed', icon: 'cloud-lightning' },
+  { value: 'tired', label: 'Tired', icon: 'moon' },
+  { value: 'anxious', label: 'Anxious', icon: 'worried' },
+  { value: 'grateful', label: 'Grateful', icon: 'heart' },
+] as const
+
+export type PostMood = (typeof POST_MOODS)[number]['value']
+
+export type PostMoodIcon = (typeof POST_MOODS)[number]['icon']
+
+export const postMoodIcon = (value: string | null | undefined): PostMoodIcon | undefined =>
+  POST_MOODS.find((m) => m.value === value)?.icon
+
+export const isPostMood = (value: unknown): value is PostMood =>
+  typeof value === 'string' && POST_MOODS.some((m) => m.value === value)
+
+export const postMoodLabel = (value: string | null | undefined) =>
+  POST_MOODS.find((m) => m.value === value)?.label

@@ -15,7 +15,7 @@ export function TestimonialQuote({ content }: { content: ReactNode }) {
         aria-hidden
         className="absolute -top-1 right-0 h-6 w-6 text-accent-500/15"
       />
-      <p className="break-words whitespace-pre-wrap font-serif text-[15px] italic leading-relaxed text-neutral-700">
+      <p className="wrap-break-word whitespace-pre-wrap font-serif text-[15px] italic leading-relaxed text-neutral-700">
         {content}
       </p>
     </blockquote>

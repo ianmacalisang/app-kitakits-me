@@ -3,7 +3,7 @@ import type { Where } from 'payload'
 
 import type { Media, Post, User, Video } from '@/payload-types'
 
-import { isPostCategory, type PostCategory } from './categories'
+import { isPostCategory, isPostMood, type PostCategory } from './categories'
 import { drizzleOf } from './db'
 import { getPayloadClient } from './payload'
 import {
@@ -11,9 +11,11 @@ import {
   type EmbeddedPostData,
   type MediaFilter,
   mediaUrl,
+  type PollData,
   type PostCardData,
   relId,
   toLinkPreview,
+  toPlaceData,
   toPostCardData,
   toVideoData,
 } from './serialize'
@@ -183,6 +185,14 @@ const isObj = (value: unknown): value is Record<string, unknown> =>
 
 const isUser = (value: unknown): value is User => isObj(value)
 
+// Narrows a post's pollOptions array rows — anything without a key/text pair
+// can't be voted on, so it drops out.
+export const pollOptionList = (post: Post): { key: string; text: string }[] =>
+  (Array.isArray(post.pollOptions) ? post.pollOptions : []).filter(
+    (o): o is { key: string; text: string } =>
+      isObj(o) && typeof o.key === 'string' && typeof o.text === 'string',
+  )
+
 // Attaches engagement data to a set of posts. Counts read straight off the
 // denormalized counter columns on each post row; the only row-level lookups
 // are the viewer's own like/save/share state and the top-N likers/commenters
@@ -209,10 +219,32 @@ export async function hydratePosts(docs: Post[], viewer: User | null): Promise<P
     }
   }
 
+  // Poll-bearing posts and embedded originals — vote counts come back
+  // grouped per option (≤4 rows per post no matter how many voted).
+  const pollPostIds = [
+    ...new Set(
+      docs.flatMap((post) => {
+        const ids = pollOptionList(post).length > 0 ? [post.id] : []
+        const shared = isObj(post.sharedPost) ? (post.sharedPost as Post) : null
+        if (shared && pollOptionList(shared).length > 0) ids.push(shared.id)
+        return ids
+      }),
+    ),
+  ]
+  const pollIdIn =
+    pollPostIds.length > 0
+      ? sql.join(
+          pollPostIds.map((id) => sql`${id}`),
+          sql`, `,
+        )
+      : null
+
   type LikerRow = { pid: number; uid: number }
   type CommentRow = { pid: number; uid: number; content: string }
+  type VoteRow = { pid: number; choice: string; votes: number }
 
-  const [myLikes, mySaves, myShares, likerRows, commentRows, avatarMedia] = await Promise.all([
+  const [myLikes, mySaves, myShares, likerRows, commentRows, voteRows, myVotes, avatarMedia] =
+    await Promise.all([
     viewer
       ? payload.find({
           collection: 'likes',
@@ -267,6 +299,26 @@ export async function hydratePosts(docs: Post[], viewer: User | null): Promise<P
           ) t WHERE rn <= 2 ORDER BY pid, rn
         `) as Promise<{ rows: CommentRow[] }>)
       : Promise.resolve({ rows: [] as CommentRow[] }),
+    // Poll vote tallies per option — the option key survives text edits, so
+    // votes stay attached to the choice the voter meant.
+    db && pollIdIn
+      ? (db.execute(sql`
+          SELECT post_id AS pid, choice, COUNT(*)::int AS votes
+          FROM poll_votes WHERE post_id IN (${pollIdIn})
+          GROUP BY post_id, choice
+        `) as Promise<{ rows: VoteRow[] }>)
+      : Promise.resolve({ rows: [] as VoteRow[] }),
+    viewer && pollPostIds.length > 0
+      ? payload.find({
+          collection: 'poll-votes',
+          where: { and: [{ user: { equals: viewer.id } }, { post: { in: pollPostIds } }] },
+          limit: pollPostIds.length,
+          depth: 0,
+          select: { post: true, choice: true },
+          pagination: false,
+          overrideAccess: true,
+        })
+      : Promise.resolve(null),
     embeddedAvatarIds.length > 0
       ? payload.find({
           collection: 'media',
@@ -329,6 +381,32 @@ export async function hydratePosts(docs: Post[], viewer: User | null): Promise<P
 
   const avatarMap = new Map(avatarMedia.docs.map((m) => [m.id, mediaUrl(m)]))
 
+  // Vote tallies per post/option and the viewer's own picks.
+  const voteCounts = new Map<number, Map<string, number>>()
+  for (const row of voteRows.rows) {
+    const counts = voteCounts.get(row.pid) ?? new Map<string, number>()
+    counts.set(row.choice, (counts.get(row.choice) ?? 0) + Number(row.votes))
+    voteCounts.set(row.pid, counts)
+  }
+  const myVoteByPost = new Map<number, string>()
+  for (const doc of myVotes?.docs ?? []) {
+    const pid = relId(doc.post)
+    if (pid !== null && typeof doc.choice === 'string') myVoteByPost.set(pid, doc.choice)
+  }
+
+  const buildPoll = (post: Post): PollData | undefined => {
+    const options = pollOptionList(post)
+    if (options.length === 0) return undefined
+    const counts = voteCounts.get(post.id)
+    let totalVotes = 0
+    const mapped = options.map((o) => {
+      const votes = counts?.get(o.key) ?? 0
+      totalVotes += votes
+      return { key: o.key, text: o.text, votes }
+    })
+    return { options: mapped, totalVotes, myVote: myVoteByPost.get(post.id) ?? null }
+  }
+
   return docs.map((post) => {
     let embedded: EmbeddedPostData | undefined
     const shared = isObj(post.sharedPost) ? (post.sharedPost as Post) : null
@@ -345,6 +423,9 @@ export async function hydratePosts(docs: Post[], viewer: User | null): Promise<P
         video: isObj(shared.video) ? toVideoData(shared.video as Video) : undefined,
         linkPreview: toLinkPreview(shared.link),
         category: isPostCategory(shared.category) ? shared.category : 'kwento',
+        mood: isPostMood(shared.mood) ? shared.mood : null,
+        place: toPlaceData(shared.place),
+        poll: buildPoll(shared),
         createdAt: shared.createdAt,
         authorName: shared.author.name,
         authorUsername: shared.author.username,
@@ -365,6 +446,7 @@ export async function hydratePosts(docs: Post[], viewer: User | null): Promise<P
       sharedPost: embedded,
       savedByMe: savedByMe.has(post.id),
       saveCount: post.saveCount ?? 0,
+      poll: buildPoll(post),
     })
   })
 }

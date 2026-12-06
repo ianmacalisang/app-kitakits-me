@@ -1,7 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
 import { canReadPosts, isAdminField, isAuthenticated, isOwner } from '../access'
-import { POST_CATEGORIES } from '../lib/categories'
+import { POST_CATEGORIES, POST_MOODS } from '../lib/categories'
 import { getMutualFollowIds } from '../lib/chat'
 import { MAX_TAGGED_USERS } from '../lib/tags'
 import { parallelAfterChange } from '../hooks/afterChangeParallel'
@@ -126,6 +126,35 @@ export const Posts: CollectionConfig = {
       name: 'content',
       type: 'textarea',
       maxLength: 2000,
+    },
+    // Category specialties — each is only meaningful on its matching category;
+    // the create/update actions clear them when the category doesn't match.
+    {
+      name: 'pollOptions',
+      type: 'array',
+      maxRows: 4,
+      admin: { description: 'Tanong specialty — poll choices. Keys are stable ids votes point at.' },
+      fields: [
+        { name: 'key', type: 'text', required: true },
+        { name: 'text', type: 'text', required: true, maxLength: 80 },
+      ],
+    },
+    {
+      name: 'mood',
+      type: 'select',
+      options: POST_MOODS.map((m) => ({ label: m.label, value: m.value })),
+      admin: { description: 'Feels specialty — the mood badge on the card.' },
+    },
+    {
+      name: 'place',
+      type: 'group',
+      admin: { description: 'Food trip/Gala specialty — lat/lon power the directions map.' },
+      fields: [
+        { name: 'name', type: 'text', maxLength: 160 },
+        { name: 'label', type: 'text', maxLength: 255 },
+        { name: 'lat', type: 'number' },
+        { name: 'lon', type: 'number' },
+      ],
     },
     {
       name: 'image',

@@ -61,6 +61,11 @@ export const deletePostDependents: CollectionBeforeDeleteHook = async ({ id, req
     req,
   })
   await req.payload.delete({
+    collection: 'poll-votes',
+    where: { post: { in: postIds } },
+    req,
+  })
+  await req.payload.delete({
     collection: 'reports',
     where: { post: { in: postIds } },
     req,

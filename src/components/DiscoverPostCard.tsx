@@ -155,7 +155,7 @@ function ReelCard({ post, cardTint }: { post: PostCardData; cardTint: string }) 
           </div>
         </Link>
         {post.content && (
-          <p className="line-clamp-3 break-words whitespace-pre-wrap text-sm leading-snug text-white/90">
+          <p className="line-clamp-3 wrap-break-word whitespace-pre-wrap text-sm leading-snug text-white/90">
             <TagText
               content={post.content}
               tagClassName="font-medium text-accent-300 transition-colors hover:text-white hover:underline"
@@ -286,7 +286,7 @@ function PhotoCard({ post, cardTint }: { post: PostCardData; cardTint: string })
       {/* Caption + timestamp — no action row on the public page */}
       <div className="px-4 pb-4 pt-3">
         {post.content && (
-          <p className="line-clamp-3 break-words whitespace-pre-wrap text-sm leading-snug">
+          <p className="line-clamp-3 wrap-break-word whitespace-pre-wrap text-sm leading-snug">
             <Link
               href={`/@${post.authorUsername}`}
               className="mr-1.5 font-semibold hover:underline"

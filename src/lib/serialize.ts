@@ -19,7 +19,7 @@ import type {
 
 import { isAdult } from './age'
 import { streamHostname } from './bunny'
-import { type PostCategory, isPostCategory } from './categories'
+import { type PostCategory, type PostMood, isPostCategory, isPostMood } from './categories'
 import type { LinkPreviewData } from './links'
 import { toCdnUrl } from './cdn'
 import { levelForPoints, type LevelInfo } from './levels'
@@ -129,6 +129,40 @@ export function toLinkPreview(value: unknown): LinkPreviewData | undefined {
   }
 }
 
+// A poll attached to a Tanong post — `key` is the stable id votes point at,
+// `votes` is hydrated per feed page (not stored on the row).
+export interface PollData {
+  options: { key: string; text: string; votes: number }[]
+  totalVotes: number
+  myVote: string | null
+}
+
+// Food trip/Gala place pin — `lat`/`lon` present when the author picked a
+// real map location (Photon); text-only places render without a map.
+export interface PlaceData {
+  name: string
+  label?: string
+  lat?: number
+  lon?: number
+}
+
+const num = (value: unknown): number | undefined =>
+  typeof value === 'number' && Number.isFinite(value) ? value : undefined
+
+// Narrows a post's `place` group into card data — a name is required for the
+// place to render at all.
+export function toPlaceData(value: unknown): PlaceData | null {
+  if (!isObj(value)) return null
+  const name = typeof value.name === 'string' && value.name.trim() ? value.name : undefined
+  if (!name) return null
+  return {
+    name,
+    label: typeof value.label === 'string' && value.label ? value.label : undefined,
+    lat: num(value.lat),
+    lon: num(value.lon),
+  }
+}
+
 // The original post embedded inside a share — read-only display data.
 export interface EmbeddedPostData {
   id: number
@@ -138,6 +172,9 @@ export interface EmbeddedPostData {
   video?: PostVideoData
   linkPreview?: LinkPreviewData
   category: PostCategory
+  mood?: PostMood | null
+  place?: PlaceData | null
+  poll?: PollData
   createdAt: string
   authorName: string
   authorUsername: string
@@ -183,6 +220,9 @@ export interface PostCardData {
   saveCount: number
   pinned: boolean
   category: PostCategory | null
+  mood?: PostMood | null
+  place?: PlaceData | null
+  poll?: PollData
   canEdit: boolean
   canShare: boolean
   commentsDisabled: boolean
@@ -204,6 +244,7 @@ export interface PostCardExtras {
   sharedPost?: EmbeddedPostData
   savedByMe?: boolean
   saveCount?: number
+  poll?: PollData
 }
 
 export function toPostCardData(
@@ -220,6 +261,7 @@ export function toPostCardData(
     sharedPost,
     savedByMe = false,
     saveCount = 0,
+    poll,
   }: PostCardExtras,
 ): PostCardData {
   const author = post.author as User
@@ -254,6 +296,9 @@ export function toPostCardData(
     saveCount,
     pinned: Boolean(post.pinned),
     category: isPostCategory(post.category) ? post.category : 'kwento',
+    mood: isPostMood(post.mood) ? post.mood : null,
+    place: toPlaceData(post.place),
+    poll,
     canEdit: viewer !== null && author.id === viewer.id,
     viewerAuthenticated: viewer !== null,
     viewerHasBirthday: Boolean(viewer?.birthday),
