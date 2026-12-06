@@ -644,11 +644,39 @@ export const CreatePost = memo(function CreatePost({
                     {specialty.place.label && (
                       <input type="hidden" name="placeLabel" value={specialty.place.label} />
                     )}
+                    {specialty.place.type && (
+                      <input type="hidden" name="placeType" value={specialty.place.type} />
+                    )}
                     {specialty.place.lat != null && (
                       <input type="hidden" name="placeLat" value={specialty.place.lat} />
                     )}
                     {specialty.place.lon != null && (
                       <input type="hidden" name="placeLon" value={specialty.place.lon} />
+                    )}
+                  </>
+                )}
+                {specialty.meme && (
+                  <>
+                    <input type="hidden" name="memeUrl" value={specialty.meme.url} />
+                    <input type="hidden" name="memeImageUrl" value={specialty.meme.imageUrl} />
+                    {specialty.meme.title && (
+                      <input type="hidden" name="memeTitle" value={specialty.meme.title} />
+                    )}
+                    {specialty.meme.videoUrl && (
+                      <input type="hidden" name="memeVideoUrl" value={specialty.meme.videoUrl} />
+                    )}
+                  </>
+                )}
+                {specialty.track && (
+                  <>
+                    <input type="hidden" name="trackId" value={specialty.track.trackId} />
+                    <input type="hidden" name="trackUrl" value={specialty.track.url} />
+                    <input type="hidden" name="trackCoverUrl" value={specialty.track.coverUrl} />
+                    {specialty.track.title && (
+                      <input type="hidden" name="trackTitle" value={specialty.track.title} />
+                    )}
+                    {specialty.track.artist && (
+                      <input type="hidden" name="trackArtist" value={specialty.track.artist} />
                     )}
                   </>
                 )}

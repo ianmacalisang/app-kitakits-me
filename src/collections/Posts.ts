@@ -152,8 +152,32 @@ export const Posts: CollectionConfig = {
       fields: [
         { name: 'name', type: 'text', maxLength: 160 },
         { name: 'label', type: 'text', maxLength: 255 },
+        { name: 'type', type: 'text', maxLength: 40 },
         { name: 'lat', type: 'number' },
         { name: 'lon', type: 'number' },
+      ],
+    },
+    {
+      name: 'meme',
+      type: 'group',
+      admin: { description: 'Memes specialty — a meme picked from 9GAG.' },
+      fields: [
+        { name: 'title', type: 'text', maxLength: 160 },
+        { name: 'url', type: 'text', maxLength: 500 },
+        { name: 'imageUrl', type: 'text', maxLength: 500 },
+        { name: 'videoUrl', type: 'text', maxLength: 500 },
+      ],
+    },
+    {
+      name: 'track',
+      type: 'group',
+      admin: { description: 'Tugtugan specialty — a Deezer track picked via search.' },
+      fields: [
+        { name: 'trackId', type: 'number' },
+        { name: 'title', type: 'text', maxLength: 160 },
+        { name: 'artist', type: 'text', maxLength: 160 },
+        { name: 'url', type: 'text', maxLength: 500 },
+        { name: 'coverUrl', type: 'text', maxLength: 500 },
       ],
     },
     {

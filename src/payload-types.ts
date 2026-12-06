@@ -482,8 +482,28 @@ export interface Post {
   place?: {
     name?: string | null;
     label?: string | null;
+    type?: string | null;
     lat?: number | null;
     lon?: number | null;
+  };
+  /**
+   * Memes specialty — a meme picked from 9GAG.
+   */
+  meme?: {
+    title?: string | null;
+    url?: string | null;
+    imageUrl?: string | null;
+    videoUrl?: string | null;
+  };
+  /**
+   * Tugtugan specialty — a Deezer track picked via search.
+   */
+  track?: {
+    trackId?: number | null;
+    title?: string | null;
+    artist?: string | null;
+    url?: string | null;
+    coverUrl?: string | null;
   };
   image?: (number | Media)[] | null;
   video?: (number | null) | Video;
@@ -1645,8 +1665,26 @@ export interface PostsSelect<T extends boolean = true> {
     | {
         name?: T;
         label?: T;
+        type?: T;
         lat?: T;
         lon?: T;
+      };
+  meme?:
+    | T
+    | {
+        title?: T;
+        url?: T;
+        imageUrl?: T;
+        videoUrl?: T;
+      };
+  track?:
+    | T
+    | {
+        trackId?: T;
+        title?: T;
+        artist?: T;
+        url?: T;
+        coverUrl?: T;
       };
   image?: T;
   video?: T;

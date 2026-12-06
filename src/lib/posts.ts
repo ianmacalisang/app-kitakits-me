@@ -15,8 +15,10 @@ import {
   type PostCardData,
   relId,
   toLinkPreview,
+  toMemeData,
   toPlaceData,
   toPostCardData,
+  toTrackData,
   toVideoData,
 } from './serialize'
 import { isActiveSupporter } from './subscription'
@@ -425,6 +427,8 @@ export async function hydratePosts(docs: Post[], viewer: User | null): Promise<P
         category: isPostCategory(shared.category) ? shared.category : 'kwento',
         mood: isPostMood(shared.mood) ? shared.mood : null,
         place: toPlaceData(shared.place),
+        meme: toMemeData(shared.meme),
+        track: toTrackData(shared.track),
         poll: buildPoll(shared),
         createdAt: shared.createdAt,
         authorName: shared.author.name,

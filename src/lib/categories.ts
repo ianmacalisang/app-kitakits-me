@@ -1,3 +1,13 @@
+// OSM amenity tags Photon ORs together for the Food trip place search.
+export const FOOD_PLACE_TAGS = [
+  'amenity:restaurant',
+  'amenity:fast_food',
+  'amenity:cafe',
+  'amenity:food_court',
+  'amenity:bar',
+  'amenity:pub',
+] as const
+
 export const POST_CATEGORIES = [
   {
     value: 'kwento',
@@ -28,7 +38,12 @@ export const POST_CATEGORIES = [
     icon: 'utensils',
     tint: 'orange',
     prompt: 'Saan tayo kakain, {name}…',
-    specialty: { kind: 'place', label: 'Place', placeholder: 'Saan? Search a place…' },
+    specialty: {
+      kind: 'place',
+      label: 'Restaurant',
+      placeholder: 'Saan? Search a restaurant…',
+      tags: FOOD_PLACE_TAGS,
+    },
   },
   {
     value: 'gala',
@@ -44,7 +59,7 @@ export const POST_CATEGORIES = [
     icon: 'music',
     tint: 'violet',
     prompt: 'Anong tumutugtog, {name}…',
-    specialty: { kind: 'link', label: 'Link', placeholder: 'Spotify / YouTube link…' },
+    specialty: { kind: 'music', label: 'Song', hint: 'Search and attach a track' },
   },
   {
     value: 'memes',
@@ -52,6 +67,7 @@ export const POST_CATEGORIES = [
     icon: 'laugh',
     tint: 'lime',
     prompt: 'May meme ka ba, {name}…',
+    specialty: { kind: 'meme', label: 'Meme', hint: 'Search and attach one' },
   },
   { value: 'rant', label: 'Rant', icon: 'megaphone', tint: 'red', prompt: 'Let it out, {name}…' },
   {
@@ -180,10 +196,12 @@ export const postCategoryLabel = (value: string | null | undefined) => postCateg
 // Tanong, a mood for Feels, a geo-tagged place for Food trip/Gala, and a
 // dedicated link for Tugtugan/Promotion.
 export type PostSpecialty = {
-  kind: 'poll' | 'mood' | 'place' | 'link'
+  kind: 'poll' | 'mood' | 'place' | 'link' | 'meme' | 'music'
   label: string
   placeholder?: string
   hint?: string
+  // Place only — OSM tags passed to Photon as `osm_tag` filters (OR'd).
+  tags?: readonly string[]
 }
 
 export const categorySpecialty = (value: string | null | undefined) =>

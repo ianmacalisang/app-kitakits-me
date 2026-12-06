@@ -142,6 +142,9 @@ export interface PollData {
 export interface PlaceData {
   name: string
   label?: string
+  // OSM venue tag from the Photon pick (e.g. 'restaurant', 'fast_food') —
+  // rendered as a chip on the place card.
+  type?: string
   lat?: number
   lon?: number
 }
@@ -158,9 +161,59 @@ export function toPlaceData(value: unknown): PlaceData | null {
   return {
     name,
     label: typeof value.label === 'string' && value.label ? value.label : undefined,
+    type: typeof value.type === 'string' && value.type ? value.type : undefined,
     lat: num(value.lat),
     lon: num(value.lon),
   }
+}
+
+// A meme attached to a Memes post — picked from 9GAG via the composer search;
+// `videoUrl` is present for animated memes, `imageUrl` is the poster/still.
+export interface MemeData {
+  title: string
+  url: string
+  imageUrl: string
+  videoUrl?: string
+}
+
+// Narrows a post's `meme` group — needs at least the 9GAG link and an image
+// to render anything meaningful.
+export function toMemeData(value: unknown): MemeData | null {
+  if (!isObj(value)) return null
+  const str = (key: string) => {
+    const v = value[key]
+    return typeof v === 'string' && v.trim() ? v : undefined
+  }
+  const url = str('url')
+  const imageUrl = str('imageUrl')
+  if (!url || !imageUrl) return null
+  return { title: str('title') ?? '', url, imageUrl, videoUrl: str('videoUrl') }
+}
+
+// A song attached to a Tugtugan post — picked from Deezer via the composer
+// search. The 30s preview mp3 is NOT stored (Deezer signs it with a ~13min
+// expiry); the card refetches it lazily through `trackPreviewUrl` on play.
+export interface TrackData {
+  trackId: number
+  title: string
+  artist: string
+  url: string
+  coverUrl: string
+}
+
+// Narrows a post's `track` group — needs the Deezer id (for the preview
+// lookup) and the link/cover to render.
+export function toTrackData(value: unknown): TrackData | null {
+  if (!isObj(value)) return null
+  const str = (key: string) => {
+    const v = value[key]
+    return typeof v === 'string' && v.trim() ? v : undefined
+  }
+  const trackId = num(value.trackId)
+  const url = str('url')
+  const coverUrl = str('coverUrl')
+  if (trackId === undefined || !url || !coverUrl) return null
+  return { trackId, title: str('title') ?? '', artist: str('artist') ?? '', url, coverUrl }
 }
 
 // The original post embedded inside a share — read-only display data.
@@ -174,6 +227,8 @@ export interface EmbeddedPostData {
   category: PostCategory
   mood?: PostMood | null
   place?: PlaceData | null
+  meme?: MemeData | null
+  track?: TrackData | null
   poll?: PollData
   createdAt: string
   authorName: string
@@ -222,6 +277,8 @@ export interface PostCardData {
   category: PostCategory | null
   mood?: PostMood | null
   place?: PlaceData | null
+  meme?: MemeData | null
+  track?: TrackData | null
   poll?: PollData
   canEdit: boolean
   canShare: boolean
@@ -298,6 +355,8 @@ export function toPostCardData(
     category: isPostCategory(post.category) ? post.category : 'kwento',
     mood: isPostMood(post.mood) ? post.mood : null,
     place: toPlaceData(post.place),
+    meme: toMemeData(post.meme),
+    track: toTrackData(post.track),
     poll,
     canEdit: viewer !== null && author.id === viewer.id,
     viewerAuthenticated: viewer !== null,

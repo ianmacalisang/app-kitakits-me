@@ -15,11 +15,13 @@ import { emitPostUpdated } from '@/lib/events'
 import { compressImage, isMaybeImage } from '@/lib/image'
 import type { LinkPreviewData } from '@/lib/links'
 import type {
+  MemeData,
   PlaceData,
   PollData,
   PostTagData,
   PostVideoData,
   PostVisibility,
+  TrackData,
 } from '@/lib/serialize'
 
 import { BlurImage } from './BlurImage'
@@ -93,6 +95,8 @@ export function PostEditForm({
   initialLink = null,
   initialMood = null,
   initialPlace = null,
+  initialMeme = null,
+  initialTrack = null,
   initialPoll = undefined,
   images: initialImages,
   video: initialVideo,
@@ -106,6 +110,8 @@ export function PostEditForm({
   initialLink?: LinkPreviewData | null
   initialMood?: PostMood | null
   initialPlace?: PlaceData | null
+  initialMeme?: MemeData | null
+  initialTrack?: TrackData | null
   initialPoll?: PollData
   images: { id: number; url: string }[]
   video?: PostVideoData
@@ -125,6 +131,8 @@ export function PostEditForm({
   const [specialty, setSpecialty] = useState<SpecialtyValues>(() => ({
     mood: initialMood,
     place: initialPlace,
+    meme: initialMeme,
+    track: initialTrack,
     pollOptions: (initialPoll?.options ?? []).map((o) => o.text),
     // Seed the dedicated link field only when the post's attached card came
     // from this specialty — an inline-URL card stays managed by useLinkPreview.
@@ -334,8 +342,22 @@ export function PostEditForm({
     if (specialty.place) {
       formData.set('placeName', specialty.place.name)
       if (specialty.place.label) formData.set('placeLabel', specialty.place.label)
+      if (specialty.place.type) formData.set('placeType', specialty.place.type)
       if (specialty.place.lat != null) formData.set('placeLat', String(specialty.place.lat))
       if (specialty.place.lon != null) formData.set('placeLon', String(specialty.place.lon))
+    }
+    if (specialty.meme) {
+      formData.set('memeUrl', specialty.meme.url)
+      formData.set('memeImageUrl', specialty.meme.imageUrl)
+      if (specialty.meme.title) formData.set('memeTitle', specialty.meme.title)
+      if (specialty.meme.videoUrl) formData.set('memeVideoUrl', specialty.meme.videoUrl)
+    }
+    if (specialty.track) {
+      formData.set('trackId', String(specialty.track.trackId))
+      formData.set('trackUrl', specialty.track.url)
+      formData.set('trackCoverUrl', specialty.track.coverUrl)
+      if (specialty.track.title) formData.set('trackTitle', specialty.track.title)
+      if (specialty.track.artist) formData.set('trackArtist', specialty.track.artist)
     }
     for (const text of specialty.pollOptions) {
       if (text.trim()) formData.append('pollOption', text.trim())

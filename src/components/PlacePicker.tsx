@@ -8,14 +8,17 @@ import { MapPinIcon, XIcon } from './icons'
 import { Spinner } from './Spinner'
 
 // Photon — the hosted Komoot instance of the open-source OSM geocoder. The
-// lat/lon params bias results toward the Philippines.
+// lat/lon params bias results toward the Philippines, and bbox hard-limits
+// hits to PH bounds (lon_min,lat_min,lon_max,lat_max).
 const PHOTON_URL = 'https://photon.komoot.io/api/'
+const PH_BBOX = '116.9,4.5,126.7,21.2'
 const SEARCH_DEBOUNCE_MS = 300
 const MIN_QUERY = 3
 
 interface PhotonFeature {
   properties: {
     name?: string
+    osm_value?: string
     street?: string
     housenumber?: string
     city?: string
@@ -43,11 +46,15 @@ export function PlacePicker({
   onChangeAction,
   placeholder = 'Saan? Search a place…',
   label = 'Place',
+  osmTags,
 }: {
   value: PlaceData | null
   onChangeAction: (place: PlaceData | null) => void
   placeholder?: string
   label?: string
+  // Photon `osm_tag` filters — each is OR'd, e.g. Food trip limits hits to
+  // restaurants/cafes instead of any place.
+  osmTags?: readonly string[]
 }) {
   const [results, setResults] = useState<PhotonFeature[]>([])
   const [searching, setSearching] = useState(false)
@@ -72,9 +79,12 @@ export function PlacePicker({
       const ctrl = new AbortController()
       abortRef.current = ctrl
       setSearching(true)
+      const tagParams = (osmTags ?? [])
+        .map((t) => `&osm_tag=${encodeURIComponent(t)}`)
+        .join('')
       try {
         const res = await fetch(
-          `${PHOTON_URL}?q=${encodeURIComponent(text)}&limit=5&lat=12.8&lon=121.7`,
+          `${PHOTON_URL}?q=${encodeURIComponent(text)}&limit=5&lat=12.8&lon=121.7&bbox=${PH_BBOX}${tagParams}`,
           { signal: ctrl.signal },
         )
         if (!res.ok) return
@@ -90,7 +100,7 @@ export function PlacePicker({
       }
     }, SEARCH_DEBOUNCE_MS)
     return () => clearTimeout(timer)
-  }, [query, pinned])
+  }, [query, pinned, osmTags])
 
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
@@ -105,6 +115,7 @@ export function PlacePicker({
     onChangeAction({
       name: f.properties.name ?? query,
       label: featureLabel(f.properties) || undefined,
+      type: f.properties.osm_value || undefined,
       lat,
       lon,
     })

@@ -148,7 +148,9 @@ const MAX_POLL_OPTIONS = 4
 
 // Group fields clear via explicit null subfields — the update type doesn't
 // accept a bare null for the whole group.
-const EMPTY_PLACE = { name: null, label: null, lat: null, lon: null }
+const EMPTY_PLACE = { name: null, label: null, type: null, lat: null, lon: null }
+const EMPTY_MEME = { title: null, url: null, imageUrl: null, videoUrl: null }
+const EMPTY_TRACK = { trackId: null, title: null, artist: null, url: null, coverUrl: null }
 
 // Food trip/Gala — a plain-text place is allowed; lat/lon attach only when
 // both parse as a valid coordinate pair (Photon pick).
@@ -160,6 +162,9 @@ function placeField(formData: FormData) {
   const label = String(formData.get('placeLabel') ?? '')
     .trim()
     .slice(0, PLACE_MAX_LABEL)
+  const type = String(formData.get('placeType') ?? '')
+    .trim()
+    .slice(0, 40)
   const lat = Number(formData.get('placeLat'))
   const lon = Number(formData.get('placeLon'))
   const hasCoords =
@@ -170,8 +175,58 @@ function placeField(formData: FormData) {
   return {
     name,
     ...(label ? { label } : {}),
+    ...(type ? { type } : {}),
     ...(hasCoords ? { lat, lon } : {}),
   }
+}
+
+// Only accept genuine 9GAG links/assets — the meme picker is a 9GAG search,
+// so anything else in these fields is a forged form submission.
+const memeHost = (raw: string, domain: string) => {
+  try {
+    const u = new URL(raw)
+    return (
+      (u.protocol === 'http:' || u.protocol === 'https:') &&
+      (u.hostname === domain || u.hostname.endsWith(`.${domain}`))
+    )
+  } catch {
+    return false
+  }
+}
+
+// Memes — a 9GAG pick submitted as hidden fields; url + image are required,
+// title and the animated-meme mp4 optional.
+function memeField(formData: FormData) {
+  const url = String(formData.get('memeUrl') ?? '').trim().slice(0, 500)
+  const imageUrl = String(formData.get('memeImageUrl') ?? '').trim().slice(0, 500)
+  if (!memeHost(url, '9gag.com') || !memeHost(imageUrl, '9cache.com')) return null
+  const title = String(formData.get('memeTitle') ?? '').trim().slice(0, 160)
+  const videoUrl = String(formData.get('memeVideoUrl') ?? '').trim().slice(0, 500)
+  return {
+    url,
+    imageUrl,
+    ...(title ? { title } : {}),
+    ...(memeHost(videoUrl, '9cache.com') ? { videoUrl } : {}),
+  }
+}
+
+// Tugtugan — a Deezer track pick submitted as hidden fields; same host
+// validation as memes so forged fields can't inject arbitrary URLs.
+function trackField(formData: FormData) {
+  const trackId = Number(formData.get('trackId'))
+  const url = String(formData.get('trackUrl') ?? '').trim().slice(0, 500)
+  const coverUrl = String(formData.get('trackCoverUrl') ?? '').trim().slice(0, 500)
+  if (
+    !Number.isFinite(trackId) ||
+    trackId <= 0 ||
+    !memeHost(url, 'deezer.com') ||
+    !memeHost(coverUrl, 'dzcdn.net')
+  ) {
+    return null
+  }
+  const title = String(formData.get('trackTitle') ?? '').trim().slice(0, 160)
+  const artist = String(formData.get('trackArtist') ?? '').trim().slice(0, 160)
+  return { trackId, url, coverUrl, ...(title ? { title } : {}), ...(artist ? { artist } : {}) }
 }
 
 // Tanong — deduped, trimmed option texts submitted as repeated `pollOption`
@@ -318,6 +373,8 @@ export async function createPost(_prev: FormState, formData: FormData): Promise<
   const mood = category === 'feels' && isPostMood(rawMood) ? rawMood : null
   const place =
     category === 'food' || category === 'gala' ? (placeField(formData) ?? undefined) : undefined
+  const meme = category === 'memes' ? (memeField(formData) ?? undefined) : undefined
+  const track = category === 'music' ? (trackField(formData) ?? undefined) : undefined
   const pollOptions =
     category === 'tanong' ? toPollRows(pollOptionTexts(formData)) : []
 
@@ -332,6 +389,8 @@ export async function createPost(_prev: FormState, formData: FormData): Promise<
         link,
         mood,
         place,
+        meme,
+        track,
         pollOptions,
         taggedUsers: taggedIds(formData.get('tagged')),
         video: videoId,
@@ -399,6 +458,8 @@ export async function updatePost(postId: number, formData: FormData): Promise<Fo
     category === 'food' || category === 'gala'
       ? (placeField(formData) ?? EMPTY_PLACE)
       : EMPTY_PLACE
+  const meme = category === 'memes' ? (memeField(formData) ?? EMPTY_MEME) : EMPTY_MEME
+  const track = category === 'music' ? (trackField(formData) ?? EMPTY_TRACK) : EMPTY_TRACK
 
   // Tanong polls: options may change only while nobody has voted — otherwise
   // keys (which votes point at) would shift underneath the ballots. An
@@ -445,6 +506,8 @@ export async function updatePost(postId: number, formData: FormData): Promise<Fo
         link,
         mood,
         place,
+        meme,
+        track,
         ...(pollOptions === undefined ? {} : { pollOptions }),
         ...(rawTagged === null ? {} : { taggedUsers: taggedIds(rawTagged) }),
         video: videoId,

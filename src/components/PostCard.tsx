@@ -13,8 +13,16 @@ import {
 } from 'react'
 import { createPortal } from 'react-dom'
 
+import { trackPreviewUrl } from '@/actions/music'
 import { deletePost, togglePin } from '@/actions/posts'
-import { CATEGORY_TINTS, postCategory, postMoodIcon, postMoodLabel } from '@/lib/categories'
+import {
+  CATEGORY_TINTS,
+  type CategoryTint,
+  postCategory,
+  postMoodIcon,
+  postMoodLabel,
+} from '@/lib/categories'
+import { toCdnUrl } from '@/lib/cdn'
 import {
   POST_SAVE_TOGGLED,
   emitPostDeleted,
@@ -23,9 +31,10 @@ import {
   type PostSaveToggledDetail,
 } from '@/lib/events'
 import { impactTick } from '@/lib/haptics'
-import type { PostCardData } from '@/lib/serialize'
+import type { MemeData, PlaceData, PostCardData, TrackData } from '@/lib/serialize'
 
 import { ActionSheet, type ActionSheetItem } from './ActionSheet'
+import { BlurImage } from './BlurImage'
 import { AuthPrompt } from './AuthPrompt'
 import { Avatar } from './Avatar'
 import { CreatorMark } from './CreatorMark'
@@ -39,7 +48,10 @@ import {
   HeartIcon,
   LockIcon,
   MapPinIcon,
+  MusicIcon,
+  PauseIcon,
   PinIcon,
+  PlayIcon,
   StarIcon,
   TagIcon,
   TrashIcon,
@@ -57,6 +69,7 @@ import { ShareButton } from './ShareButton'
 import { TagText } from './TagText'
 import { PostEditForm } from './PostEditForm'
 import { PostImages } from './PostImages'
+import { Spinner } from './Spinner'
 import { ReportPostSheet } from './ReportPostSheet'
 import { PostVideo } from './PostVideo'
 import { ReportPostButton } from './ReportPostButton'
@@ -70,6 +83,170 @@ const CLOSE_MS = 300
 function MoodGlyph({ mood, className }: { mood: string; className?: string }) {
   const Icon = MOOD_ICONS[postMoodIcon(mood) ?? 'heart']
   return <Icon className={className} />
+}
+
+// A 9GAG pick — animated memes play inline as a muted looping mp4 (GIF-style);
+// still memes render the image. Both link out to the original 9GAG post.
+function MemeEmbed({ meme }: { meme: MemeData }) {
+  const imageSrc = toCdnUrl(meme.imageUrl) ?? meme.imageUrl
+  const videoSrc = meme.videoUrl ? (toCdnUrl(meme.videoUrl) ?? meme.videoUrl) : undefined
+  return (
+    <a
+      href={meme.url}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="mt-2 block overflow-hidden rounded-2xl border border-black/10 bg-neutral-950 transition-opacity hover:opacity-95"
+    >
+      {videoSrc ? (
+        <video
+          src={videoSrc}
+          poster={imageSrc}
+          autoPlay
+          muted
+          loop
+          playsInline
+          className="max-h-96 w-full object-contain"
+        />
+      ) : (
+        <BlurImage
+          src={imageSrc}
+          alt={meme.title || 'Meme'}
+          referrerPolicy="no-referrer"
+          className="max-h-96 w-full object-contain"
+        />
+      )}
+      <p className="bg-black/40 px-3 py-1.5 text-xs text-white/80">
+        {meme.title || 'Meme'} · 9GAG
+      </p>
+    </a>
+  )
+}
+
+// OSM venue tag → display chip ('fast_food' → 'Fast food').
+const placeTypeLabel = (type: string) =>
+  type.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase())
+
+// Food trip/Gala place card — a tinted surface with a pin badge, the venue
+// name and (for text-only places) its address, plus the venue-type chip.
+// Pinned places get the directions map below; the address line lives in the
+// map footer then, so it's only shown here when there's no map.
+function PlaceEmbed({ place, tint }: { place: PlaceData; tint: CategoryTint }) {
+  const tints = CATEGORY_TINTS[tint]
+  const hasMap = place.lat != null && place.lon != null
+  return (
+    <div className="mt-2">
+      <div className={`flex items-center gap-2.5 rounded-2xl border px-3 py-2.5 ${tints.card}`}>
+        <span
+          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border ${tints.chip}`}
+        >
+          <MapPinIcon className="h-4 w-4" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-semibold">{place.name}</p>
+          {!hasMap && place.label && (
+            <p className="truncate text-xs text-neutral-500">{place.label}</p>
+          )}
+        </div>
+        {place.type && (
+          <span
+            className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${tints.chip}`}
+          >
+            {placeTypeLabel(place.type)}
+          </span>
+        )}
+      </div>
+      <PostPlaceMap place={place} />
+    </div>
+  )
+}
+
+// A Deezer pick — plays the 30s preview inline. The mp3 URL is signed with a
+// short expiry, so it's fetched lazily on first play instead of being stored.
+function TrackEmbed({ track }: { track: TrackData }) {
+  const audioRef = useRef<HTMLAudioElement>(null)
+  const [loading, setLoading] = useState(false)
+  const [playing, setPlaying] = useState(false)
+  const [progress, setProgress] = useState(0)
+
+  const toggle = async () => {
+    const audio = audioRef.current
+    if (!audio) return
+    if (playing) {
+      audio.pause()
+      return
+    }
+    if (!audio.src) {
+      setLoading(true)
+      const url = await trackPreviewUrl(track.trackId)
+      setLoading(false)
+      if (!url) return
+      audio.src = url
+    }
+    void audio.play()
+  }
+
+  const coverSrc = toCdnUrl(track.coverUrl) ?? track.coverUrl
+
+  return (
+    <div className="mt-2 overflow-hidden rounded-2xl border border-black/10 bg-white/60">
+      <audio
+        ref={audioRef}
+        preload="none"
+        onPlay={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
+        onEnded={() => setProgress(0)}
+        onTimeUpdate={(e) => {
+          const a = e.currentTarget
+          if (a.duration) setProgress(a.currentTime / a.duration)
+        }}
+      />
+      <div className="flex items-center gap-3 p-2.5">
+        <button
+          type="button"
+          onClick={toggle}
+          aria-label={playing ? 'Pause preview' : 'Play preview'}
+          className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl transition-transform active:scale-95"
+        >
+          <BlurImage
+            src={coverSrc}
+            alt=""
+            referrerPolicy="no-referrer"
+            className="h-full w-full object-cover"
+          />
+          <span className="absolute inset-0 flex items-center justify-center bg-black/35 text-white">
+            {loading ? (
+              <Spinner className="h-4 w-4" />
+            ) : playing ? (
+              <PauseIcon className="h-4 w-4" />
+            ) : (
+              <PlayIcon className="h-4 w-4" />
+            )}
+          </span>
+        </button>
+        <a
+          href={track.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="min-w-0 flex-1"
+        >
+          <p className="truncate text-sm font-medium">{track.title}</p>
+          <p className="truncate text-xs text-neutral-500">
+            {track.artist}
+            {' · '}30s preview · Deezer
+          </p>
+        </a>
+        <MusicIcon className="h-4 w-4 shrink-0 text-violet-500" />
+      </div>
+      {(playing || progress > 0) && (
+        <div className="h-0.5 bg-black/10">
+          <div
+            className="h-full bg-violet-500 transition-[width] duration-200"
+            style={{ width: `${Math.min(100, progress * 100)}%` }}
+          />
+        </div>
+      )}
+    </div>
+  )
 }
 
 export const PostCard = memo(function PostCard({
@@ -481,13 +658,10 @@ export const PostCard = memo(function PostCard({
             </p>
           )}
           {post.sharedPost.place && (
-            <div className="mt-2">
-              <p className="flex items-center gap-1.5 text-xs text-neutral-500">
-                <MapPinIcon className="h-3.5 w-3.5 shrink-0" /> at {post.sharedPost.place.name}
-              </p>
-              <PostPlaceMap place={post.sharedPost.place} />
-            </div>
+            <PlaceEmbed place={post.sharedPost.place} tint={sharedEntry?.tint ?? 'emerald'} />
           )}
+          {post.sharedPost.meme && <MemeEmbed meme={post.sharedPost.meme} />}
+          {post.sharedPost.track && <TrackEmbed track={post.sharedPost.track} />}
           {post.sharedPost.poll && (
             <PollBlock
               postId={post.sharedPost.id}
@@ -513,13 +687,10 @@ export const PostCard = memo(function PostCard({
             </p>
           )}
           {post.place && (
-            <div className="mt-2">
-              <p className="flex items-center gap-1.5 text-xs text-neutral-500">
-                <MapPinIcon className="h-3.5 w-3.5 shrink-0" /> at {post.place.name}
-              </p>
-              <PostPlaceMap place={post.place} />
-            </div>
+            <PlaceEmbed place={post.place} tint={categoryEntry?.tint ?? 'orange'} />
           )}
+          {post.meme && <MemeEmbed meme={post.meme} />}
+          {post.track && <TrackEmbed track={post.track} />}
           {post.poll && (
             <PollBlock
               postId={post.id}
@@ -705,6 +876,8 @@ export const PostCard = memo(function PostCard({
                 initialLink={post.linkPreview}
                 initialMood={post.mood ?? null}
                 initialPlace={post.place ?? null}
+                initialMeme={post.meme ?? null}
+                initialTrack={post.track ?? null}
                 initialPoll={post.poll}
                 images={post.images}
                 video={post.video}

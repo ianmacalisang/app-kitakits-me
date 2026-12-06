@@ -8,10 +8,12 @@ import {
   type PostCategory,
   type PostMood,
 } from '@/lib/categories'
-import type { PlaceData } from '@/lib/serialize'
+import type { MemeData, PlaceData, TrackData } from '@/lib/serialize'
 
 import { CATEGORY_ICONS, MOOD_ICONS } from './CategoryChip'
 import { LinkIcon, PlusIcon, XIcon } from './icons'
+import { MemePicker } from './MemePicker'
+import { MusicPicker } from './MusicPicker'
 import { PlacePicker } from './PlacePicker'
 
 const MAX_POLL_OPTIONS = 4
@@ -22,6 +24,8 @@ const POLL_OPTION_MAX = 80
 export interface SpecialtyValues {
   mood: PostMood | null
   place: PlaceData | null
+  meme: MemeData | null
+  track: TrackData | null
   pollOptions: string[]
   link: string
 }
@@ -29,6 +33,8 @@ export interface SpecialtyValues {
 export const emptySpecialty = (): SpecialtyValues => ({
   mood: null,
   place: null,
+  meme: null,
+  track: null,
   pollOptions: [],
   link: '',
 })
@@ -89,6 +95,31 @@ export function PostSpecialtyFields({
           value={values.place}
           onChangeAction={(place) => onChangeAction({ place })}
           placeholder={spec.placeholder}
+          label={spec.label}
+          osmTags={spec.tags}
+        />
+      </div>
+    )
+  }
+
+  if (spec.kind === 'meme') {
+    return (
+      <div className="mt-3">
+        <MemePicker
+          value={values.meme}
+          onChangeAction={(meme) => onChangeAction({ meme })}
+          label={spec.label}
+        />
+      </div>
+    )
+  }
+
+  if (spec.kind === 'music') {
+    return (
+      <div className="mt-3">
+        <MusicPicker
+          value={values.track}
+          onChangeAction={(track) => onChangeAction({ track })}
           label={spec.label}
         />
       </div>
