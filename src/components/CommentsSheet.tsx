@@ -19,6 +19,8 @@ import { LinkPreviewCard } from './LinkPreviewCard'
 import { LockIcon, TagIcon, UsersIcon, XIcon } from './icons'
 import { LoadSentinel } from './LoadSentinel'
 import { NsfwGate } from './NsfwGate'
+import { PollBlock } from './PollBlock'
+import { MemeEmbed, MoodEmbed, PlaceEmbed, TrackEmbed } from './PostEmbeds'
 import { PostImages } from './PostImages'
 import { PostVideo } from './PostVideo'
 import { RelativeTime } from './RelativeTime'
@@ -301,6 +303,7 @@ export const CommentsSheet = memo(function CommentsSheet({
 // Read-only post context above the thread — mirrors PostCard's header and
 // body (including the embedded card for shares) without the action row.
 const SheetPost = memo(function SheetPost({ post }: { post: PostCardData }) {
+  const categoryEntry = post.sharedPost ? undefined : postCategory(post.category)
   const sharedEntry = postCategory(post.sharedPost?.category)
   // Stale router-cache payloads can predate the field — default to untagged.
   const tagged = post.taggedUsers ?? []
@@ -383,7 +386,7 @@ const SheetPost = memo(function SheetPost({ post }: { post: PostCardData }) {
             </Link>
             <CategoryChip category={post.sharedPost.category} className="shrink-0" />
           </div>
-          {post.sharedPost.content && (
+          {post.sharedPost.content && !post.sharedPost.mood && (
             <ExpandableText content={post.sharedPost.content} className="mt-2 text-sm" />
           )}
           {post.sharedPost.imageUrls.length > 0 && <PostImages urls={post.sharedPost.imageUrls} />}
@@ -391,13 +394,53 @@ const SheetPost = memo(function SheetPost({ post }: { post: PostCardData }) {
           {post.sharedPost.linkPreview && (
             <LinkPreviewCard link={post.sharedPost.linkPreview} className="mt-2" />
           )}
+          {post.sharedPost.mood && (
+            <MoodEmbed mood={post.sharedPost.mood} content={post.sharedPost.content} />
+          )}
+          {post.sharedPost.place && (
+            <PlaceEmbed
+              place={post.sharedPost.place}
+              tint={sharedEntry?.tint ?? 'emerald'}
+              category={post.sharedPost.category}
+            />
+          )}
+          {post.sharedPost.meme && <MemeEmbed meme={post.sharedPost.meme} />}
+          {post.sharedPost.track && <TrackEmbed track={post.sharedPost.track} />}
+          {post.sharedPost.poll && (
+            <PollBlock
+              postId={post.sharedPost.id}
+              poll={post.sharedPost.poll}
+              authenticated={post.viewerAuthenticated}
+              tint={sharedEntry?.tint ?? 'sky'}
+            />
+          )}
         </div>
       ) : (
         <>
-          {post.content && <ExpandableText content={post.content} className="mt-2.5 text-sm" />}
+          {post.content && !post.mood && (
+            <ExpandableText content={post.content} className="mt-2.5 text-sm" />
+          )}
           {post.linkPreview && <LinkPreviewCard link={post.linkPreview} className="mt-2.5" />}
           <PostImages urls={post.images.map((i) => i.url)} />
           {post.video && <PostVideo video={post.video} />}
+          {post.mood && <MoodEmbed mood={post.mood} content={post.content} />}
+          {post.place && (
+            <PlaceEmbed
+              place={post.place}
+              tint={categoryEntry?.tint ?? 'orange'}
+              category={post.category}
+            />
+          )}
+          {post.meme && <MemeEmbed meme={post.meme} />}
+          {post.track && <TrackEmbed track={post.track} />}
+          {post.poll && (
+            <PollBlock
+              postId={post.id}
+              poll={post.poll}
+              authenticated={post.viewerAuthenticated}
+              tint={categoryEntry?.tint ?? 'sky'}
+            />
+          )}
         </>
       )}
 
