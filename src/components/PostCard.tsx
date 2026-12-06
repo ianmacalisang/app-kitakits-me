@@ -48,7 +48,6 @@ import {
   HeartIcon,
   LockIcon,
   MapPinIcon,
-  MusicIcon,
   PauseIcon,
   PinIcon,
   PlayIcon,
@@ -59,6 +58,7 @@ import {
   UtensilsIcon,
 } from './icons'
 import { ExpandableText } from './ExpandableText'
+import { EqBars } from './videoke/EqBars'
 import { LikeButton } from './LikeButton'
 import { LinkPreviewCard } from './LinkPreviewCard'
 import { NsfwGate } from './NsfwGate'
@@ -81,14 +81,14 @@ const CLOSE_MS = 300
 
 // Per-mood glyph on the "feeling…" line — falls back to the heart if the
 // stored mood predates a list change.
-function MoodGlyph({ mood, className }: { mood: string; className?: string }) {
+export function MoodGlyph({ mood, className }: { mood: string; className?: string }) {
   const Icon = MOOD_ICONS[postMoodIcon(mood) ?? 'heart']
   return <Icon className={className} />
 }
 
 // A 9GAG pick — animated memes play inline as a muted looping mp4 (GIF-style);
 // still memes render the image. Embedded, not linked out.
-function MemeEmbed({ meme }: { meme: MemeData }) {
+export function MemeEmbed({ meme }: { meme: MemeData }) {
   const imageSrc = toCdnUrl(meme.imageUrl) ?? meme.imageUrl
   const videoSrc = meme.videoUrl ? (toCdnUrl(meme.videoUrl) ?? meme.videoUrl) : undefined
   return (
@@ -127,7 +127,7 @@ const placeTypeLabel = (type: string) =>
 // and the venue-type chip. Text-only places show the address here; pinned
 // places get the directions map below, which carries the address in its
 // footer then.
-function PlaceEmbed({
+export function PlaceEmbed({
   place,
   tint,
   category,
@@ -179,9 +179,9 @@ function PlaceEmbed({
   )
 }
 
-// A Deezer pick — plays the 30s preview inline. The mp3 URL is signed with a
+// A song pick — plays the 30s preview inline. The mp3 URL is signed with a
 // short expiry, so it's fetched lazily on first play instead of being stored.
-function TrackEmbed({ track }: { track: TrackData }) {
+export function TrackEmbed({ track }: { track: TrackData }) {
   const audioRef = useRef<HTMLAudioElement>(null)
   const [loading, setLoading] = useState(false)
   const [playing, setPlaying] = useState(false)
@@ -196,24 +196,35 @@ function TrackEmbed({ track }: { track: TrackData }) {
     }
     if (!audio.src) {
       setLoading(true)
-      const url = await trackPreviewUrl(track.trackId)
-      setLoading(false)
-      if (!url) return
-      audio.src = url
+      try {
+        const url = await trackPreviewUrl(track.trackId)
+        if (!url) return
+        audio.src = url
+      } catch {
+        return
+      } finally {
+        setLoading(false)
+      }
     }
-    void audio.play()
+    void audio.play().catch(() => setPlaying(false))
   }
 
   const coverSrc = toCdnUrl(track.coverUrl) ?? track.coverUrl
 
   return (
-    <div className="mt-2 overflow-hidden rounded-2xl border border-black/10 bg-white/60">
+    <div
+      className={`mt-2 overflow-hidden rounded-2xl border bg-white/80 ${CATEGORY_TINTS.violet.card}`}
+    >
       <audio
         ref={audioRef}
         preload="none"
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
         onEnded={() => setProgress(0)}
+        onError={() => {
+          setPlaying(false)
+          setLoading(false)
+        }}
         onTimeUpdate={(e) => {
           const a = e.currentTarget
           if (a.duration) setProgress(a.currentTime / a.duration)
@@ -224,7 +235,7 @@ function TrackEmbed({ track }: { track: TrackData }) {
           type="button"
           onClick={toggle}
           aria-label={playing ? 'Pause preview' : 'Play preview'}
-          className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl transition-transform active:scale-95"
+          className="group relative h-14 w-14 shrink-0 overflow-hidden rounded-xl shadow-md shadow-violet-900/15 transition-transform active:scale-95"
         >
           <BlurImage
             src={coverSrc}
@@ -232,29 +243,31 @@ function TrackEmbed({ track }: { track: TrackData }) {
             referrerPolicy="no-referrer"
             className="h-full w-full object-cover"
           />
-          <span className="absolute inset-0 flex items-center justify-center bg-black/35 text-white">
-            {loading ? (
-              <Spinner className="h-4 w-4" />
-            ) : playing ? (
-              <PauseIcon className="h-4 w-4" />
-            ) : (
-              <PlayIcon className="h-4 w-4" />
-            )}
+          <span className="absolute inset-0 flex items-center justify-center bg-black/20 transition-colors group-hover:bg-black/35">
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-black/65 text-white shadow-lg ring-1 ring-white/50 backdrop-blur-sm transition-transform group-hover:scale-105">
+              {loading ? (
+                <Spinner className="h-4 w-4" />
+              ) : playing ? (
+                <PauseIcon className="h-4 w-4" />
+              ) : (
+                <PlayIcon className="h-4 w-4 translate-x-px" />
+              )}
+            </span>
           </span>
         </button>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium">{track.title}</p>
+          <p className="truncate text-sm font-semibold">{track.title}</p>
           <p className="truncate text-xs text-neutral-500">
             {track.artist}
-            {' · '}30s preview · Deezer
+            {' · '}30s preview
           </p>
         </div>
-        <MusicIcon className="h-4 w-4 shrink-0 text-violet-500" />
+        <EqBars playing={playing} className="h-4 shrink-0 text-violet-500" />
       </div>
       {(playing || progress > 0) && (
-        <div className="h-0.5 bg-black/10">
+        <div className="h-1 bg-violet-500/15">
           <div
-            className="h-full bg-violet-500 transition-[width] duration-200"
+            className="h-full bg-gradient-to-r from-violet-500 to-fuchsia-400 transition-[width] duration-200"
             style={{ width: `${Math.min(100, progress * 100)}%` }}
           />
         </div>

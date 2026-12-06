@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { memo, useCallback, useRef, useState } from 'react'
 
-import { CATEGORY_TINTS, postCategory } from '@/lib/categories'
+import { CATEGORY_TINTS, postCategory, postMoodLabel } from '@/lib/categories'
 import { toCdnUrl } from '@/lib/cdn'
 import type { PostCardData } from '@/lib/serialize'
 
@@ -17,6 +17,8 @@ import { ImageLightbox } from './ImageLightbox'
 import { LikeButton } from './LikeButton'
 import { LinkPreviewCard } from './LinkPreviewCard'
 import { NsfwGate } from './NsfwGate'
+import { MemeEmbed, MoodGlyph, PlaceEmbed, TrackEmbed } from './PostCard'
+import { PollBlock } from './PollBlock'
 import { PostVideo } from './PostVideo'
 import { RelativeTime } from './RelativeTime'
 import { ShareButton } from './ShareButton'
@@ -101,6 +103,41 @@ function ActionRail({
         commentsDisabled={post.commentsDisabled}
         showPost
       />
+    </>
+  )
+}
+
+// Category specialty embeds — the same mood/place/meme/track/poll widgets
+// the in-app PostCard renders, so specialty posts don't degrade to plain
+// text on public surfaces. Discover excludes shared posts, so only the
+// post's own fields matter.
+function SpecialtyEmbeds({ post }: { post: PostCardData }) {
+  const entry = postCategory(post.category)
+  return (
+    <>
+      {post.mood && (
+        <p className="mt-2 flex items-center gap-1.5 text-xs text-neutral-500">
+          <MoodGlyph mood={post.mood} className="h-3.5 w-3.5 shrink-0" /> feeling{' '}
+          {postMoodLabel(post.mood)}
+        </p>
+      )}
+      {post.place && (
+        <PlaceEmbed
+          place={post.place}
+          tint={entry?.tint ?? 'orange'}
+          category={post.category}
+        />
+      )}
+      {post.meme && <MemeEmbed meme={post.meme} />}
+      {post.track && <TrackEmbed track={post.track} />}
+      {post.poll && (
+        <PollBlock
+          postId={post.id}
+          poll={post.poll}
+          authenticated={post.viewerAuthenticated}
+          tint={entry?.tint ?? 'sky'}
+        />
+      )}
     </>
   )
 }
@@ -297,6 +334,7 @@ function PhotoCard({ post, cardTint }: { post: PostCardData; cardTint: string })
           </p>
         )}
         {post.linkPreview && <LinkPreviewCard link={post.linkPreview} className="mt-2.5" />}
+        <SpecialtyEmbeds post={post} />
         <p className="mt-1.5 text-[11px] font-medium uppercase tracking-wide text-neutral-400">
           <RelativeTime iso={post.createdAt} />
         </p>
@@ -351,6 +389,7 @@ function QuoteCard({ post, cardTint }: { post: PostCardData; cardTint: string })
         </div>
       )}
       {post.linkPreview && <LinkPreviewCard link={post.linkPreview} className="mt-3.5" />}
+      <SpecialtyEmbeds post={post} />
 
       {/* Engagement rail + liker faces */}
       <div className="mt-3.5 flex items-center justify-between gap-3 border-t border-black/5 pt-3">
