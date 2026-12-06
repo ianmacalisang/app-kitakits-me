@@ -55,7 +55,7 @@ export const ExplorePostCard = memo(function ExplorePostCard({ post }: { post: P
 
   return (
     <article
-      className={`glass bleed-x group relative flex flex-col overflow-hidden rounded-3xl p-3.5 transition-transform duration-300 hover:-translate-y-0.5 ${
+      className={`glass bleed-x group relative flex flex-col overflow-hidden rounded-xl p-3.5 transition-transform duration-300 hover:-translate-y-0.5 ${
         categoryEntry ? CATEGORY_TINTS[categoryEntry.tint].card : ''
       }`}
     >
@@ -162,9 +162,7 @@ export const ExplorePostCard = memo(function ExplorePostCard({ post }: { post: P
           type="button"
           onClick={openPost}
           aria-label={`View post by ${post.authorName}`}
-          className={`relative mt-2.5 block w-full overflow-hidden rounded-2xl border text-left ${
-            sharedEntry ? CATEGORY_TINTS[sharedEntry.tint].card : 'border-black/5'
-          }`}
+          className="relative -mx-3.5 mt-2.5 block w-[calc(100%+1.75rem)] overflow-hidden text-left"
         >
           {video && imageUrls.length === 0 ? (
             <VideoTile video={video} />

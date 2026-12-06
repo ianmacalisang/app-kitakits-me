@@ -161,7 +161,7 @@ function LikerStack({ post }: { post: PostCardData }) {
 function ReelCard({ post, cardTint }: { post: PostCardData; cardTint: string }) {
   return (
     <article
-      className={`relative aspect-[3/4] max-h-[75dvh] w-full overflow-hidden rounded-3xl border bg-neutral-950 ${cardTint}`}
+      className={`relative aspect-[3/4] max-h-[75dvh] w-full overflow-hidden rounded-xl border bg-neutral-950 ${cardTint}`}
     >
       {post.video && <PostVideo video={post.video} variant="reel" />}
 
@@ -227,7 +227,7 @@ function PhotoCard({ post, cardTint }: { post: PostCardData; cardTint: string })
 
   return (
     <article
-      className={`glass relative overflow-hidden rounded-3xl transition-transform duration-300 hover:-translate-y-0.5 ${cardTint}`}
+      className={`glass relative overflow-hidden rounded-xl transition-transform duration-300 hover:-translate-y-0.5 ${cardTint}`}
     >
       <div className="flex items-center gap-3 px-4 py-3">
         <Link href={`/@${post.authorUsername}`} className="flex min-w-0 items-center gap-3">
@@ -364,7 +364,7 @@ function PhotoCard({ post, cardTint }: { post: PostCardData; cardTint: string })
 function QuoteCard({ post, cardTint }: { post: PostCardData; cardTint: string }) {
   return (
     <article
-      className={`glass relative overflow-hidden rounded-3xl p-4 transition-transform duration-300 hover:-translate-y-0.5 ${cardTint}`}
+      className={`glass relative overflow-hidden rounded-xl p-4 transition-transform duration-300 hover:-translate-y-0.5 ${cardTint}`}
     >
       <div className="flex items-center gap-2.5">
         <Link

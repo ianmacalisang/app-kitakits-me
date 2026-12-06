@@ -29,7 +29,7 @@ export function ReelPost({ post }: { post: PostCardData }) {
   const tagged = post.taggedUsers ?? []
 
   return (
-    <article className="post-card-cv bleed-x relative h-[75dvh] w-full overflow-hidden rounded-3xl bg-neutral-950 max-sm:h-dvh">
+    <article className="post-card-cv bleed-x relative h-[75dvh] w-full overflow-hidden rounded-xl bg-neutral-950 max-sm:h-dvh">
       {post.video && <PostVideo video={post.video} variant="reel" appChrome />}
 
       {/* Legibility scrim behind the caption + rail */}

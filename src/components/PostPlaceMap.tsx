@@ -14,7 +14,15 @@ const Inner = dynamic(() => import('./PostPlaceMapInner'), {
   ),
 })
 
-export function PostPlaceMap({ place, overlay }: { place: PlaceData; overlay?: ReactNode }) {
+export function PostPlaceMap({
+  place,
+  overlay,
+  bleed = false,
+}: {
+  place: PlaceData
+  overlay?: ReactNode
+  bleed?: boolean
+}) {
   if (place.lat == null || place.lon == null) return null
-  return <Inner place={place} overlay={overlay} />
+  return <Inner place={place} overlay={overlay} bleed={bleed} />
 }

@@ -59,7 +59,7 @@ export const RailPostCard = memo(function RailPostCard({
 
   return (
     <article
-      className={`group relative w-full overflow-hidden rounded-3xl ${aspectClass} ${
+      className={`group relative w-full overflow-hidden rounded-xl ${aspectClass} ${
         hasMedia ? 'bg-neutral-900' : 'bg-black/5'
       }`}
     >

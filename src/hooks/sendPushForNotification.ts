@@ -1,6 +1,7 @@
 import type { CollectionAfterChangeHook } from 'payload'
 
 import { sendPushToUser, type PushKind, type PushPayload } from '../lib/push'
+import { snippet } from '../lib/serialize'
 
 // Notification type → the settings toggle that gates its push. Types added
 // later fall back to 'other', which has no toggle and is always delivered.
@@ -23,6 +24,9 @@ const idOf = (value: unknown): number | null => {
   }
   return null
 }
+
+const isObj = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null
 
 // Deep link the native shell opens when the push is tapped. Mirrors the
 // click routing in NotificationsView — posts open in an overlay there, so
@@ -47,34 +51,78 @@ const urlFor = (doc: Record<string, unknown>, actorUsername?: string): string =>
   return '/home'
 }
 
-const bodyFor = (
-  doc: Record<string, unknown>,
-  actorName: string,
-  roomName?: string,
-): string => {
+// Anonymous-name fallbacks per hangout app, matching the room naming in
+// NotificationsView ("Juan's videoke", "Maria's card game", …).
+const ROOM_LABEL: Record<string, string> = {
+  cardRoom: 'card game',
+  nhieRoom: 'Never Have I Ever',
+  spinRoom: 'Spin the Bottle',
+  videokeRoom: 'videoke',
+}
+
+// Everything bodyFor needs, gathered best-effort from the notification's
+// relationships — a missing row degrades the push to its plain action line.
+type PushContext = {
+  actorName: string
+  actorUsername?: string
+  postSnippet?: string
+  postKind?: 'photo' | 'video'
+  commentSnippet?: string
+  testimonialSnippet?: string
+  // Same rule as toNotificationData: the actor being the testimonial's
+  // author means "they wrote you one", otherwise they approved yours.
+  testimonialEvent?: 'received' | 'approved'
+  badgeName?: string
+  roomName?: string
+}
+
+// The push title is the actor — the OS already brands the notification with
+// the app name, so "who" is the scannable part. Badge notifications are
+// self-actor (recipient === actor), so they get a label instead.
+const titleFor = (doc: Record<string, unknown>, ctx: PushContext): string =>
+  doc.type === 'badge' ? 'New badge' : ctx.actorName
+
+// Body copy mirrors NotificationsView's notificationText, with the actor in
+// the title and a quoted snippet carrying the content preview.
+const bodyFor = (doc: Record<string, unknown>, ctx: PushContext): string => {
+  const { actorName } = ctx
   switch (doc.type) {
     case 'like':
-      return `${actorName} liked your post`
+      if (ctx.postSnippet) return `${actorName} liked your post: “${ctx.postSnippet}”`
+      return `${actorName} liked your ${ctx.postKind ?? 'post'}`
     case 'comment':
-      return `${actorName} commented on your post`
+      return ctx.commentSnippet
+        ? `${actorName} commented: “${ctx.commentSnippet}”`
+        : `${actorName} commented on your post`
     case 'reply':
-      return `${actorName} replied to your comment`
+      return ctx.commentSnippet
+        ? `${actorName} replied: “${ctx.commentSnippet}”`
+        : `${actorName} replied to your comment`
     case 'follow':
       return `${actorName} started following you`
     case 'testimonial':
-      return `${actorName} sent you a testimonial update`
+      if (ctx.testimonialEvent === 'approved') return `${actorName} approved your testimonial`
+      return ctx.testimonialSnippet
+        ? `${actorName} wrote you a testimonial: “${ctx.testimonialSnippet}”`
+        : `${actorName} wrote you a testimonial`
     case 'badge':
-      return 'You earned a new badge'
+      return ctx.badgeName
+        ? `You earned the “${ctx.badgeName}” badge`
+        : 'You earned a new badge'
     case 'hangout_invite':
-      return `${actorName} invited you to ${roomName ?? 'a'} hangout`
+      return `${actorName} invited you to ${ctx.roomName ?? 'a'} hangout`
     case 'hangout_request':
-      return roomName
-        ? `${actorName} asked to join your ${roomName} hangout`
+      return ctx.roomName
+        ? `${actorName} asked to join your ${ctx.roomName} hangout`
         : `${actorName} asked to join your hangout`
     case 'tag':
-      return `${actorName} tagged you in a post`
+      return ctx.postSnippet
+        ? `${actorName} tagged you in a post: “${ctx.postSnippet}”`
+        : `${actorName} tagged you in a post`
     case 'report':
-      return `${actorName} reported a post`
+      return ctx.postSnippet
+        ? `${actorName} reported a post: “${ctx.postSnippet}”`
+        : `${actorName} reported a post`
     default:
       return `${actorName} sent you a notification`
   }
@@ -94,41 +142,90 @@ export const sendPushForNotification: CollectionAfterChangeHook = async ({
   const actorId = idOf(doc.actor)
   if (!recipientId) return
 
-  let actorName = 'Someone'
-  let actorUsername: string | undefined
-  if (actorId) {
-    const actor = await req.payload
-      .findByID({ collection: 'users', id: actorId, depth: 0, req })
-      .catch(() => null)
-    if (actor) {
-      actorName = actor.name || actor.username || actorName
-      actorUsername = actor.username || undefined
-    }
+  const postId = idOf(doc.post)
+  const commentId = idOf(doc.comment)
+  const testimonialId = idOf(doc.testimonial)
+  const badgeId = idOf(doc.badge)
+  const roomKey = (['cardRoom', 'nhieRoom', 'spinRoom', 'videokeRoom'] as const).find((key) =>
+    idOf(doc[key]),
+  )
+  const roomId = roomKey ? idOf(doc[roomKey]) : null
+  const roomCollection =
+    roomKey === 'cardRoom'
+      ? 'card-rooms'
+      : roomKey === 'nhieRoom'
+        ? 'nhie-rooms'
+        : roomKey === 'spinRoom'
+          ? 'spin-rooms'
+          : 'videoke-rooms'
+
+  // One batched round of lookups — only the relationships this notification
+  // actually sets get fetched. depth: 1 on the room populates its host so
+  // unnamed rooms can fall back to "{host}'s videoke" like the in-app list.
+  const [actor, post, comment, testimonial, badge, room] = await Promise.all([
+    actorId
+      ? req.payload
+          .findByID({ collection: 'users', id: actorId, depth: 0, req })
+          .catch(() => null)
+      : null,
+    postId
+      ? req.payload
+          .findByID({ collection: 'posts', id: postId, depth: 0, req })
+          .catch(() => null)
+      : null,
+    commentId
+      ? req.payload
+          .findByID({ collection: 'comments', id: commentId, depth: 0, req })
+          .catch(() => null)
+      : null,
+    testimonialId
+      ? req.payload
+          .findByID({ collection: 'testimonials', id: testimonialId, depth: 0, req })
+          .catch(() => null)
+      : null,
+    badgeId
+      ? req.payload
+          .findByID({ collection: 'badges', id: badgeId, depth: 0, req })
+          .catch(() => null)
+      : null,
+    roomId
+      ? req.payload
+          .findByID({ collection: roomCollection, id: roomId, depth: 1, req })
+          .catch(() => null)
+      : null,
+  ])
+
+  const ctx: PushContext = {
+    actorName:
+      (isObj(actor) && ((actor.name as string) || (actor.username as string))) || 'Someone',
+    actorUsername: isObj(actor) ? (actor.username as string) || undefined : undefined,
+    postSnippet: snippet(post),
+    commentSnippet: snippet(comment),
+    testimonialSnippet: snippet(testimonial),
+    badgeName: isObj(badge) && typeof badge.name === 'string' ? badge.name : undefined,
   }
 
-  // Hangout pushes name the room like the in-app list does.
-  let roomName: string | undefined
-  for (const key of ['cardRoom', 'nhieRoom', 'spinRoom', 'videokeRoom'] as const) {
-    const roomId = idOf(doc[key])
-    if (!roomId) continue
-    const collection =
-      key === 'cardRoom'
-        ? 'card-rooms'
-        : key === 'nhieRoom'
-          ? 'nhie-rooms'
-          : key === 'spinRoom'
-            ? 'spin-rooms'
-            : 'videoke-rooms'
-    const room = await req.payload
-      .findByID({ collection, id: roomId, depth: 0, req })
-      .catch(() => null)
-    if (room && typeof room.name === 'string' && room.name.trim()) roomName = room.name
+  // Media-only posts have no content to quote — say what was liked instead.
+  if (!ctx.postSnippet && isObj(post)) {
+    if (Array.isArray(post.image) && post.image.length > 0) ctx.postKind = 'photo'
+    else if (post.video) ctx.postKind = 'video'
+  }
+
+  if (testimonial && actorId) {
+    ctx.testimonialEvent = idOf(testimonial.author) === actorId ? 'received' : 'approved'
+  }
+
+  if (room && roomKey) {
+    const hostName = isObj(room.host) && room.host.name ? String(room.host.name) : 'Someone'
+    ctx.roomName =
+      (typeof room.name === 'string' && room.name.trim()) ||
+      `${hostName}'s ${ROOM_LABEL[roomKey]}`
   }
 
   const message: PushPayload = {
-    title: 'Kitakits',
-    body: bodyFor(doc, actorName, roomName),
-    url: urlFor(doc, actorUsername),
+    title: titleFor(doc, ctx),
+    body: bodyFor(doc, ctx),
+    url: urlFor(doc, ctx.actorUsername),
   }
 
   const kind: PushKind = PUSH_KIND_BY_TYPE[String(doc.type)] ?? 'other'

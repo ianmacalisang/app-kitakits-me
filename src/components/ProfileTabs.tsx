@@ -304,7 +304,7 @@ export function ProfileTabs({
                       {pinned.map((post) => (
                         <div
                           key={post.id}
-                          className="w-[85%] max-w-sm shrink-0 snap-start rounded-3xl ring-1 ring-accent-500/20 [&>article]:h-full"
+                          className="w-[85%] max-w-sm shrink-0 snap-start rounded-xl ring-1 ring-accent-500/20 [&>article]:h-full"
                         >
                           <PostCard post={post} bleed={false} />
                         </div>

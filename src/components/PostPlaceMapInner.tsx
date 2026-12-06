@@ -23,16 +23,22 @@ const pinIcon = L.divIcon({
 export default function PostPlaceMapInner({
   place,
   overlay,
+  bleed = false,
 }: {
   place: PlaceData
   overlay?: ReactNode
+  bleed?: boolean
 }) {
   const lat = place.lat as number
   const lon = place.lon as number
 
   return (
-    <div className="mt-2">
-      <div className="relative overflow-hidden rounded-2xl border border-black/5">
+    <div className={`mt-2 ${bleed ? '-mx-4 w-[calc(100%+2rem)]' : ''}`}>
+      <div
+        className={`relative overflow-hidden ${
+          bleed ? '' : 'rounded-2xl border border-black/5'
+        }`}
+      >
         <MapContainer
           center={[lat, lon]}
           zoom={15}
@@ -43,7 +49,7 @@ export default function PostPlaceMapInner({
           boxZoom={false}
           keyboard={false}
           attributionControl={false}
-          className="h-44 w-full"
+          className="h-64 w-full"
         >
           <TileLayer url={OSM_TILES} />
           <Marker position={[lat, lon]} icon={pinIcon} />
@@ -52,9 +58,8 @@ export default function PostPlaceMapInner({
             floats over the map surface. */}
         {overlay && <div className="absolute inset-x-2 bottom-2 z-[1000]">{overlay}</div>}
       </div>
-      {place.label && (
-        <p className="mt-1.5 truncate text-xs text-neutral-500">{place.label}</p>
-      )}
+      {/* The address lives in the place card (under the venue name) — it used
+          to render here under the map and would now duplicate. */}
     </div>
   )
 }

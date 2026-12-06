@@ -59,6 +59,7 @@ export const PostVideo = memo(function PostVideo({
   video,
   variant = 'card',
   appChrome = false,
+  bleed = false,
 }: {
   video: PostVideoData
   // 'reel' fills its parent edge-to-edge (object-cover, minimal chrome) for
@@ -69,6 +70,9 @@ export const PostVideo = memo(function PostVideo({
   // no chrome — leave this off so the controls sit flush instead of
   // floating mid-card.
   appChrome?: boolean
+  // Cancels the PostCard's p-4 so the player runs edge-to-edge. Off inside
+  // embedded shared posts, which keep their inset frame.
+  bleed?: boolean
 }) {
   const [data, setData] = useState(video)
   const videoRef = useRef<HTMLVideoElement>(null)
@@ -521,7 +525,9 @@ export const PostVideo = memo(function PostVideo({
       className={
         reel
           ? 'absolute inset-0'
-          : 'relative mt-3 h-[260px] w-full overflow-hidden rounded-2xl border border-black/5 bg-neutral-950 sm:h-[420px]'
+          : `relative mt-3 h-[260px] overflow-hidden bg-neutral-950 sm:h-[420px] ${
+              bleed ? '-mx-4 w-[calc(100%+2rem)]' : 'w-full rounded-2xl border border-black/5'
+            }`
       }
     >
       <div

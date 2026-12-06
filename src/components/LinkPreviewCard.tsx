@@ -14,10 +14,14 @@ export function LinkPreviewCard({
   link,
   onDismiss,
   className = '',
+  bleed = false,
 }: {
   link: LinkPreviewData
   onDismiss?: () => void
   className?: string
+  // Cancels the PostCard's p-4 so the card runs edge-to-edge. Off inside
+  // embedded shared posts and the composer, which keep their inset frame.
+  bleed?: boolean
 }) {
   const embed = getEmbed(link.url)
 
@@ -34,7 +38,7 @@ export function LinkPreviewCard({
 
   if (embed) {
     return (
-      <div className={`relative ${className}`}>
+      <div className={`relative ${bleed ? '-mx-4 w-[calc(100%+2rem)]' : ''} ${className}`}>
         {dismissButton}
         <iframe
           src={embed.embedUrl}
@@ -44,7 +48,9 @@ export function LinkPreviewCard({
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
           sandbox="allow-scripts allow-same-origin allow-popups allow-presentation"
           referrerPolicy="no-referrer-when-downgrade"
-          className={`w-full rounded-2xl border-0 bg-black/5 shadow-sm ring-1 ring-black/5 ${embed.frameClass}`}
+          className={`w-full border-0 bg-black/5 ${embed.frameClass} ${
+            bleed ? '' : 'rounded-2xl shadow-sm ring-1 ring-black/5'
+          }`}
         />
       </div>
     )
@@ -58,11 +64,13 @@ export function LinkPreviewCard({
   }
 
   return (
-    <div className={`relative ${className}`}>
+    <div className={`relative ${bleed ? '-mx-4 w-[calc(100%+2rem)]' : ''} ${className}`}>
       {dismissButton}
       <ExternalLink
         href={link.url}
-        className="block overflow-hidden rounded-2xl border border-black/5 bg-white/70 transition-colors hover:bg-white"
+        className={`block overflow-hidden bg-white/70 transition-colors hover:bg-white ${
+          bleed ? 'border-y border-black/5' : 'rounded-2xl border border-black/5'
+        }`}
       >
         {link.image && (
           <BlurImage
@@ -72,7 +80,7 @@ export function LinkPreviewCard({
             className="max-h-64 w-full object-cover"
           />
         )}
-        <div className="p-3">
+        <div className={bleed ? 'px-4 py-3' : 'p-3'}>
           <p className="wrap-break-word text-xs uppercase tracking-wide text-neutral-500">
             {link.siteName || host}
           </p>

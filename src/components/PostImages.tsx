@@ -13,7 +13,15 @@ import { ImageLightbox } from './ImageLightbox'
 //   3 → large left tile + two stacked right
 //   4+ → 2×2 grid, "+N" overlay on the last tile
 // Clicking any image opens a lightbox with prev/next navigation and download.
-export const PostImages = memo(function PostImages({ urls }: { urls: string[] }) {
+// `bleed` cancels the PostCard's p-4 so media runs edge-to-edge like
+// PhotoPost; embedded shared posts keep the inset look (default off).
+export const PostImages = memo(function PostImages({
+  urls,
+  bleed = false,
+}: {
+  urls: string[]
+  bleed?: boolean
+}) {
   const [openIdx, setOpenIdx] = useState<number | null>(null)
   const closeLightbox = useCallback(() => setOpenIdx(null), [])
 
@@ -34,7 +42,9 @@ export const PostImages = memo(function PostImages({ urls }: { urls: string[] })
         <button
           type="button"
           onClick={() => setOpenIdx(0)}
-          className="mt-3 block w-full cursor-zoom-in overflow-hidden rounded-2xl border border-black/5"
+          className={`mt-3 block cursor-zoom-in overflow-hidden ${
+            bleed ? '-mx-4 w-[calc(100%+2rem)]' : 'w-full rounded-2xl border border-black/5'
+          }`}
         >
           <BlurImage
             src={toCdnUrl(urls[0])}
@@ -54,9 +64,9 @@ export const PostImages = memo(function PostImages({ urls }: { urls: string[] })
   return (
     <>
       <div
-        className={`mt-3 grid gap-1 overflow-hidden rounded-2xl border border-black/5 ${
-          three ? 'grid-cols-2 grid-rows-2' : 'grid-cols-2'
-        }`}
+        className={`mt-3 grid gap-1 overflow-hidden ${
+          bleed ? '-mx-4' : 'rounded-2xl border border-black/5'
+        } ${three ? 'grid-cols-2 grid-rows-2' : 'grid-cols-2'}`}
       >
         {shown.map((url, i) => (
           <button

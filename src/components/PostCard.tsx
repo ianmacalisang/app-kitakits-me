@@ -318,7 +318,7 @@ export const PostCard = memo(function PostCard({
       onTouchCancel={onGestureTouchEnd}
       onContextMenu={onContextMenu}
       onPointerUp={onArticlePointerUp}
-      className={`post-card-cv glass relative overflow-hidden rounded-3xl p-4 transition-transform duration-300 hover:-translate-y-0.5 ${
+      className={`post-card-cv glass relative overflow-hidden rounded-xl p-4 transition-transform duration-300 hover:-translate-y-0.5 ${
         bleed ? 'bleed-x ' : ''
       }${categoryEntry ? CATEGORY_TINTS[categoryEntry.tint].card : ''}`}
     >
@@ -494,27 +494,31 @@ export const PostCard = memo(function PostCard({
             <ExpandableText content={post.content} className="mt-3 text-sm" />
           )}
 
-          {post.linkPreview && <LinkPreviewCard link={post.linkPreview} className="mt-3" />}
-          {imageUrls.length > 0 && <PostImages urls={imageUrls} />}
-          {post.video && <PostVideo video={post.video} />}
+          {post.linkPreview && (
+            <LinkPreviewCard link={post.linkPreview} className="mt-3" bleed />
+          )}
+          {imageUrls.length > 0 && <PostImages urls={imageUrls} bleed />}
+          {post.video && <PostVideo video={post.video} bleed />}
 
           {/* Category specialties — mood badge, place + directions map, votable poll. */}
-          {post.mood && <MoodEmbed mood={post.mood} content={post.content} />}
+          {post.mood && <MoodEmbed mood={post.mood} content={post.content} bleed />}
           {post.place && (
             <PlaceEmbed
               place={post.place}
               tint={categoryEntry?.tint ?? 'orange'}
               category={post.category}
+              bleed
             />
           )}
-          {post.meme && <MemeEmbed meme={post.meme} />}
-          {post.track && <TrackEmbed track={post.track} />}
+          {post.meme && <MemeEmbed meme={post.meme} bleed />}
+          {post.track && <TrackEmbed track={post.track} bleed />}
           {post.poll && (
             <PollBlock
               postId={post.id}
               poll={post.poll}
               authenticated={post.viewerAuthenticated}
               tint={categoryEntry?.tint ?? 'sky'}
+              bleed
             />
           )}
         </>

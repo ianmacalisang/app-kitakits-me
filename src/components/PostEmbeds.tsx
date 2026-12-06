@@ -24,12 +24,26 @@ export function MoodGlyph({ mood, className }: { mood: string; className?: strin
 
 // A 9GAG pick — animated memes play inline as a muted looping mp4 (GIF-style);
 // still memes render the image. Embedded, not linked out.
-export function MemeEmbed({ meme, compact = false }: { meme: MemeData; compact?: boolean }) {
+// `bleed` cancels the PostCard's p-4 so the meme runs edge-to-edge; embedded
+// shared posts and composer previews keep the inset frame (default off).
+export function MemeEmbed({
+  meme,
+  compact = false,
+  bleed = false,
+}: {
+  meme: MemeData
+  compact?: boolean
+  bleed?: boolean
+}) {
   const imageSrc = toCdnUrl(meme.imageUrl) ?? meme.imageUrl
   const videoSrc = meme.videoUrl ? (toCdnUrl(meme.videoUrl) ?? meme.videoUrl) : undefined
   const mediaClass = compact ? 'max-h-36 w-full object-contain' : 'max-h-96 w-full object-contain'
   return (
-    <div className="mt-2 overflow-hidden rounded-2xl border border-black/10 bg-neutral-950">
+    <div
+      className={`mt-2 overflow-hidden bg-neutral-950 ${
+        bleed ? '-mx-4 w-[calc(100%+2rem)]' : 'rounded-2xl border border-black/10'
+      }`}
+    >
       {videoSrc ? (
         <video
           src={videoSrc}
@@ -65,10 +79,12 @@ export function PlaceEmbed({
   place,
   tint,
   category,
+  bleed = false,
 }: {
   place: PlaceData
   tint: CategoryTint
   category: string | null | undefined
+  bleed?: boolean
 }) {
   const tints = CATEGORY_TINTS[tint]
   const hasMap = place.lat != null && place.lon != null
@@ -83,7 +99,15 @@ export function PlaceEmbed({
   const Icon = category === 'food' ? UtensilsIcon : MapPinIcon
   const eyebrow = category === 'food' ? 'Kain tayo sa' : category === 'gala' ? 'Gala sa' : null
   const card = (
-    <div className={`rounded-2xl px-3 py-2.5 ${hasMap ? 'glass' : `border ${tints.card}`}`}>
+    <div
+      className={`py-2.5 ${
+        hasMap
+          ? 'glass rounded-2xl px-3'
+          : bleed
+            ? `-mx-4 w-[calc(100%+2rem)] border-y px-4 ${tints.card}`
+            : `rounded-2xl border px-3 ${tints.card}`
+      }`}
+    >
       <div className="flex items-center gap-2.5">
         <span
           className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border ${tints.chip}`}
@@ -97,27 +121,43 @@ export function PlaceEmbed({
             </p>
           )}
           <p className="truncate text-sm font-semibold leading-tight">{place.name}</p>
+          {place.label && (
+            <p className="mt-0.5 flex items-center gap-1 truncate text-xs text-neutral-500">
+              <MapPinIcon className="h-3 w-3 shrink-0 text-neutral-400" />
+              {place.label}
+            </p>
+          )}
         </div>
         {typeChip}
       </div>
-      {!hasMap && place.label && (
-        <p className="mt-1.5 flex items-center gap-1 truncate pl-[46px] text-xs text-neutral-500">
-          <MapPinIcon className="h-3 w-3 shrink-0 text-neutral-400" />
-          {place.label}
-        </p>
-      )}
     </div>
   )
   // With coordinates the card floats over the map's bottom edge on glass;
   // without a map it's the whole embed.
-  return hasMap ? <PostPlaceMap place={place} overlay={card} /> : <div className="mt-2">{card}</div>
+  return hasMap ? (
+    <PostPlaceMap place={place} overlay={card} bleed={bleed} />
+  ) : (
+    <div className="mt-2">{card}</div>
+  )
 }
 
 // A mood pick — the Feels specialty: a quiet neutral strip, beating emoji
 // next to the mood label.
-export function MoodEmbed({ mood, content }: { mood: string; content?: string | null }) {
+export function MoodEmbed({
+  mood,
+  content,
+  bleed = false,
+}: {
+  mood: string
+  content?: string | null
+  bleed?: boolean
+}) {
   return (
-    <div className="mt-2 rounded-xl bg-black/[0.04] px-3 py-2.5 dark:bg-white/[0.06]">
+    <div
+      className={`mt-2 bg-black/[0.04] py-2.5 dark:bg-white/[0.06] ${
+        bleed ? '-mx-4 w-[calc(100%+2rem)] px-4' : 'rounded-xl px-3'
+      }`}
+    >
       <div className="flex items-center gap-2.5">
         <MoodGlyph mood={mood} className="h-8 w-8 shrink-0 motion-safe:animate-heart-pop text-neutral-400" />
         <div className="min-w-0">
@@ -136,7 +176,7 @@ export function MoodEmbed({ mood, content }: { mood: string; content?: string | 
 
 // A song pick — plays the 30s preview inline. The mp3 URL is signed with a
 // short expiry, so it's fetched lazily on first play instead of being stored.
-export function TrackEmbed({ track }: { track: TrackData }) {
+export function TrackEmbed({ track, bleed = false }: { track: TrackData; bleed?: boolean }) {
   const audioRef = useRef<HTMLAudioElement>(null)
   const [loading, setLoading] = useState(false)
   const [playing, setPlaying] = useState(false)
@@ -168,7 +208,9 @@ export function TrackEmbed({ track }: { track: TrackData }) {
 
   return (
     <div
-      className={`mt-2 overflow-hidden rounded-2xl border bg-white/80 ${CATEGORY_TINTS.violet.card}`}
+      className={`mt-2 overflow-hidden bg-white/80 ${CATEGORY_TINTS.violet.card} ${
+        bleed ? '-mx-4 w-[calc(100%+2rem)] border-y' : 'rounded-2xl border'
+      }`}
     >
       <audio
         ref={audioRef}
@@ -185,7 +227,7 @@ export function TrackEmbed({ track }: { track: TrackData }) {
           if (a.duration) setProgress(a.currentTime / a.duration)
         }}
       />
-      <div className="flex items-center gap-3 p-2.5">
+      <div className={`flex items-center gap-3 ${bleed ? 'px-4 py-2.5' : 'p-2.5'}`}>
         <button
           type="button"
           onClick={toggle}

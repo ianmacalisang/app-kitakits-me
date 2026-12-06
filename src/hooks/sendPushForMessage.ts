@@ -47,11 +47,20 @@ export const sendPushForMessage: CollectionAfterChangeHook = async ({
     senderName = doc.senderName.trim()
   }
 
-  // Body is sanitized HTML — strip tags for the lock-screen preview.
+  // Body is sanitized HTML — strip tags for the lock-screen preview. The
+  // sender goes in the title (the OS already brands it with the app name);
+  // attachment-only mail announces the files instead of an empty preview.
   const snippet = mailHtmlToText(String(doc.body ?? '')).slice(0, 140)
+  const attachments = Array.isArray(doc.attachments) ? doc.attachments.length : 0
   const message: PushPayload = {
-    title: 'Kitakits',
-    body: snippet ? `${senderName}: ${snippet}` : `${senderName} sent you a message`,
+    title: senderName,
+    body: snippet
+      ? snippet
+      : attachments === 1
+        ? 'sent you an attachment'
+        : attachments > 1
+          ? `sent you ${attachments} attachments`
+          : 'sent you a message',
     url: `/mailbox/${threadId}`,
   }
 
