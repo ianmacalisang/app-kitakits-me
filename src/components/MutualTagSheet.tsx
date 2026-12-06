@@ -159,7 +159,10 @@ export const MutualTagSheet = memo(function MutualTagSheet({
         </div>
 
         {/* Scrollable mutual list */}
-        <div data-sheet-scroll className="min-h-0 flex-1 overflow-y-auto overscroll-none p-5 pt-3">
+        <div
+          data-sheet-scroll
+          className="min-h-0 flex-1 overflow-y-auto overscroll-none p-5 pt-3 max-sm:pb-[max(1.25rem,env(safe-area-inset-bottom))]"
+        >
           {mutuals === null ? (
             <div className="flex h-32 items-center justify-center">
               <Spinner />

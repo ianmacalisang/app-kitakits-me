@@ -156,7 +156,7 @@ export function PublicMailButton({
             />
             <div
               {...sheetDrag}
-              className={`glass relative flex h-full w-full max-w-lg flex-col overflow-y-auto overscroll-none rounded-t-[28px] px-5 pb-5 pt-2 sm:h-auto sm:max-h-[85vh] sm:rounded-[28px] sm:pt-4 ${
+              className={`glass relative flex h-full w-full max-w-lg flex-col overflow-y-auto overscroll-none rounded-t-[28px] px-5 pb-5 pt-2 max-sm:pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:h-auto sm:max-h-[85vh] sm:rounded-[28px] sm:pt-4 ${
                 closing
                   ? 'motion-safe:animate-sheet-down sm:motion-safe:animate-dialog-out'
                   : 'motion-safe:animate-sheet-up sm:motion-safe:animate-dialog-in'

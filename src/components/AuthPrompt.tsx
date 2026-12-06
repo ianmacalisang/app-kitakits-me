@@ -48,7 +48,7 @@ export function AuthPrompt({ open, onCloseAction }: { open: boolean; onCloseActi
       <div
         role="alertdialog"
         aria-label="Log in to continue"
-        className={`glass relative flex w-full max-w-sm flex-col rounded-t-[28px] p-6 sm:rounded-[28px] ${
+        className={`glass relative flex w-full max-w-sm flex-col rounded-t-[28px] p-6 max-sm:pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:rounded-[28px] ${
           closing
             ? 'motion-safe:animate-sheet-down sm:motion-safe:animate-dialog-out'
             : 'motion-safe:animate-sheet-up sm:motion-safe:animate-dialog-in'

@@ -171,7 +171,7 @@ export const MutualInvitePicker = memo(function MutualInvitePicker({
               {/* Scrollable mutual list */}
               <div
                 data-sheet-scroll
-                className="min-h-0 flex-1 overflow-y-auto overscroll-none p-5 pt-3"
+                className="min-h-0 flex-1 overflow-y-auto overscroll-none p-5 pt-3 max-sm:pb-[max(1.25rem,env(safe-area-inset-bottom))]"
               >
                 {filtered.length === 0 ? (
                   <p className="py-8 text-center text-sm text-neutral-500">

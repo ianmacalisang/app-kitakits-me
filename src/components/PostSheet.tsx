@@ -152,7 +152,10 @@ export const PostSheet = memo(function PostSheet({
         </div>
 
         {/* Scrollable post */}
-        <div data-sheet-scroll className="min-h-0 flex-1 overflow-y-auto overscroll-none p-5">
+        <div
+          data-sheet-scroll
+          className="min-h-0 flex-1 overflow-y-auto overscroll-none p-5 max-sm:pb-[max(1.25rem,env(safe-area-inset-bottom))]"
+        >
           {post === null || missing ? (
             missing ? (
               <EmptyState

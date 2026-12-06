@@ -179,7 +179,7 @@ export function NsfwGate({ post }: { post: PostCardData }) {
 
       {dialog &&
         createPortal(
-          <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4">
+          <div className="fixed inset-0 z-50 flex items-end justify-center max-sm:pt-[env(safe-area-inset-top)] sm:items-center sm:p-4">
             <div
               className={`absolute inset-0 bg-accent-950/40 backdrop-blur-sm ${
                 closing ? 'motion-safe:animate-fade-out' : 'motion-safe:animate-fade-in'
@@ -200,7 +200,7 @@ export function NsfwGate({ post }: { post: PostCardData }) {
 
               <div className="mx-auto mb-1 mt-2 h-1 w-10 shrink-0 rounded-full bg-neutral-300/80 sm:hidden" />
 
-              <div className="p-6 pt-4">
+              <div className="p-6 pt-4 max-sm:pb-[max(1.5rem,env(safe-area-inset-bottom))]">
                 {dialog === 'confirm' ? (
                   <>
                     <div className="flex flex-col items-center gap-2 text-center">

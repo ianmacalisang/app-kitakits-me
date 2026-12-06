@@ -926,7 +926,7 @@ export const PostCard = memo(function PostCard({
       {/* Delete confirmation dialog */}
       {deleteOpen &&
         createPortal(
-          <div className="fixed inset-0 z-40 flex items-end justify-center sm:items-center sm:p-4">
+          <div className="fixed inset-0 z-40 flex items-end justify-center max-sm:pt-[env(safe-area-inset-top)] sm:items-center sm:p-4">
             <div
               className={`absolute inset-0 bg-accent-950/40 backdrop-blur-sm ${
                 deleteClosing ? 'motion-safe:animate-fade-out' : 'motion-safe:animate-fade-in'
@@ -936,7 +936,7 @@ export const PostCard = memo(function PostCard({
             <div
               role="alertdialog"
               aria-label="Delete post"
-              className={`glass relative flex w-full max-w-sm flex-col rounded-t-[28px] p-6 sm:rounded-[28px] ${
+              className={`glass relative flex w-full max-w-sm flex-col rounded-t-[28px] p-6 max-sm:pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:rounded-[28px] ${
                 deleteClosing
                   ? 'motion-safe:animate-sheet-down sm:motion-safe:animate-dialog-out'
                   : 'motion-safe:animate-sheet-up sm:motion-safe:animate-dialog-in'

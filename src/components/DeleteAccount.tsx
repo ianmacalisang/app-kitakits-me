@@ -149,7 +149,7 @@ export function DeleteAccount({ username }: { username: string }) {
               role="alertdialog"
               aria-modal="true"
               aria-labelledby="delete-account-title"
-              className={`glass relative flex w-full max-w-md flex-col overflow-hidden rounded-t-[28px] p-6 sm:rounded-[28px] ${
+              className={`glass relative flex w-full max-w-md flex-col overflow-hidden rounded-t-[28px] p-6 max-sm:pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:rounded-[28px] ${
                 closing
                   ? 'motion-safe:animate-sheet-down sm:motion-safe:animate-dialog-out'
                   : 'motion-safe:animate-sheet-up sm:motion-safe:animate-dialog-in'

@@ -114,7 +114,10 @@ export function BadgeSheet({
           <span className="w-14" />
         </div>
 
-        <div data-sheet-scroll className="min-h-0 flex-1 overflow-y-auto overscroll-none p-5">
+        <div
+          data-sheet-scroll
+          className="min-h-0 flex-1 overflow-y-auto overscroll-none p-5 max-sm:pb-[max(1.25rem,env(safe-area-inset-bottom))]"
+        >
           {/* Actor identity — whose achievements these are */}
           <div className="mb-4 flex items-center gap-3">
             <Avatar src={activity.actorAvatarUrl} name={activity.actorName} />
