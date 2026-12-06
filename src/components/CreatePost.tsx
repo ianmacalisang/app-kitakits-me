@@ -386,7 +386,7 @@ export const CreatePost = memo(function CreatePost({
             />
             <div
               {...sheetDrag}
-              className={`glass relative flex h-full w-full max-w-lg touch-manipulation flex-col overflow-hidden rounded-t-[28px] pt-[env(safe-area-inset-top)] [-webkit-tap-highlight-color:transparent] sm:h-auto sm:max-h-[85vh] sm:rounded-[28px] sm:pt-0 ${
+              className={`glass relative flex h-full w-full max-w-lg touch-manipulation flex-col overflow-hidden rounded-t-[28px] [-webkit-tap-highlight-color:transparent] sm:h-auto sm:max-h-[85vh] sm:rounded-[28px] ${
                 closing
                   ? 'motion-safe:animate-sheet-down sm:motion-safe:animate-dialog-out'
                   : 'motion-safe:animate-sheet-up sm:motion-safe:animate-dialog-in'
