@@ -10,9 +10,13 @@ import { ChevronLeftIcon, ChevronRightIcon } from './icons'
 export function CategoryPicker({
   value,
   onChange,
+  compact = false,
 }: {
   value: PostCategory | null
   onChange: (value: PostCategory | null) => void
+  // Compact drops the "Category" caption — the chips alone when vertical
+  // space is tight (e.g. inside the composer card).
+  compact?: boolean
 }) {
   const railRef = useRef<HTMLDivElement>(null)
   const [canLeft, setCanLeft] = useState(false)
@@ -38,8 +42,12 @@ export function CategoryPicker({
 
   return (
     <div>
-      <p className="text-[11px] font-medium uppercase tracking-wide text-neutral-400">Category</p>
-      <div className="relative mt-1.5">
+      {!compact && (
+        <p className="text-[11px] font-medium uppercase tracking-wide text-neutral-400">
+          Category
+        </p>
+      )}
+      <div className={`relative ${compact ? '' : 'mt-1.5'}`}>
         <div
           ref={railRef}
           onScroll={updateEdges}
@@ -55,7 +63,7 @@ export function CategoryPicker({
                 type="button"
                 aria-pressed={active}
                 onClick={() => onChange(c.value)}
-                className={`flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-all active:scale-95 ${
+                className={`flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-2 text-xs font-medium transition-all active:scale-95 sm:py-1.5 ${
                   active ? tint.chipActive : tint.chip
                 }`}
               >

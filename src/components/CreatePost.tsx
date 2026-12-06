@@ -8,7 +8,12 @@ import { Upload } from 'tus-js-client'
 import { createPost } from '@/actions/posts'
 import { updateDefaultPostVisibility } from '@/actions/users'
 import { createVideoUpload, discardVideo, markVideoUploaded } from '@/actions/videos'
-import { CATEGORY_TINTS, type PostCategory, postCategory } from '@/lib/categories'
+import {
+  CATEGORY_TINTS,
+  categorySpecialty,
+  type PostCategory,
+  postCategory,
+} from '@/lib/categories'
 import { toast } from '@/lib/events'
 import { compressImage, isMaybeImage } from '@/lib/image'
 import type { PostTagData, PostVisibility } from '@/lib/serialize'
@@ -261,6 +266,7 @@ export const CreatePost = memo(function CreatePost({
   }
 
   const categoryEntry = postCategory(category)
+  const hasSpecialty = Boolean(categorySpecialty(category))
   const audienceEntry = AUDIENCE.find((a) => a.value === visibility) ?? AUDIENCE[0]
 
   const remaining = MAX_CHARS - content.length
@@ -380,7 +386,7 @@ export const CreatePost = memo(function CreatePost({
             />
             <div
               {...sheetDrag}
-              className={`glass relative flex h-full w-full max-w-lg flex-col overflow-hidden rounded-t-[28px] sm:h-auto sm:max-h-[85vh] sm:rounded-[28px] ${
+              className={`glass relative flex h-full w-full max-w-lg touch-manipulation flex-col overflow-hidden rounded-t-[28px] pt-[env(safe-area-inset-top)] [-webkit-tap-highlight-color:transparent] sm:h-auto sm:max-h-[85vh] sm:rounded-[28px] sm:pt-0 ${
                 closing
                   ? 'motion-safe:animate-sheet-down sm:motion-safe:animate-dialog-out'
                   : 'motion-safe:animate-sheet-up sm:motion-safe:animate-dialog-in'
@@ -396,12 +402,12 @@ export const CreatePost = memo(function CreatePost({
                 {/* Header: Cancel / title / Post — iOS compose bar */}
                 <div
                   data-sheet-handle
-                  className="flex shrink-0 items-center justify-between border-b border-black/5 px-5 pb-3 pt-1 sm:pt-3"
+                  className="flex shrink-0 items-center justify-between border-b border-black/5 px-4 pb-3 pt-1 sm:px-5 sm:pt-3"
                 >
                   <button
                     type="button"
                     onClick={close}
-                    className="w-14 text-left text-[15px] text-neutral-500 transition-colors hover:text-neutral-800"
+                    className="w-14 py-1 text-left text-[15px] text-neutral-500 transition-colors hover:text-neutral-800"
                   >
                     Cancel
                   </button>
@@ -409,7 +415,7 @@ export const CreatePost = memo(function CreatePost({
                   <button
                     type="submit"
                     disabled={pending || !canPost || Boolean(video?.uploading)}
-                    className="btn-primary flex min-w-[76px] items-center justify-center gap-1.5 rounded-full px-4 py-1.5 text-sm"
+                    className="btn-primary flex min-w-[76px] items-center justify-center gap-1.5 rounded-full px-4 py-2 text-sm sm:py-1.5"
                   >
                     {pending && <Spinner className="h-3.5 w-3.5" />}
                     {pending ? 'Posting…' : 'Post'}
@@ -420,10 +426,10 @@ export const CreatePost = memo(function CreatePost({
                     region while the header and toolbar stay pinned. */}
                 <div
                   data-sheet-scroll
-                  className="min-h-0 flex-1 overflow-y-auto overscroll-none px-5 pb-4"
+                  className="min-h-0 flex-1 overflow-y-auto overscroll-none px-4 pb-3 sm:px-5 sm:pb-4"
                 >
                   {/* Identity row */}
-                  <div className="flex items-center gap-3 pt-4">
+                  <div className="flex items-center gap-3 pt-3 sm:pt-4">
                     <Avatar src={avatarUrl} name={name} />
                     <div className="min-w-0">
                       <p className="truncate text-[15px] font-semibold leading-tight">{name}</p>
@@ -433,7 +439,7 @@ export const CreatePost = memo(function CreatePost({
                         <button
                           type="button"
                           onClick={() => setAudienceOpen((v) => !v)}
-                          className="flex items-center gap-1 rounded-full bg-accent-500/10 py-1 pl-2.5 pr-2 text-xs font-medium text-accent-700 transition-colors hover:bg-accent-500/20 active:scale-95"
+                          className="flex items-center gap-1 rounded-full bg-accent-500/10 py-1.5 pl-2.5 pr-2 text-xs font-medium text-accent-700 transition-colors hover:bg-accent-500/20 active:scale-95 sm:py-1"
                         >
                           <audienceEntry.Icon className="h-3.5 w-3.5" />
                           {audienceEntry.label}
@@ -474,12 +480,17 @@ export const CreatePost = memo(function CreatePost({
                   {/* Composer card — textarea and attachments share one tinted
                     surface so the whole thing reads as a single unit */}
                   <div
-                    className={`mt-3 rounded-3xl border bg-white/80 transition-shadow focus-within:ring-4 focus-within:ring-accent-500/10 ${
+                    className={`mt-2.5 rounded-3xl border bg-white/80 transition-shadow focus-within:ring-4 focus-within:ring-accent-500/10 sm:mt-3 ${
                       categoryEntry
                         ? CATEGORY_TINTS[categoryEntry.tint].card
                         : 'border-neutral-200/60'
                     }`}
                   >
+                    <div className="px-3 pt-2.5">
+                      <CategoryPicker value={category} onChange={setCategory} compact />
+                    </div>
+                    <div aria-hidden className="mx-3 mt-1.5 border-t border-black/5" />
+
                     <textarea
                       name="content"
                       value={content}
@@ -499,7 +510,7 @@ export const CreatePost = memo(function CreatePost({
                       placeholder={(
                         categoryEntry?.prompt ?? "What's on your mind, {name}…"
                       ).replace('{name}', name.split(' ')[0])}
-                      className="field-sizing-content min-h-[110px] w-full resize-none bg-transparent px-4 pt-3.5 text-[15px] leading-relaxed outline-none placeholder:text-neutral-400"
+                      className="field-sizing-content min-h-[88px] w-full resize-none bg-transparent px-4 pt-2.5 text-base leading-relaxed caret-accent-500 outline-none placeholder:text-neutral-400 sm:min-h-[110px] sm:text-[15px]"
                     />
 
                     {video && (
@@ -589,6 +600,9 @@ export const CreatePost = memo(function CreatePost({
                     {/* Category specialty — poll options, mood chips, a
                         geo-tagged place, or a dedicated link, depending on
                         the picked category. */}
+                    {hasSpecialty && (
+                      <div aria-hidden className="mx-3 border-t border-black/5" />
+                    )}
                     <div className="px-3 pb-3">
                       <PostSpecialtyFields
                         category={category}
@@ -602,7 +616,7 @@ export const CreatePost = memo(function CreatePost({
 
                   {/* Tagged mutuals — removable chips, Facebook-style "with" */}
                   {tagged.length > 0 && (
-                    <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                    <div className="mt-2.5 flex flex-wrap items-center gap-1.5 sm:mt-3">
                       <span className="flex items-center gap-1 text-xs text-neutral-500">
                         <TagIcon className="h-3.5 w-3.5" /> with
                       </span>
@@ -612,7 +626,7 @@ export const CreatePost = memo(function CreatePost({
                           type="button"
                           onClick={() => toggleTag(user)}
                           title={`Untag ${user.name}`}
-                          className="flex items-center gap-1 rounded-full bg-accent-500/10 py-1 pl-2.5 pr-2 text-xs font-medium text-accent-700 transition-colors hover:bg-accent-500/20 active:scale-95"
+                          className="flex items-center gap-1 rounded-full bg-accent-500/10 py-1.5 pl-2.5 pr-2 text-xs font-medium text-accent-700 transition-colors hover:bg-accent-500/20 active:scale-95 sm:py-1"
                         >
                           {user.name}
                           <XIcon className="h-3 w-3 opacity-60" />
@@ -621,12 +635,8 @@ export const CreatePost = memo(function CreatePost({
                     </div>
                   )}
 
-                  <div className="mt-3">
-                    <CategoryPicker value={category} onChange={setCategory} />
-                  </div>
-
                   {error && (
-                    <p className="mt-3 rounded-xl bg-red-500/10 px-3 py-2 text-sm text-red-600">
+                    <p className="mt-2.5 rounded-xl bg-red-500/10 px-3 py-2 text-sm text-red-600 sm:mt-3">
                       {error}
                     </p>
                   )}
@@ -700,13 +710,13 @@ export const CreatePost = memo(function CreatePost({
                 {video && !video.uploading && video.videoId !== null && (
                   <input type="hidden" name="video" value={video.videoId} />
                 )}
-                <div className="flex shrink-0 items-center justify-between gap-3 border-t border-black/5 px-5 pb-5 pt-3 max-sm:pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+                <div className="flex shrink-0 items-center justify-between gap-3 border-t border-black/5 px-4 pb-5 pt-3 max-sm:pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-5">
                   <div className="flex items-center gap-2">
                     <label
                       aria-label={
                         images.length >= MAX_IMAGES ? `Max ${MAX_IMAGES} images` : 'Add images'
                       }
-                      className={`btn-accent-soft flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-transform active:scale-90 ${
+                      className={`btn-accent-soft flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-transform active:scale-90 sm:h-9 sm:w-9 ${
                         images.length >= MAX_IMAGES || video !== null
                           ? 'cursor-not-allowed opacity-40'
                           : 'cursor-pointer'
@@ -731,7 +741,7 @@ export const CreatePost = memo(function CreatePost({
                     </label>
                     <label
                       aria-label="Add video (max 256MB)"
-                      className={`btn-accent-soft flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-transform active:scale-90 ${
+                      className={`btn-accent-soft flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-transform active:scale-90 sm:h-9 sm:w-9 ${
                         images.length > 0 || video !== null
                           ? 'cursor-not-allowed opacity-40'
                           : 'cursor-pointer'
@@ -756,7 +766,7 @@ export const CreatePost = memo(function CreatePost({
                       onClick={() => setTagOpen(true)}
                       aria-label="Tag mutuals"
                       title="Tag mutuals"
-                      className={`btn-accent-soft flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-transform active:scale-90 ${
+                      className={`btn-accent-soft flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-transform active:scale-90 sm:h-9 sm:w-9 ${
                         tagged.length > 0 ? 'text-accent-700' : ''
                       }`}
                     >

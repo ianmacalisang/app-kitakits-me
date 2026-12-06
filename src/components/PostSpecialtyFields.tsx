@@ -74,7 +74,7 @@ export function PostSpecialtyFields({
                 type="button"
                 aria-pressed={active}
                 onClick={() => onChangeAction({ mood: active ? null : m.value })}
-                className={`flex items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-medium transition-all active:scale-95 ${
+                className={`flex items-center gap-1 rounded-full border px-3 py-2 text-xs font-medium transition-all active:scale-95 sm:py-1.5 ${
                   active ? tints.chipActive : tints.chip
                 }`}
               >
@@ -97,6 +97,7 @@ export function PostSpecialtyFields({
           placeholder={spec.placeholder}
           label={spec.label}
           osmTags={spec.tags}
+          accentClass={tints.icon}
         />
       </div>
     )
@@ -109,6 +110,7 @@ export function PostSpecialtyFields({
           value={values.meme}
           onChangeAction={(meme) => onChangeAction({ meme })}
           label={spec.label}
+          accentClass={tints.icon}
         />
       </div>
     )
@@ -121,6 +123,7 @@ export function PostSpecialtyFields({
           value={values.track}
           onChangeAction={(track) => onChangeAction({ track })}
           label={spec.label}
+          accentClass={tints.icon}
         />
       </div>
     )
@@ -140,7 +143,7 @@ export function PostSpecialtyFields({
             onChange={(e) => onChangeAction({ link: e.target.value })}
             placeholder={spec.placeholder}
             maxLength={500}
-            className="w-full rounded-xl border border-black/10 bg-white/80 py-2 pl-9 pr-3 text-sm outline-none transition-shadow placeholder:text-neutral-400 focus:ring-2 focus:ring-accent-500/20"
+            className="w-full rounded-xl border border-black/10 bg-white/80 py-2 pl-9 pr-3 text-base outline-none transition-all placeholder:text-neutral-400 focus:border-accent-400 focus:bg-white/90 focus:ring-4 focus:ring-accent-500/10 sm:text-sm"
           />
         </div>
       </div>
@@ -185,7 +188,7 @@ export function PostSpecialtyFields({
   return (
     <div className="mt-3">
       <p className="flex items-center gap-1 text-[11px] font-medium uppercase tracking-wide text-neutral-400">
-        <Icon className="h-3 w-3" />
+        <Icon className={`h-3 w-3 ${tints.icon}`} />
         {spec.label}
         {spec.hint && <span className="normal-case tracking-normal">— {spec.hint}</span>}
       </p>
@@ -197,7 +200,7 @@ export function PostSpecialtyFields({
               onChange={(e) => setOption(i, e.target.value)}
               placeholder={`Option ${i + 1}`}
               maxLength={POLL_OPTION_MAX}
-              className="w-full rounded-xl border border-black/10 bg-white/80 py-2 pl-3 pr-9 text-sm outline-none transition-shadow placeholder:text-neutral-400 focus:ring-2 focus:ring-accent-500/20"
+              className="w-full rounded-xl border border-black/10 bg-white/80 py-2 pl-3 pr-9 text-base outline-none transition-all placeholder:text-neutral-400 focus:border-accent-400 focus:bg-white/90 focus:ring-4 focus:ring-accent-500/10 sm:text-sm"
             />
             {rows > 2 && (
               <button
@@ -216,7 +219,7 @@ export function PostSpecialtyFields({
         <button
           type="button"
           onClick={addOption}
-          className="mt-1.5 flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium text-neutral-600 transition-colors hover:bg-black/5 active:scale-95"
+          className="mt-1.5 flex items-center gap-1 rounded-full px-2.5 py-1.5 text-xs font-medium text-neutral-600 transition-colors hover:bg-black/5 active:scale-95 sm:py-1"
         >
           <PlusIcon className="h-3.5 w-3.5" /> Add option
         </button>

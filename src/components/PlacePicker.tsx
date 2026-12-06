@@ -47,6 +47,7 @@ export function PlacePicker({
   placeholder = 'Saan? Search a place…',
   label = 'Place',
   osmTags,
+  accentClass = 'text-emerald-600',
 }: {
   value: PlaceData | null
   onChangeAction: (place: PlaceData | null) => void
@@ -55,6 +56,9 @@ export function PlacePicker({
   // Photon `osm_tag` filters — each is OR'd, e.g. Food trip limits hits to
   // restaurants/cafes instead of any place.
   osmTags?: readonly string[]
+  // Dropdown accent — the caller passes the active category's tint so the
+  // results list matches the composer's card.
+  accentClass?: string
 }) {
   const [results, setResults] = useState<PhotonFeature[]>([])
   const [searching, setSearching] = useState(false)
@@ -129,6 +133,11 @@ export function PlacePicker({
       <div className="relative mt-1.5">
         <MapPinIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
         <input
+          type="search"
+          enterKeyHint="search"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
           value={query}
           onChange={(e) => {
             const text = e.target.value
@@ -138,7 +147,7 @@ export function PlacePicker({
           onFocus={() => results.length > 0 && setOpen(true)}
           placeholder={placeholder}
           maxLength={160}
-          className="w-full rounded-xl border border-black/10 bg-white/80 py-2 pl-9 pr-9 text-sm outline-none transition-shadow placeholder:text-neutral-400 focus:ring-2 focus:ring-accent-500/20"
+          className="w-full rounded-xl border border-black/10 bg-white/80 py-2 pl-9 pr-9 text-base outline-none transition-all placeholder:text-neutral-400 focus:border-accent-400 focus:bg-white/90 focus:ring-4 focus:ring-accent-500/10 sm:text-sm"
         />
         {searching ? (
           <span className="absolute right-3 top-1/2 -translate-y-1/2">
@@ -169,7 +178,7 @@ export function PlacePicker({
                 onClick={() => pick(f)}
                 className="flex w-full items-start gap-2.5 rounded-xl px-3 py-2 text-left transition-colors hover:bg-white/70"
               >
-                <MapPinIcon className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                <MapPinIcon className={`mt-0.5 h-4 w-4 shrink-0 ${accentClass}`} />
                 <span className="min-w-0">
                   <span className="block truncate text-sm font-medium">
                     {f.properties.name}
@@ -180,6 +189,14 @@ export function PlacePicker({
                 </span>
               </button>
             ))}
+          </div>
+        )}
+        {open && !searching && !pinned && results.length === 0 && query.trim().length >= MIN_QUERY && (
+          <div className="glass-pop absolute left-0 right-0 top-full z-20 mt-1 rounded-2xl p-1.5 motion-safe:animate-menu-pop">
+            <p className="flex items-center gap-2 px-3 py-2.5 text-sm text-neutral-500">
+              <MapPinIcon className={`h-4 w-4 shrink-0 ${accentClass}`} />
+              No places found
+            </p>
           </div>
         )}
       </div>

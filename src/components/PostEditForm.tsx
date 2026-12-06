@@ -409,20 +409,21 @@ export function PostEditForm({
   const kept = initialImages.filter((i) => keptIds.includes(i.id))
   const audienceEntry = AUDIENCE.find((a) => a.value === visibility) ?? AUDIENCE[0]
   const categoryEntry = postCategory(category)
+  const hasSpecialty = Boolean(categorySpecialty(category))
   const remaining = MAX_CHARS - content.length
   const fill = Math.min(1, content.length / MAX_CHARS)
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {/* Scrollable body — same layout rhythm as the composer */}
-      <div data-sheet-scroll className="min-h-0 flex-1 overflow-y-auto overscroll-none px-5 pb-4">
+      <div data-sheet-scroll className="min-h-0 flex-1 overflow-y-auto overscroll-none px-4 pb-3 sm:px-5 sm:pb-4">
         {/* Audience picker — compact dropdown instead of the pill row that
             overflowed the sheet on phone widths */}
-        <div ref={audienceRef} className="relative mt-4 w-fit">
+        <div ref={audienceRef} className="relative mt-3 w-fit sm:mt-4">
           <button
             type="button"
             onClick={() => setAudienceOpen((v) => !v)}
-            className="flex items-center gap-1 rounded-full bg-accent-500/10 py-1 pl-2.5 pr-2 text-xs font-medium text-accent-700 transition-colors hover:bg-accent-500/20 active:scale-95"
+            className="flex items-center gap-1 rounded-full bg-accent-500/10 py-1.5 pl-2.5 pr-2 text-xs font-medium text-accent-700 transition-colors hover:bg-accent-500/20 active:scale-95 sm:py-1"
           >
             <audienceEntry.Icon className="h-3.5 w-3.5" />
             {audienceEntry.label}
@@ -464,10 +465,15 @@ export function PostEditForm({
         {/* Composer card — textarea and attachments share one tinted surface
             so the whole thing reads as a single unit */}
         <div
-          className={`mt-3 rounded-3xl border bg-white/80 transition-shadow focus-within:ring-4 focus-within:ring-accent-500/10 ${
+          className={`mt-2.5 rounded-3xl border bg-white/80 transition-shadow focus-within:ring-4 focus-within:ring-accent-500/10 sm:mt-3 ${
             categoryEntry ? CATEGORY_TINTS[categoryEntry.tint].card : 'border-neutral-200/60'
           }`}
         >
+          <div className="px-3 pt-2.5">
+            <CategoryPicker value={category} onChange={setCategory} compact />
+          </div>
+          <div aria-hidden className="mx-3 mt-1.5 border-t border-black/5" />
+
           <textarea
             value={content}
             onChange={(e) => setContent(e.target.value)}
@@ -479,7 +485,7 @@ export function PostEditForm({
             maxLength={MAX_CHARS}
             autoFocus
             placeholder="What's on your mind?"
-            className="field-sizing-content min-h-[110px] w-full resize-none bg-transparent px-4 pt-3.5 text-[15px] leading-relaxed outline-none placeholder:text-neutral-400"
+            className="field-sizing-content min-h-[88px] w-full resize-none bg-transparent px-4 pt-2.5 text-base leading-relaxed caret-accent-500 outline-none placeholder:text-neutral-400 sm:min-h-[110px] sm:text-[15px]"
           />
 
           {/* Attached video — kept unless removed */}
@@ -619,6 +625,7 @@ export function PostEditForm({
 
           {/* Category specialty — same widgets as the composer; polls freeze
               once votes exist. */}
+          {hasSpecialty && <div aria-hidden className="mx-3 border-t border-black/5" />}
           <div className="px-3 pb-3">
             <PostSpecialtyFields
               category={category}
@@ -631,7 +638,7 @@ export function PostEditForm({
 
         {/* Tagged mutuals — removable chips, same "with" treatment as the composer */}
         {tagged.length > 0 && (
-          <div className="mt-3 flex flex-wrap items-center gap-1.5">
+          <div className="mt-2.5 flex flex-wrap items-center gap-1.5 sm:mt-3">
             <span className="flex items-center gap-1 text-xs text-neutral-500">
               <TagIcon className="h-3.5 w-3.5" /> with
             </span>
@@ -641,7 +648,7 @@ export function PostEditForm({
                 type="button"
                 onClick={() => toggleTag(user)}
                 title={`Untag ${user.name}`}
-                className="flex items-center gap-1 rounded-full bg-accent-500/10 py-1 pl-2.5 pr-2 text-xs font-medium text-accent-700 transition-colors hover:bg-accent-500/20 active:scale-95"
+                className="flex items-center gap-1 rounded-full bg-accent-500/10 py-1.5 pl-2.5 pr-2 text-xs font-medium text-accent-700 transition-colors hover:bg-accent-500/20 active:scale-95 sm:py-1"
               >
                 {user.name}
                 <XIcon className="h-3 w-3 opacity-60" />
@@ -650,22 +657,20 @@ export function PostEditForm({
           </div>
         )}
 
-        <div className="mt-3">
-          <CategoryPicker value={category} onChange={setCategory} />
-        </div>
-
         {error && (
-          <p className="mt-3 rounded-xl bg-red-500/10 px-3 py-2 text-sm text-red-600">{error}</p>
+          <p className="mt-2.5 rounded-xl bg-red-500/10 px-3 py-2 text-sm text-red-600 sm:mt-3">
+            {error}
+          </p>
         )}
       </div>
 
       {/* Bottom toolbar — pinned above the keyboard and the gesture bar
           instead of scrolling away with the content, same as the composer */}
-      <div className="flex shrink-0 items-center justify-between gap-3 border-t border-black/5 px-5 pb-5 pt-3 max-sm:pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+      <div className="flex shrink-0 items-center justify-between gap-3 border-t border-black/5 px-4 pb-5 pt-3 max-sm:pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-5">
         <div className="flex items-center gap-2">
           <label
             aria-label={total >= MAX_IMAGES ? `Max ${MAX_IMAGES} images` : 'Add images'}
-            className={`btn-accent-soft flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-transform active:scale-90 ${
+            className={`btn-accent-soft flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-transform active:scale-90 sm:h-9 sm:w-9 ${
               total >= MAX_IMAGES || hasVideo ? 'cursor-not-allowed opacity-40' : 'cursor-pointer'
             }`}
             title={total >= MAX_IMAGES ? `Max ${MAX_IMAGES} images` : 'Add images'}
@@ -686,7 +691,7 @@ export function PostEditForm({
           </label>
           <label
             aria-label="Add video (max 256MB)"
-            className={`btn-accent-soft flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-transform active:scale-90 ${
+            className={`btn-accent-soft flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-transform active:scale-90 sm:h-9 sm:w-9 ${
               total > 0 || hasVideo ? 'cursor-not-allowed opacity-40' : 'cursor-pointer'
             }`}
             title="Add video (max 256MB)"
@@ -709,7 +714,7 @@ export function PostEditForm({
             onClick={() => setTagOpen(true)}
             aria-label="Tag mutuals"
             title="Tag mutuals"
-            className={`btn-accent-soft flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-transform active:scale-90 ${
+            className={`btn-accent-soft flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-transform active:scale-90 sm:h-9 sm:w-9 ${
               tagged.length > 0 ? 'text-accent-700' : ''
             }`}
           >
