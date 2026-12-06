@@ -177,6 +177,27 @@ export function PlaceEmbed({
   return hasMap ? <PostPlaceMap place={place} overlay={card} /> : <div className="mt-2">{card}</div>
 }
 
+// A mood pick — the Feels specialty: a quiet neutral strip, beating emoji
+// next to the mood label.
+export function MoodEmbed({ mood, content }: { mood: string; content?: string | null }) {
+  return (
+    <div className="mt-2 rounded-xl bg-black/[0.04] px-3 py-2.5 dark:bg-white/[0.06]">
+      <div className="flex items-center gap-2.5">
+        <MoodGlyph mood={mood} className="h-8 w-8 shrink-0 motion-safe:animate-heart-pop text-neutral-400" />
+        <div className="min-w-0">
+          <p className="text-[10px] font-medium uppercase tracking-widest text-neutral-400">
+            Feeling
+          </p>
+          <p className="truncate text-base font-bold leading-tight text-neutral-800 dark:text-neutral-100">
+            {postMoodLabel(mood) ?? mood}
+          </p>
+        </div>
+      </div>
+      {content && <ExpandableText content={content} className="mt-2 text-sm" />}
+    </div>
+  )
+}
+
 // A song pick — plays the 30s preview inline. The mp3 URL is signed with a
 // short expiry, so it's fetched lazily on first play instead of being stored.
 export function TrackEmbed({ track }: { track: TrackData }) {
@@ -666,7 +687,7 @@ export const PostCard = memo(function PostCard({
             </Link>
             <CategoryChip category={post.sharedPost.category} className="shrink-0" />
           </div>
-          {post.sharedPost.content && (
+          {post.sharedPost.content && !post.sharedPost.mood && (
             <ExpandableText content={post.sharedPost.content} className="mt-2 text-sm" />
           )}
           {post.sharedPost.imageUrls.length > 0 && <PostImages urls={post.sharedPost.imageUrls} />}
@@ -677,10 +698,7 @@ export const PostCard = memo(function PostCard({
           {/* The original's specialty data rides along on shares — votes land
               on the original post's id. */}
           {post.sharedPost.mood && (
-            <p className="mt-2 flex items-center gap-1.5 text-xs text-neutral-500">
-              <MoodGlyph mood={post.sharedPost.mood} className="h-3.5 w-3.5 shrink-0" />{' '}
-              feeling {postMoodLabel(post.sharedPost.mood)}
-            </p>
+            <MoodEmbed mood={post.sharedPost.mood} content={post.sharedPost.content} />
           )}
           {post.sharedPost.place && (
             <PlaceEmbed
@@ -702,19 +720,16 @@ export const PostCard = memo(function PostCard({
         </div>
       ) : (
         <>
-          {post.content && <ExpandableText content={post.content} className="mt-3 text-sm" />}
+          {post.content && !post.mood && (
+            <ExpandableText content={post.content} className="mt-3 text-sm" />
+          )}
 
           {post.linkPreview && <LinkPreviewCard link={post.linkPreview} className="mt-3" />}
           {imageUrls.length > 0 && <PostImages urls={imageUrls} />}
           {post.video && <PostVideo video={post.video} />}
 
           {/* Category specialties — mood badge, place + directions map, votable poll. */}
-          {post.mood && (
-            <p className="mt-2 flex items-center gap-1.5 text-xs text-neutral-500">
-              <MoodGlyph mood={post.mood} className="h-3.5 w-3.5 shrink-0" /> feeling{' '}
-              {postMoodLabel(post.mood)}
-            </p>
-          )}
+          {post.mood && <MoodEmbed mood={post.mood} content={post.content} />}
           {post.place && (
             <PlaceEmbed
               place={post.place}

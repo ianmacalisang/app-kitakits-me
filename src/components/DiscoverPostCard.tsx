@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { memo, useCallback, useRef, useState } from 'react'
 
-import { CATEGORY_TINTS, postCategory, postMoodLabel } from '@/lib/categories'
+import { CATEGORY_TINTS, postCategory } from '@/lib/categories'
 import { toCdnUrl } from '@/lib/cdn'
 import type { PostCardData } from '@/lib/serialize'
 
@@ -17,7 +17,7 @@ import { ImageLightbox } from './ImageLightbox'
 import { LikeButton } from './LikeButton'
 import { LinkPreviewCard } from './LinkPreviewCard'
 import { NsfwGate } from './NsfwGate'
-import { MemeEmbed, MoodGlyph, PlaceEmbed, TrackEmbed } from './PostCard'
+import { MemeEmbed, MoodEmbed, PlaceEmbed, TrackEmbed } from './PostCard'
 import { PollBlock } from './PollBlock'
 import { PostVideo } from './PostVideo'
 import { RelativeTime } from './RelativeTime'
@@ -121,12 +121,7 @@ export function SpecialtyEmbeds({
   const entry = postCategory(post.category)
   return (
     <>
-      {post.mood && (
-        <p className="mt-2 flex items-center gap-1.5 text-xs text-neutral-500">
-          <MoodGlyph mood={post.mood} className="h-3.5 w-3.5 shrink-0" /> feeling{' '}
-          {postMoodLabel(post.mood)}
-        </p>
-      )}
+      {post.mood && <MoodEmbed mood={post.mood} content={post.content} />}
       {post.place && (
         <PlaceEmbed
           place={post.place}
@@ -328,7 +323,7 @@ function PhotoCard({ post, cardTint }: { post: PostCardData; cardTint: string })
 
       {/* Caption + timestamp — no action row on the public page */}
       <div className="px-4 pb-4 pt-3">
-        {post.content && (
+        {post.content && !post.mood && (
           <p className="line-clamp-3 wrap-break-word whitespace-pre-wrap text-sm leading-snug">
             <Link
               href={`/@${post.authorUsername}`}
@@ -389,7 +384,7 @@ function QuoteCard({ post, cardTint }: { post: PostCardData; cardTint: string })
         {post.category && <CategoryChip category={post.category} className="shrink-0" />}
       </div>
 
-      {post.content && (
+      {post.content && !post.mood && (
         <div className="mt-3.5">
           <TestimonialQuote content={<TagText content={post.content} />} />
         </div>
