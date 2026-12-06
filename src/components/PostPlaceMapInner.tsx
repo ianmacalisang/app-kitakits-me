@@ -2,6 +2,7 @@
 
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
+import type { ReactNode } from 'react'
 import { MapContainer, Marker, TileLayer } from 'react-leaflet'
 
 import type { PlaceData } from '@/lib/serialize'
@@ -19,23 +20,37 @@ const pinIcon = L.divIcon({
   iconAnchor: [15, 28],
 })
 
-export default function PostPlaceMapInner({ place }: { place: PlaceData }) {
+export default function PostPlaceMapInner({
+  place,
+  overlay,
+}: {
+  place: PlaceData
+  overlay?: ReactNode
+}) {
   const lat = place.lat as number
   const lon = place.lon as number
 
   return (
     <div className="mt-2">
-      <div className="overflow-hidden rounded-2xl border border-black/5">
+      <div className="relative overflow-hidden rounded-2xl border border-black/5">
         <MapContainer
           center={[lat, lon]}
           zoom={15}
+          dragging={false}
+          touchZoom={false}
+          doubleClickZoom={false}
           scrollWheelZoom={false}
+          boxZoom={false}
+          keyboard={false}
           attributionControl={false}
           className="h-44 w-full"
         >
           <TileLayer url={OSM_TILES} />
           <Marker position={[lat, lon]} icon={pinIcon} />
         </MapContainer>
+        {/* Above Leaflet's top/control panes (z-index 1000) so the card
+            floats over the map surface. */}
+        {overlay && <div className="absolute inset-x-2 bottom-2 z-[1000]">{overlay}</div>}
       </div>
       {place.label && (
         <p className="mt-1.5 truncate text-xs text-neutral-500">{place.label}</p>

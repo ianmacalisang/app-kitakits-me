@@ -88,9 +88,10 @@ export function MoodGlyph({ mood, className }: { mood: string; className?: strin
 
 // A 9GAG pick — animated memes play inline as a muted looping mp4 (GIF-style);
 // still memes render the image. Embedded, not linked out.
-export function MemeEmbed({ meme }: { meme: MemeData }) {
+export function MemeEmbed({ meme, compact = false }: { meme: MemeData; compact?: boolean }) {
   const imageSrc = toCdnUrl(meme.imageUrl) ?? meme.imageUrl
   const videoSrc = meme.videoUrl ? (toCdnUrl(meme.videoUrl) ?? meme.videoUrl) : undefined
+  const mediaClass = compact ? 'max-h-36 w-full object-contain' : 'max-h-96 w-full object-contain'
   return (
     <div className="mt-2 overflow-hidden rounded-2xl border border-black/10 bg-neutral-950">
       {videoSrc ? (
@@ -101,19 +102,16 @@ export function MemeEmbed({ meme }: { meme: MemeData }) {
           muted
           loop
           playsInline
-          className="max-h-96 w-full object-contain"
+          className={mediaClass}
         />
       ) : (
         <BlurImage
           src={imageSrc}
           alt={meme.title || 'Meme'}
           referrerPolicy="no-referrer"
-          className="max-h-96 w-full object-contain"
+          className={mediaClass}
         />
       )}
-      <p className="bg-black/40 px-3 py-1.5 text-xs text-white/80">
-        {meme.title || 'Meme'} · 9GAG
-      </p>
     </div>
   )
 }
@@ -148,35 +146,35 @@ export function PlaceEmbed({
 
   const Icon = category === 'food' ? UtensilsIcon : MapPinIcon
   const eyebrow = category === 'food' ? 'Kain tayo sa' : category === 'gala' ? 'Gala sa' : null
-  return (
-    <div className="mt-2">
-      <div className={`rounded-2xl border px-3 py-2.5 ${tints.card}`}>
-        <div className="flex items-center gap-2.5">
-          <span
-            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border ${tints.chip}`}
-          >
-            <Icon className="h-4 w-4" />
-          </span>
-          <div className="min-w-0 flex-1">
-            {eyebrow && (
-              <p className="text-[10px] font-medium uppercase tracking-wide text-neutral-400">
-                {eyebrow}
-              </p>
-            )}
-            <p className="truncate text-sm font-semibold leading-tight">{place.name}</p>
-          </div>
-          {typeChip}
+  const card = (
+    <div className={`rounded-2xl px-3 py-2.5 ${hasMap ? 'glass' : `border ${tints.card}`}`}>
+      <div className="flex items-center gap-2.5">
+        <span
+          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border ${tints.chip}`}
+        >
+          <Icon className="h-4 w-4" />
+        </span>
+        <div className="min-w-0 flex-1">
+          {eyebrow && (
+            <p className="text-[10px] font-medium uppercase tracking-wide text-neutral-400">
+              {eyebrow}
+            </p>
+          )}
+          <p className="truncate text-sm font-semibold leading-tight">{place.name}</p>
         </div>
-        {!hasMap && place.label && (
-          <p className="mt-1.5 flex items-center gap-1 truncate pl-[46px] text-xs text-neutral-500">
-            <MapPinIcon className="h-3 w-3 shrink-0 text-neutral-400" />
-            {place.label}
-          </p>
-        )}
+        {typeChip}
       </div>
-      <PostPlaceMap place={place} />
+      {!hasMap && place.label && (
+        <p className="mt-1.5 flex items-center gap-1 truncate pl-[46px] text-xs text-neutral-500">
+          <MapPinIcon className="h-3 w-3 shrink-0 text-neutral-400" />
+          {place.label}
+        </p>
+      )}
     </div>
   )
+  // With coordinates the card floats over the map's bottom edge on glass;
+  // without a map it's the whole embed.
+  return hasMap ? <PostPlaceMap place={place} overlay={card} /> : <div className="mt-2">{card}</div>
 }
 
 // A song pick — plays the 30s preview inline. The mp3 URL is signed with a

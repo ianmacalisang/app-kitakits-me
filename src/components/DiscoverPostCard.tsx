@@ -111,7 +111,13 @@ function ActionRail({
 // the in-app PostCard renders, so specialty posts don't degrade to plain
 // text on public surfaces. Discover excludes shared posts, so only the
 // post's own fields matter.
-function SpecialtyEmbeds({ post }: { post: PostCardData }) {
+export function SpecialtyEmbeds({
+  post,
+  compact = false,
+}: {
+  post: PostCardData
+  compact?: boolean
+}) {
   const entry = postCategory(post.category)
   return (
     <>
@@ -128,7 +134,7 @@ function SpecialtyEmbeds({ post }: { post: PostCardData }) {
           category={post.category}
         />
       )}
-      {post.meme && <MemeEmbed meme={post.meme} />}
+      {post.meme && <MemeEmbed meme={post.meme} compact={compact} />}
       {post.track && <TrackEmbed track={post.track} />}
       {post.poll && (
         <PollBlock

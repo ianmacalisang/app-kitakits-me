@@ -36,6 +36,7 @@ import {
   UsersIcon,
   XIcon,
 } from '@/components/icons'
+import { SpecialtyEmbeds } from '@/components/DiscoverPostCard'
 import { InView } from '@/components/InView'
 import { LandingUserSearch } from '@/components/LandingUserSearch'
 import { LegalLink } from '@/components/LegalLink'
@@ -573,6 +574,7 @@ function MarqueePostCard({ post }: { post: PostCardData }) {
   const entry = postCategory(post.category)
   const tint = entry ? CATEGORY_TINTS[entry.tint].card : ''
   const image = post.images[0]
+  const hasSpecialty = !!(post.mood || post.place || post.meme || post.track || post.poll)
   return (
     <article
       className={`glass flex h-72 w-64 shrink-0 select-none flex-col overflow-hidden rounded-3xl p-4 sm:w-72 ${tint}`}
@@ -603,6 +605,7 @@ function MarqueePostCard({ post }: { post: PostCardData }) {
               className="absolute inset-0 h-full w-full object-cover"
             />
           </div>
+          <SpecialtyEmbeds post={post} compact />
         </>
       ) : post.video ? (
         <>
@@ -625,11 +628,19 @@ function MarqueePostCard({ post }: { post: PostCardData }) {
               </span>
             </span>
           </div>
+          <SpecialtyEmbeds post={post} compact />
         </>
       ) : (
-        <p className="mt-3 line-clamp-6 whitespace-pre-wrap text-sm leading-relaxed text-neutral-700">
-          {post.content}
-        </p>
+        <>
+          <p
+            className={`mt-3 whitespace-pre-wrap text-sm leading-relaxed text-neutral-700 ${
+              hasSpecialty ? 'line-clamp-3' : 'line-clamp-6'
+            }`}
+          >
+            {post.content}
+          </p>
+          <SpecialtyEmbeds post={post} compact />
+        </>
       )}
       <div className="mt-auto flex items-center gap-4 border-t border-black/5 pt-3 text-xs font-medium text-neutral-400">
         <span className={`flex items-center gap-1.5 ${post.likeCount > 0 ? 'text-rose-500' : ''}`}>

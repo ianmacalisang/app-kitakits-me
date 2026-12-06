@@ -1,6 +1,7 @@
 'use client'
 
 import dynamic from 'next/dynamic'
+import type { ReactNode } from 'react'
 
 import type { PlaceData } from '@/lib/serialize'
 
@@ -13,7 +14,7 @@ const Inner = dynamic(() => import('./PostPlaceMapInner'), {
   ),
 })
 
-export function PostPlaceMap({ place }: { place: PlaceData }) {
+export function PostPlaceMap({ place, overlay }: { place: PlaceData; overlay?: ReactNode }) {
   if (place.lat == null || place.lon == null) return null
-  return <Inner place={place} />
+  return <Inner place={place} overlay={overlay} />
 }
