@@ -56,6 +56,7 @@ import {
   TagIcon,
   TrashIcon,
   UsersIcon,
+  UtensilsIcon,
 } from './icons'
 import { ExpandableText } from './ExpandableText'
 import { LikeButton } from './LikeButton'
@@ -86,17 +87,12 @@ function MoodGlyph({ mood, className }: { mood: string; className?: string }) {
 }
 
 // A 9GAG pick — animated memes play inline as a muted looping mp4 (GIF-style);
-// still memes render the image. Both link out to the original 9GAG post.
+// still memes render the image. Embedded, not linked out.
 function MemeEmbed({ meme }: { meme: MemeData }) {
   const imageSrc = toCdnUrl(meme.imageUrl) ?? meme.imageUrl
   const videoSrc = meme.videoUrl ? (toCdnUrl(meme.videoUrl) ?? meme.videoUrl) : undefined
   return (
-    <a
-      href={meme.url}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="mt-2 block overflow-hidden rounded-2xl border border-black/10 bg-neutral-950 transition-opacity hover:opacity-95"
-    >
+    <div className="mt-2 overflow-hidden rounded-2xl border border-black/10 bg-neutral-950">
       {videoSrc ? (
         <video
           src={videoSrc}
@@ -118,7 +114,7 @@ function MemeEmbed({ meme }: { meme: MemeData }) {
       <p className="bg-black/40 px-3 py-1.5 text-xs text-white/80">
         {meme.title || 'Meme'} · 9GAG
       </p>
-    </a>
+    </div>
   )
 }
 
@@ -126,33 +122,56 @@ function MemeEmbed({ meme }: { meme: MemeData }) {
 const placeTypeLabel = (type: string) =>
   type.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase())
 
-// Food trip/Gala place card — a tinted surface with a pin badge, the venue
-// name and (for text-only places) its address, plus the venue-type chip.
-// Pinned places get the directions map below; the address line lives in the
-// map footer then, so it's only shown here when there's no map.
-function PlaceEmbed({ place, tint }: { place: PlaceData; tint: CategoryTint }) {
+// Food trip/Gala place cards — a tinted surface with a category icon badge
+// (utensils for Food trip, pin for Gala), an eyebrow label, the venue name,
+// and the venue-type chip. Text-only places show the address here; pinned
+// places get the directions map below, which carries the address in its
+// footer then.
+function PlaceEmbed({
+  place,
+  tint,
+  category,
+}: {
+  place: PlaceData
+  tint: CategoryTint
+  category: string | null | undefined
+}) {
   const tints = CATEGORY_TINTS[tint]
   const hasMap = place.lat != null && place.lon != null
+  const typeChip = place.type && (
+    <span
+      className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${tints.chip}`}
+    >
+      {placeTypeLabel(place.type)}
+    </span>
+  )
+
+  const Icon = category === 'food' ? UtensilsIcon : MapPinIcon
+  const eyebrow = category === 'food' ? 'Kain tayo sa' : category === 'gala' ? 'Gala sa' : null
   return (
     <div className="mt-2">
-      <div className={`flex items-center gap-2.5 rounded-2xl border px-3 py-2.5 ${tints.card}`}>
-        <span
-          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border ${tints.chip}`}
-        >
-          <MapPinIcon className="h-4 w-4" />
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold">{place.name}</p>
-          {!hasMap && place.label && (
-            <p className="truncate text-xs text-neutral-500">{place.label}</p>
-          )}
-        </div>
-        {place.type && (
+      <div className={`rounded-2xl border px-3 py-2.5 ${tints.card}`}>
+        <div className="flex items-center gap-2.5">
           <span
-            className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${tints.chip}`}
+            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border ${tints.chip}`}
           >
-            {placeTypeLabel(place.type)}
+            <Icon className="h-4 w-4" />
           </span>
+          <div className="min-w-0 flex-1">
+            {eyebrow && (
+              <p className="text-[10px] font-medium uppercase tracking-wide text-neutral-400">
+                {eyebrow}
+              </p>
+            )}
+            <p className="truncate text-sm font-semibold leading-tight">{place.name}</p>
+          </div>
+          {typeChip}
+        </div>
+        {!hasMap && place.label && (
+          <p className="mt-1.5 flex items-center gap-1 truncate pl-[46px] text-xs text-neutral-500">
+            <MapPinIcon className="h-3 w-3 shrink-0 text-neutral-400" />
+            {place.label}
+          </p>
         )}
       </div>
       <PostPlaceMap place={place} />
@@ -223,18 +242,13 @@ function TrackEmbed({ track }: { track: TrackData }) {
             )}
           </span>
         </button>
-        <a
-          href={track.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="min-w-0 flex-1"
-        >
+        <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium">{track.title}</p>
           <p className="truncate text-xs text-neutral-500">
             {track.artist}
             {' · '}30s preview · Deezer
           </p>
-        </a>
+        </div>
         <MusicIcon className="h-4 w-4 shrink-0 text-violet-500" />
       </div>
       {(playing || progress > 0) && (
@@ -658,7 +672,11 @@ export const PostCard = memo(function PostCard({
             </p>
           )}
           {post.sharedPost.place && (
-            <PlaceEmbed place={post.sharedPost.place} tint={sharedEntry?.tint ?? 'emerald'} />
+            <PlaceEmbed
+              place={post.sharedPost.place}
+              tint={sharedEntry?.tint ?? 'emerald'}
+              category={post.sharedPost.category}
+            />
           )}
           {post.sharedPost.meme && <MemeEmbed meme={post.sharedPost.meme} />}
           {post.sharedPost.track && <TrackEmbed track={post.sharedPost.track} />}
@@ -687,7 +705,11 @@ export const PostCard = memo(function PostCard({
             </p>
           )}
           {post.place && (
-            <PlaceEmbed place={post.place} tint={categoryEntry?.tint ?? 'orange'} />
+            <PlaceEmbed
+              place={post.place}
+              tint={categoryEntry?.tint ?? 'orange'}
+              category={post.category}
+            />
           )}
           {post.meme && <MemeEmbed meme={post.meme} />}
           {post.track && <TrackEmbed track={post.track} />}
