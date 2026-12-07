@@ -610,6 +610,7 @@ export const CreatePost = memo(function CreatePost({
                         onChangeAction={(patch) =>
                           setSpecialty((s) => ({ ...s, ...patch }))
                         }
+                        popupSearch
                       />
                     </div>
                   </div>
@@ -648,6 +649,8 @@ export const CreatePost = memo(function CreatePost({
                 <input type="hidden" name="category" value={category ?? ''} />
                 <input type="hidden" name="tagged" value={tagged.map((u) => u.id).join(',')} />
                 {specialty.mood && <input type="hidden" name="mood" value={specialty.mood} />}
+                {specialty.heat && <input type="hidden" name="heat" value={specialty.heat} />}
+                {specialty.verdict && <input type="hidden" name="verdict" value="1" />}
                 {specialty.place && (
                   <>
                     <input type="hidden" name="placeName" value={specialty.place.name} />

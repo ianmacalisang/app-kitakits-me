@@ -7,6 +7,7 @@ import {
   CATEGORY_TINTS,
   categorySpecialty,
   type PostCategory,
+  type PostHeat,
   type PostMood,
   postCategory,
 } from '@/lib/categories'
@@ -94,6 +95,7 @@ export function PostEditForm({
   initialTagged = [],
   initialLink = null,
   initialMood = null,
+  initialHeat = null,
   initialPlace = null,
   initialMeme = null,
   initialTrack = null,
@@ -109,6 +111,7 @@ export function PostEditForm({
   initialTagged?: PostTagData[]
   initialLink?: LinkPreviewData | null
   initialMood?: PostMood | null
+  initialHeat?: PostHeat | null
   initialPlace?: PlaceData | null
   initialMeme?: MemeData | null
   initialTrack?: TrackData | null
@@ -130,10 +133,15 @@ export function PostEditForm({
   const [category, setCategory] = useState<PostCategory | null>(initialCategory)
   const [specialty, setSpecialty] = useState<SpecialtyValues>(() => ({
     mood: initialMood,
+    heat: initialHeat,
+    // A rant's poll IS its verdict — its presence seeds the toggle, not the
+    // option inputs (those stay a Tanong-only editable list).
+    verdict: initialCategory === 'rant' && initialPoll != null,
     place: initialPlace,
     meme: initialMeme,
     track: initialTrack,
-    pollOptions: (initialPoll?.options ?? []).map((o) => o.text),
+    pollOptions:
+      initialCategory === 'tanong' ? (initialPoll?.options ?? []).map((o) => o.text) : [],
     // Seed the dedicated link field only when the post's attached card came
     // from this specialty — an inline-URL card stays managed by useLinkPreview.
     link:
@@ -339,6 +347,8 @@ export function PostEditForm({
     formData.set('tagged', tagged.map((u) => u.id).join(','))
     // Specialty fields — the server clears any that don't match the category.
     if (specialty.mood) formData.set('mood', specialty.mood)
+    if (specialty.heat) formData.set('heat', specialty.heat)
+    if (specialty.verdict) formData.set('verdict', '1')
     if (specialty.place) {
       formData.set('placeName', specialty.place.name)
       if (specialty.place.label) formData.set('placeLabel', specialty.place.label)

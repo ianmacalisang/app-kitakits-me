@@ -58,6 +58,7 @@ export const MOOD_ICONS: Record<PostMoodIcon, IconComponent> = {
   heart: HeartIcon,
 }
 
+
 export function CategoryChip({
   category,
   solid = false,

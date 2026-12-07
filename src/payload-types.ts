@@ -477,6 +477,10 @@ export interface Post {
    */
   mood?: ('happy' | 'kilig' | 'sad' | 'excited' | 'stressed' | 'tired' | 'anxious' | 'grateful') | null;
   /**
+   * Rant specialty — the 1-5 "Init ng ulo" meter on the card.
+   */
+  heat?: ('irked' | 'annoyed' | 'heated' | 'fuming' | 'blazing') | null;
+  /**
    * Food trip/Gala specialty — lat/lon power the directions map.
    */
   place?: {
@@ -1660,6 +1664,7 @@ export interface PostsSelect<T extends boolean = true> {
         id?: T;
       };
   mood?: T;
+  heat?: T;
   place?:
     | T
     | {

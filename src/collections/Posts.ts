@@ -1,7 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
 import { canReadPosts, isAdminField, isAuthenticated, isOwner } from '../access'
-import { POST_CATEGORIES, POST_MOODS } from '../lib/categories'
+import { POST_CATEGORIES, POST_HEAT_LEVELS, POST_MOODS } from '../lib/categories'
 import { getMutualFollowIds } from '../lib/chat'
 import { MAX_TAGGED_USERS } from '../lib/tags'
 import { parallelAfterChange } from '../hooks/afterChangeParallel'
@@ -144,6 +144,12 @@ export const Posts: CollectionConfig = {
       type: 'select',
       options: POST_MOODS.map((m) => ({ label: m.label, value: m.value })),
       admin: { description: 'Feels specialty — the mood badge on the card.' },
+    },
+    {
+      name: 'heat',
+      type: 'select',
+      options: POST_HEAT_LEVELS.map((h) => ({ label: h.label, value: h.value })),
+      admin: { description: 'Rant specialty — the 1-5 "Init ng ulo" meter on the card.' },
     },
     {
       name: 'place',

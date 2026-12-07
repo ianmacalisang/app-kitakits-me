@@ -574,7 +574,14 @@ function MarqueePostCard({ post }: { post: PostCardData }) {
   const entry = postCategory(post.category)
   const tint = entry ? CATEGORY_TINTS[entry.tint].card : ''
   const image = post.images[0]
-  const hasSpecialty = !!(post.mood || post.place || post.meme || post.track || post.poll)
+  const hasSpecialty = !!(
+    post.mood ||
+    post.heat ||
+    post.place ||
+    post.meme ||
+    post.track ||
+    post.poll
+  )
   return (
     <article
       className={`glass flex h-72 w-64 shrink-0 select-none flex-col overflow-hidden rounded-3xl p-4 sm:w-72 ${tint}`}

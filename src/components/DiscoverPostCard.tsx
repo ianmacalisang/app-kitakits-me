@@ -17,9 +17,10 @@ import { ImageLightbox } from './ImageLightbox'
 import { LikeButton } from './LikeButton'
 import { LinkPreviewCard } from './LinkPreviewCard'
 import { NsfwGate } from './NsfwGate'
-import { MemeEmbed, MoodEmbed, PlaceEmbed, TrackEmbed } from './PostEmbeds'
+import { HeatMeter, MemeEmbed, MoodEmbed, PlaceEmbed, TrackEmbed } from './PostEmbeds'
 import { PollBlock } from './PollBlock'
 import { PostVideo } from './PostVideo'
+import { VerdictBlock } from './VerdictBlock'
 import { RelativeTime } from './RelativeTime'
 import { ShareButton } from './ShareButton'
 import { TagText } from './TagText'
@@ -131,15 +132,23 @@ export function SpecialtyEmbeds({
         />
       )}
       {post.meme && <MemeEmbed meme={post.meme} compact={compact} />}
-      {post.track && <TrackEmbed track={post.track} />}
-      {post.poll && (
-        <PollBlock
-          postId={post.id}
-          poll={post.poll}
-          authenticated={post.viewerAuthenticated}
-          tint={entry?.tint ?? 'sky'}
-        />
-      )}
+      {post.track && <TrackEmbed track={post.track} compact={compact} />}
+      {post.heat && <HeatMeter heat={post.heat} />}
+      {post.poll &&
+        (post.category === 'rant' ? (
+          <VerdictBlock
+            postId={post.id}
+            poll={post.poll}
+            authenticated={post.viewerAuthenticated}
+          />
+        ) : (
+          <PollBlock
+            postId={post.id}
+            poll={post.poll}
+            authenticated={post.viewerAuthenticated}
+            tint={entry?.tint ?? 'sky'}
+          />
+        ))}
     </>
   )
 }

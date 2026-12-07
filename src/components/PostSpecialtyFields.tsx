@@ -1,17 +1,23 @@
 'use client'
 
+import type { CSSProperties } from 'react'
+
 import {
   CATEGORY_TINTS,
+  POST_HEAT_LEVELS,
   POST_MOODS,
   categorySpecialty,
   postCategory,
+  postHeatLabel,
+  postHeatLevel,
   type PostCategory,
+  type PostHeat,
   type PostMood,
 } from '@/lib/categories'
 import type { MemeData, PlaceData, TrackData } from '@/lib/serialize'
 
 import { CATEGORY_ICONS, MOOD_ICONS } from './CategoryChip'
-import { LinkIcon, PlusIcon, XIcon } from './icons'
+import { FlameIcon, LinkIcon, PlusIcon, ScaleIcon, XIcon } from './icons'
 import { MemePicker } from './MemePicker'
 import { MusicPicker } from './MusicPicker'
 import { PlacePicker } from './PlacePicker'
@@ -23,6 +29,10 @@ const POLL_OPTION_MAX = 80
 // optional, and the parent just swaps `category` to switch widgets.
 export interface SpecialtyValues {
   mood: PostMood | null
+  heat: PostHeat | null
+  // Rant opt-in — when on, the server attaches the fixed May point/OA lang
+  // verdict poll to the post.
+  verdict: boolean
   place: PlaceData | null
   meme: MemeData | null
   track: TrackData | null
@@ -32,6 +42,8 @@ export interface SpecialtyValues {
 
 export const emptySpecialty = (): SpecialtyValues => ({
   mood: null,
+  heat: null,
+  verdict: false,
   place: null,
   meme: null,
   track: null,
@@ -44,6 +56,7 @@ export function PostSpecialtyFields({
   values,
   onChangeAction,
   pollLocked = false,
+  popupSearch = false,
 }: {
   category: PostCategory | null
   values: SpecialtyValues
@@ -51,6 +64,9 @@ export function PostSpecialtyFields({
   // True once a poll has votes — options render read-only since changing them
   // would orphan the ballots (the server rejects the edit anyway).
   pollLocked?: boolean
+  // Moves the song/meme/place searches into popup sheets so the form stays
+  // compact — the composer opts in; the edit form keeps them inline.
+  popupSearch?: boolean
 }) {
   const spec = categorySpecialty(category)
   const entry = postCategory(category)
@@ -88,6 +104,90 @@ export function PostSpecialtyFields({
     )
   }
 
+  if (spec.kind === 'heat') {
+    const level = postHeatLevel(values.heat)
+    return (
+      <div className="mt-3">
+        <p className="text-[11px] font-medium uppercase tracking-wide text-neutral-400">
+          {spec.label}
+          {spec.hint && <span className="normal-case tracking-normal"> — {spec.hint}</span>}
+        </p>
+        <div
+          className={`mt-1.5 flex items-center gap-3 rounded-2xl border px-3 py-2.5 ${tints.card}`}
+        >
+          <FlameIcon
+            filled={level > 0}
+            className={`h-4 w-4 shrink-0 transition-colors ${
+              level > 0 ? 'text-red-500' : 'text-neutral-300'
+            }`}
+          />
+          <input
+            type="range"
+            min={0}
+            max={5}
+            step={1}
+            value={level}
+            onChange={(e) => {
+              const next = Number(e.target.value)
+              onChangeAction({
+                heat: next === 0 ? null : POST_HEAT_LEVELS[next - 1].value,
+              })
+            }}
+            aria-label="Init ng ulo"
+            className="heat-slider min-w-0 flex-1"
+            style={{ '--heat-pct': `${level * 20}%` } as CSSProperties}
+          />
+          <span
+            className={`w-8 shrink-0 text-right text-xs font-semibold ${
+              level > 0 ? 'text-red-600' : 'text-neutral-400'
+            }`}
+          >
+            {level > 0 ? `${level}/5` : '—'}
+          </span>
+        </div>
+        <p className="mt-1 text-xs text-neutral-400">
+          {level > 0
+            ? (postHeatLabel(values.heat) ?? '')
+            : 'Slide the line to set how init this rant is'}
+        </p>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={values.verdict}
+          disabled={pollLocked}
+          onClick={() => onChangeAction({ verdict: !values.verdict })}
+          className={`mt-2.5 flex w-full items-center gap-2.5 rounded-2xl border px-3 py-2.5 text-left transition-all active:scale-[0.99] disabled:opacity-70 ${
+            values.verdict ? 'border-red-500/25 bg-red-500/[0.06]' : 'border-black/10 bg-white/60'
+          }`}
+        >
+          <ScaleIcon
+            className={`h-4 w-4 shrink-0 ${values.verdict ? 'text-red-500' : 'text-neutral-400'}`}
+          />
+          <span className="min-w-0 flex-1">
+            <span className="block text-xs font-semibold">May point ba ako?</span>
+            <span className="block text-[11px] text-neutral-400">
+              {pollLocked
+                ? "The verdict can't change once people have voted."
+                : 'People vote May point or OA lang on your rant'}
+            </span>
+          </span>
+          <span
+            aria-hidden
+            className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${
+              values.verdict ? 'bg-red-500' : 'bg-neutral-300'
+            }`}
+          >
+            <span
+              className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${
+                values.verdict ? 'left-[18px]' : 'left-0.5'
+              }`}
+            />
+          </span>
+        </button>
+      </div>
+    )
+  }
+
   if (spec.kind === 'place') {
     return (
       <div className="mt-3">
@@ -98,6 +198,7 @@ export function PostSpecialtyFields({
           label={spec.label}
           osmTags={spec.tags}
           accentClass={tints.icon}
+          inSheet={popupSearch}
         />
       </div>
     )
@@ -111,6 +212,7 @@ export function PostSpecialtyFields({
           onChangeAction={(meme) => onChangeAction({ meme })}
           label={spec.label}
           accentClass={tints.icon}
+          inSheet={popupSearch}
         />
       </div>
     )
@@ -124,6 +226,7 @@ export function PostSpecialtyFields({
           onChangeAction={(track) => onChangeAction({ track })}
           label={spec.label}
           accentClass={tints.icon}
+          inSheet={popupSearch}
         />
       </div>
     )

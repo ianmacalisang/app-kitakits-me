@@ -19,7 +19,14 @@ import type {
 
 import { isAdult } from './age'
 import { streamHostname } from './bunny'
-import { type PostCategory, type PostMood, isPostCategory, isPostMood } from './categories'
+import {
+  type PostCategory,
+  type PostHeat,
+  type PostMood,
+  isPostCategory,
+  isPostHeat,
+  isPostMood,
+} from './categories'
 import type { LinkPreviewData } from './links'
 import { toCdnUrl } from './cdn'
 import { levelForPoints, type LevelInfo } from './levels'
@@ -226,6 +233,7 @@ export interface EmbeddedPostData {
   linkPreview?: LinkPreviewData
   category: PostCategory
   mood?: PostMood | null
+  heat?: PostHeat | null
   place?: PlaceData | null
   meme?: MemeData | null
   track?: TrackData | null
@@ -276,6 +284,7 @@ export interface PostCardData {
   pinned: boolean
   category: PostCategory | null
   mood?: PostMood | null
+  heat?: PostHeat | null
   place?: PlaceData | null
   meme?: MemeData | null
   track?: TrackData | null
@@ -354,6 +363,7 @@ export function toPostCardData(
     pinned: Boolean(post.pinned),
     category: isPostCategory(post.category) ? post.category : 'kwento',
     mood: isPostMood(post.mood) ? post.mood : null,
+    heat: isPostHeat(post.heat) ? post.heat : null,
     place: toPlaceData(post.place),
     meme: toMemeData(post.meme),
     track: toTrackData(post.track),

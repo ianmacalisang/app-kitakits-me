@@ -3,7 +3,7 @@ import type { Where } from 'payload'
 
 import type { Media, Post, User, Video } from '@/payload-types'
 
-import { isPostCategory, isPostMood, type PostCategory } from './categories'
+import { isPostCategory, isPostHeat, isPostMood, type PostCategory } from './categories'
 import { drizzleOf } from './db'
 import { getPayloadClient } from './payload'
 import {
@@ -426,6 +426,7 @@ export async function hydratePosts(docs: Post[], viewer: User | null): Promise<P
         linkPreview: toLinkPreview(shared.link),
         category: isPostCategory(shared.category) ? shared.category : 'kwento',
         mood: isPostMood(shared.mood) ? shared.mood : null,
+        heat: isPostHeat(shared.heat) ? shared.heat : null,
         place: toPlaceData(shared.place),
         meme: toMemeData(shared.meme),
         track: toTrackData(shared.track),

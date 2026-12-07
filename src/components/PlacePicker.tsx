@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { PlaceData } from '@/lib/serialize'
 
 import { MapPinIcon, XIcon } from './icons'
+import { SearchSheet } from './SearchSheet'
 import { Spinner } from './Spinner'
 
 // Photon — the hosted Komoot instance of the open-source OSM geocoder. The
@@ -48,6 +49,7 @@ export function PlacePicker({
   label = 'Place',
   osmTags,
   accentClass = 'text-emerald-600',
+  inSheet = false,
 }: {
   value: PlaceData | null
   onChangeAction: (place: PlaceData | null) => void
@@ -59,10 +61,14 @@ export function PlacePicker({
   // Dropdown accent — the caller passes the active category's tint so the
   // results list matches the composer's card.
   accentClass?: string
+  // Sheet mode — the input moves into a popup sheet; the field itself just
+  // shows a trigger button so the composer stays compact.
+  inSheet?: boolean
 }) {
   const [results, setResults] = useState<PhotonFeature[]>([])
   const [searching, setSearching] = useState(false)
   const [open, setOpen] = useState(false)
+  const [sheetOpen, setSheetOpen] = useState(false)
   const wrapRef = useRef<HTMLDivElement>(null)
   const abortRef = useRef<AbortController | null>(null)
 
@@ -130,25 +136,117 @@ export function PlacePicker({
   return (
     <div ref={wrapRef}>
       <p className="text-[11px] font-medium uppercase tracking-wide text-neutral-400">{label}</p>
-      <div className="relative mt-1.5">
-        <MapPinIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
-        <input
-          type="search"
-          enterKeyHint="search"
-          autoCapitalize="none"
-          autoCorrect="off"
-          spellCheck={false}
-          value={query}
-          onChange={(e) => {
-            const text = e.target.value
-            onChangeAction(text ? { name: text } : null)
-            setSearching(text.trim().length >= MIN_QUERY)
-          }}
-          onFocus={() => results.length > 0 && setOpen(true)}
-          placeholder={placeholder}
-          maxLength={160}
-          className="w-full rounded-xl border border-black/10 bg-white/80 py-2 pl-9 pr-9 text-base outline-none transition-all placeholder:text-neutral-400 focus:border-accent-400 focus:bg-white/90 focus:ring-4 focus:ring-accent-500/10 sm:text-sm"
-        />
+      {inSheet ? (
+        <>
+          <button
+            type="button"
+            onClick={() => setSheetOpen(true)}
+            className="relative mt-1.5 flex w-full items-center rounded-xl border border-black/10 bg-white/80 py-2 pl-9 pr-3 text-left text-base transition-colors hover:bg-white/90 sm:text-sm"
+          >
+            <MapPinIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
+            <span className={`truncate ${value?.name ? 'text-neutral-800' : 'text-neutral-400'}`}>
+              {value?.name || placeholder}
+            </span>
+          </button>
+          <SearchSheet open={sheetOpen} title={label} onCloseAction={() => setSheetOpen(false)}>
+            {(closeSheet) => (
+              <>
+                <div className="shrink-0 px-4 pt-3 sm:px-5">
+                  <div className="relative">
+                    <MapPinIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
+                    <input
+                      type="search"
+                      enterKeyHint="search"
+                      autoCapitalize="none"
+                      autoCorrect="off"
+                      spellCheck={false}
+                      autoFocus
+                      value={query}
+                      onChange={(e) => {
+                        const text = e.target.value
+                        onChangeAction(text ? { name: text } : null)
+                        setSearching(text.trim().length >= MIN_QUERY)
+                      }}
+                      placeholder={placeholder}
+                      maxLength={160}
+                      className="w-full rounded-xl border border-black/10 bg-white/80 py-2 pl-9 pr-9 text-base outline-none transition-all placeholder:text-neutral-400 focus:border-accent-400 focus:bg-white/90 focus:ring-4 focus:ring-accent-500/10 sm:text-sm"
+                    />
+                    {searching && (
+                      <span className="absolute right-3 top-1/2 -translate-y-1/2">
+                        <Spinner className="h-3.5 w-3.5 text-neutral-400" />
+                      </span>
+                    )}
+                  </div>
+                </div>
+                <div
+                  data-sheet-scroll
+                  className="mt-3 min-h-0 flex-1 overflow-y-auto overscroll-none px-4 pb-4 max-sm:pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-5"
+                >
+                  {results.length > 0 ? (
+                    <ul className="flex flex-col gap-1">
+                      {results.map((f, i) => (
+                        <li key={`${f.properties.name}-${i}`}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              pick(f)
+                              closeSheet()
+                            }}
+                            className="flex w-full items-start gap-2.5 rounded-xl px-3 py-2 text-left transition-colors hover:bg-black/[0.04]"
+                          >
+                            <MapPinIcon className={`mt-0.5 h-4 w-4 shrink-0 ${accentClass}`} />
+                            <span className="min-w-0">
+                              <span className="block truncate text-sm font-medium">
+                                {f.properties.name}
+                              </span>
+                              <span className="block truncate text-xs text-neutral-500">
+                                {featureLabel(f.properties)}
+                              </span>
+                            </span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : searching ? (
+                    <div className="flex h-24 items-center justify-center">
+                      <Spinner />
+                    </div>
+                  ) : query.trim().length >= MIN_QUERY && !pinned ? (
+                    <p className="flex items-center gap-2 px-3 py-2.5 text-sm text-neutral-500">
+                      <MapPinIcon className={`h-4 w-4 shrink-0 ${accentClass}`} />
+                      No places found
+                    </p>
+                  ) : (
+                    <p className="py-8 text-center text-sm text-neutral-400">
+                      Type at least {MIN_QUERY} letters to search places — or just keep the
+                      name as text.
+                    </p>
+                  )}
+                </div>
+              </>
+            )}
+          </SearchSheet>
+        </>
+      ) : (
+        <div className="relative mt-1.5">
+          <MapPinIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
+          <input
+            type="search"
+            enterKeyHint="search"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            value={query}
+            onChange={(e) => {
+              const text = e.target.value
+              onChangeAction(text ? { name: text } : null)
+              setSearching(text.trim().length >= MIN_QUERY)
+            }}
+            onFocus={() => results.length > 0 && setOpen(true)}
+            placeholder={placeholder}
+            maxLength={160}
+            className="w-full rounded-xl border border-black/10 bg-white/80 py-2 pl-9 pr-9 text-base outline-none transition-all placeholder:text-neutral-400 focus:border-accent-400 focus:bg-white/90 focus:ring-4 focus:ring-accent-500/10 sm:text-sm"
+          />
         {searching ? (
           <span className="absolute right-3 top-1/2 -translate-y-1/2">
             <Spinner className="h-3.5 w-3.5 text-neutral-400" />
@@ -199,7 +297,8 @@ export function PlacePicker({
             </p>
           </div>
         )}
-      </div>
+        </div>
+      )}
 
       {pinned && (
         <p className="mt-1 flex items-center gap-1 text-xs text-emerald-700">

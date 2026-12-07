@@ -1,16 +1,24 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
-import { trackPreviewUrl } from '@/actions/music'
-import { CATEGORY_TINTS, type CategoryTint, postMoodIcon, postMoodLabel } from '@/lib/categories'
+import { trackArtistInfo, trackPreviewUrl, type ArtistInfo } from '@/actions/music'
+import {
+  CATEGORY_TINTS,
+  type CategoryTint,
+  postHeatLabel,
+  postHeatLevel,
+  postMoodIcon,
+  postMoodLabel,
+} from '@/lib/categories'
 import { toCdnUrl } from '@/lib/cdn'
 import type { MemeData, PlaceData, TrackData } from '@/lib/serialize'
 
+import { Avatar } from './Avatar'
 import { BlurImage } from './BlurImage'
 import { MOOD_ICONS } from './CategoryChip'
 import { ExpandableText } from './ExpandableText'
-import { MapPinIcon, PauseIcon, PlayIcon, UtensilsIcon } from './icons'
+import { FlameIcon, MapPinIcon, PauseIcon, PlayIcon, UtensilsIcon } from './icons'
 import { PostPlaceMap } from './PostPlaceMap'
 import { Spinner } from './Spinner'
 import { EqBars } from './videoke/EqBars'
@@ -174,13 +182,77 @@ export function MoodEmbed({
   )
 }
 
-// A song pick — plays the 30s preview inline. The mp3 URL is signed with a
-// short expiry, so it's fetched lazily on first play instead of being stored.
-export function TrackEmbed({ track, bleed = false }: { track: TrackData; bleed?: boolean }) {
+// A heat pick — the Rant specialty: a red-tinted strip matching MoodEmbed's
+// shape, one flame glyph per level (unfilled slots stay neutral).
+export function HeatMeter({ heat, bleed = false }: { heat: string; bleed?: boolean }) {
+  const level = postHeatLevel(heat)
+  return (
+    <div
+      className={`mt-2 bg-red-500/[0.06] py-2.5 dark:bg-red-500/10 ${
+        bleed ? '-mx-4 w-[calc(100%+2rem)] px-4' : 'rounded-xl px-3'
+      }`}
+    >
+      <div className="flex items-center gap-2.5">
+        <span className="flex shrink-0 items-center" aria-label={`${level} out of 5`}>
+          {Array.from({ length: 5 }, (_, i) => (
+            <FlameIcon
+              key={i}
+              filled={i < level}
+              className={`h-4 w-4 ${i < level ? 'text-red-500' : 'text-neutral-300'}`}
+            />
+          ))}
+        </span>
+        <div className="min-w-0">
+          <p className="text-[10px] font-medium uppercase tracking-widest text-neutral-400">
+            Init ng ulo
+          </p>
+          <p className="truncate text-base font-bold leading-tight text-neutral-800 dark:text-neutral-100">
+            {postHeatLabel(heat) ?? heat}
+          </p>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// Deezer fan counts as compact human units — 1.4M, 12K, 300.
+const compactFans = (n: number) =>
+  new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(n)
+
+// A song pick — plays the 30s preview inline over the artist's picture,
+// which fills the card as a blurred backdrop (the album cover stands in
+// until the artist lookup lands) behind a larger cover thumbnail and a
+// small artist byline. The mp3 URL is signed with a short expiry, so it's
+// fetched lazily on first play instead of being stored. `compact` shrinks
+// the card for the height-constrained Discover tiles.
+export function TrackEmbed({
+  track,
+  bleed = false,
+  compact = false,
+}: {
+  track: TrackData
+  bleed?: boolean
+  compact?: boolean
+}) {
   const audioRef = useRef<HTMLAudioElement>(null)
   const [loading, setLoading] = useState(false)
   const [playing, setPlaying] = useState(false)
   const [progress, setProgress] = useState(0)
+  const [artist, setArtist] = useState<ArtistInfo | null>(null)
+
+  // Artist snapshot (picture + fan count) powers the backdrop and the
+  // byline; falls back to the album cover while it loads or if it fails.
+  useEffect(() => {
+    let cancelled = false
+    trackArtistInfo(track.trackId)
+      .then((a) => {
+        if (!cancelled) setArtist(a)
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [track.trackId])
 
   const toggle = async () => {
     const audio = audioRef.current
@@ -205,13 +277,29 @@ export function TrackEmbed({ track, bleed = false }: { track: TrackData; bleed?:
   }
 
   const coverSrc = toCdnUrl(track.coverUrl) ?? track.coverUrl
+  const backdropSrc = artist?.pictureUrl ?? coverSrc
 
   return (
     <div
-      className={`mt-2 overflow-hidden bg-white/80 ${CATEGORY_TINTS.violet.card} ${
+      className={`relative mt-2 overflow-hidden border-violet-500/15 ${
         bleed ? '-mx-4 w-[calc(100%+2rem)] border-y' : 'rounded-2xl border'
       }`}
     >
+      {/* Blurred cover backdrop — the blur sits on this wrapper because
+          BlurImage's inline `filter` would override a blur-* class on the
+          image itself. Scale hides the softened edges. */}
+      <div aria-hidden className="absolute inset-0 scale-150 blur-2xl">
+        <BlurImage
+          src={backdropSrc}
+          alt=""
+          referrerPolicy="no-referrer"
+          className="h-full w-full object-cover"
+        />
+      </div>
+      <div
+        aria-hidden
+        className="absolute inset-0 bg-gradient-to-br from-violet-950/75 via-black/55 to-black/70"
+      />
       <audio
         ref={audioRef}
         preload="none"
@@ -227,12 +315,18 @@ export function TrackEmbed({ track, bleed = false }: { track: TrackData; bleed?:
           if (a.duration) setProgress(a.currentTime / a.duration)
         }}
       />
-      <div className={`flex items-center gap-3 ${bleed ? 'px-4 py-2.5' : 'p-2.5'}`}>
+      <div
+        className={`relative flex items-center ${compact ? 'gap-3' : 'gap-4'} ${
+          compact ? (bleed ? 'px-4 py-3' : 'p-3') : 'p-4'
+        }`}
+      >
         <button
           type="button"
           onClick={toggle}
           aria-label={playing ? 'Pause preview' : 'Play preview'}
-          className="group relative h-14 w-14 shrink-0 overflow-hidden rounded-xl shadow-md shadow-violet-900/15 transition-transform active:scale-95"
+          className={`group relative shrink-0 overflow-hidden rounded-xl shadow-xl ring-1 ring-white/25 transition-transform active:scale-95 ${
+            compact ? 'h-16 w-16' : 'h-24 w-24'
+          }`}
         >
           <BlurImage
             src={coverSrc}
@@ -240,31 +334,50 @@ export function TrackEmbed({ track, bleed = false }: { track: TrackData; bleed?:
             referrerPolicy="no-referrer"
             className="h-full w-full object-cover"
           />
-          <span className="absolute inset-0 flex items-center justify-center bg-black/20 transition-colors group-hover:bg-black/35">
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-black/65 text-white shadow-lg ring-1 ring-white/50 backdrop-blur-sm transition-transform group-hover:scale-105">
+          <span className="absolute inset-0 flex items-center justify-center bg-black/25 transition-colors group-hover:bg-black/40">
+            <span
+              className={`flex items-center justify-center rounded-full bg-black/65 text-white shadow-lg ring-1 ring-white/50 backdrop-blur-sm transition-transform group-hover:scale-105 ${
+                compact ? 'h-8 w-8' : 'h-11 w-11'
+              }`}
+            >
               {loading ? (
-                <Spinner className="h-4 w-4" />
+                <Spinner className={compact ? 'h-3.5 w-3.5' : 'h-5 w-5'} />
               ) : playing ? (
-                <PauseIcon className="h-4 w-4" />
+                <PauseIcon className={compact ? 'h-4 w-4' : 'h-5 w-5'} />
               ) : (
-                <PlayIcon className="h-4 w-4 translate-x-px" />
+                <PlayIcon className={`${compact ? 'h-4 w-4' : 'h-5 w-5'} translate-x-px`} />
               )}
             </span>
           </span>
         </button>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold">{track.title}</p>
-          <p className="truncate text-xs text-neutral-500">
-            {track.artist}
-            {' · '}30s preview
+          {artist?.fans != null && (
+            <span className="mb-1 inline-flex rounded-full bg-white/10 px-1.5 py-0.5 text-[10px] font-medium text-white/60">
+              {compactFans(artist.fans)} fans
+            </span>
+          )}
+          <p
+            className={`truncate font-bold text-white ${compact ? 'text-sm' : 'text-base'}`}
+          >
+            {track.title}
           </p>
+          <div className="mt-1 flex min-w-0 items-center gap-1.5">
+            <Avatar src={artist?.pictureUrl} name={track.artist} size="xs" />
+            <p className={`truncate text-white/70 ${compact ? 'text-xs' : 'text-sm'}`}>
+              {track.artist}
+              {' · '}30s preview
+            </p>
+          </div>
         </div>
-        <EqBars playing={playing} className="h-4 shrink-0 text-violet-500" />
+        <EqBars
+          playing={playing}
+          className={`shrink-0 text-violet-300 ${compact ? 'h-4' : 'h-5'}`}
+        />
       </div>
       {(playing || progress > 0) && (
-        <div className="h-1 bg-violet-500/15">
+        <div className="relative h-1 bg-white/15">
           <div
-            className="h-full bg-gradient-to-r from-violet-500 to-fuchsia-400 transition-[width] duration-200"
+            className="h-full bg-gradient-to-r from-violet-400 to-fuchsia-300 transition-[width] duration-200"
             style={{ width: `${Math.min(100, progress * 100)}%` }}
           />
         </div>

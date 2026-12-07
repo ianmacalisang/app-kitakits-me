@@ -49,6 +49,7 @@ import { LikeButton } from './LikeButton'
 import { LinkPreviewCard } from './LinkPreviewCard'
 import { NsfwGate } from './NsfwGate'
 import { PollBlock } from './PollBlock'
+import { VerdictBlock } from './VerdictBlock'
 import { RelativeTime } from './RelativeTime'
 import { SaveButton } from './SaveButton'
 import { ShareButton } from './ShareButton'
@@ -60,7 +61,7 @@ import { PostVideo } from './PostVideo'
 import { ReportPostButton } from './ReportPostButton'
 import { useSheetDragClose } from './useSheetDrag'
 import { useVisualViewportSheet } from './useVisualViewportSheet'
-import { MemeEmbed, MoodEmbed, PlaceEmbed, TrackEmbed } from './PostEmbeds'
+import { HeatMeter, MemeEmbed, MoodEmbed, PlaceEmbed, TrackEmbed } from './PostEmbeds'
 
 const CLOSE_MS = 300
 
@@ -479,14 +480,22 @@ export const PostCard = memo(function PostCard({
           )}
           {post.sharedPost.meme && <MemeEmbed meme={post.sharedPost.meme} />}
           {post.sharedPost.track && <TrackEmbed track={post.sharedPost.track} />}
-          {post.sharedPost.poll && (
-            <PollBlock
-              postId={post.sharedPost.id}
-              poll={post.sharedPost.poll}
-              authenticated={post.viewerAuthenticated}
-              tint={sharedEntry?.tint ?? 'sky'}
-            />
-          )}
+          {post.sharedPost.heat && <HeatMeter heat={post.sharedPost.heat} />}
+          {post.sharedPost.poll &&
+            (post.sharedPost.category === 'rant' ? (
+              <VerdictBlock
+                postId={post.sharedPost.id}
+                poll={post.sharedPost.poll}
+                authenticated={post.viewerAuthenticated}
+              />
+            ) : (
+              <PollBlock
+                postId={post.sharedPost.id}
+                poll={post.sharedPost.poll}
+                authenticated={post.viewerAuthenticated}
+                tint={sharedEntry?.tint ?? 'sky'}
+              />
+            ))}
         </div>
       ) : (
         <>
@@ -512,15 +521,24 @@ export const PostCard = memo(function PostCard({
           )}
           {post.meme && <MemeEmbed meme={post.meme} bleed />}
           {post.track && <TrackEmbed track={post.track} bleed />}
-          {post.poll && (
-            <PollBlock
-              postId={post.id}
-              poll={post.poll}
-              authenticated={post.viewerAuthenticated}
-              tint={categoryEntry?.tint ?? 'sky'}
-              bleed
-            />
-          )}
+          {post.heat && <HeatMeter heat={post.heat} bleed />}
+          {post.poll &&
+            (post.category === 'rant' ? (
+              <VerdictBlock
+                postId={post.id}
+                poll={post.poll}
+                authenticated={post.viewerAuthenticated}
+                bleed
+              />
+            ) : (
+              <PollBlock
+                postId={post.id}
+                poll={post.poll}
+                authenticated={post.viewerAuthenticated}
+                tint={categoryEntry?.tint ?? 'sky'}
+                bleed
+              />
+            ))}
         </>
       )}
 
@@ -697,6 +715,7 @@ export const PostCard = memo(function PostCard({
                 initialTagged={post.taggedUsers ?? []}
                 initialLink={post.linkPreview}
                 initialMood={post.mood ?? null}
+                initialHeat={post.heat ?? null}
                 initialPlace={post.place ?? null}
                 initialMeme={post.meme ?? null}
                 initialTrack={post.track ?? null}

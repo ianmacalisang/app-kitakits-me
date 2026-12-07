@@ -69,7 +69,14 @@ export const POST_CATEGORIES = [
     prompt: 'May meme ka ba, {name}…',
     specialty: { kind: 'meme', label: 'Meme', hint: 'Search and attach one' },
   },
-  { value: 'rant', label: 'Rant', icon: 'megaphone', tint: 'red', prompt: 'Let it out, {name}…' },
+  {
+    value: 'rant',
+    label: 'Rant',
+    icon: 'megaphone',
+    tint: 'red',
+    prompt: 'Let it out, {name}…',
+    specialty: { kind: 'heat', label: 'Init ng ulo', hint: 'Gaano kainit?' },
+  },
   {
     value: 'promotion',
     label: 'Promotion',
@@ -207,7 +214,7 @@ export const postCategoryLabel = (value: string | null | undefined) => postCateg
 // Tanong, a mood for Feels, a geo-tagged place for Food trip/Gala, and a
 // dedicated link for Tugtugan/Promotion.
 export type PostSpecialty = {
-  kind: 'poll' | 'mood' | 'place' | 'link' | 'meme' | 'music'
+  kind: 'poll' | 'mood' | 'place' | 'link' | 'meme' | 'music' | 'heat'
   label: string
   placeholder?: string
   hint?: string
@@ -243,3 +250,34 @@ export const isPostMood = (value: unknown): value is PostMood =>
 
 export const postMoodLabel = (value: string | null | undefined) =>
   POST_MOODS.find((m) => m.value === value)?.label
+
+// Heat levels offered on Rant posts — the "Init ng ulo" specialty. The array
+// index + 1 is the intensity level rendered as filled flames on the card.
+export const POST_HEAT_LEVELS = [
+  { value: 'irked', label: 'Medyo inis' },
+  { value: 'annoyed', label: 'Naiinis na' },
+  { value: 'heated', label: 'Mainit ang ulo' },
+  { value: 'fuming', label: 'Sobrang galit' },
+  { value: 'blazing', label: 'Nagliliyab na' },
+] as const
+
+export type PostHeat = (typeof POST_HEAT_LEVELS)[number]['value']
+
+export const isPostHeat = (value: unknown): value is PostHeat =>
+  typeof value === 'string' && POST_HEAT_LEVELS.some((h) => h.value === value)
+
+export const postHeatLevel = (value: string | null | undefined): number => {
+  const index = POST_HEAT_LEVELS.findIndex((h) => h.value === value)
+  return index === -1 ? 0 : index + 1
+}
+
+export const postHeatLabel = (value: string | null | undefined) =>
+  POST_HEAT_LEVELS.find((h) => h.value === value)?.label
+
+// The opt-in "May point ba?" verdict on Rant posts — stored as fixed poll
+// options so the whole Tanong voting pipeline (poll-votes, votePoll, feed
+// hydration) works unchanged. Keys are stable: votes point at them.
+export const VERDICT_OPTIONS = [
+  { key: 'point', text: 'May point' },
+  { key: 'oa', text: 'OA lang' },
+] as const

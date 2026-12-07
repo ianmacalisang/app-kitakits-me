@@ -5,7 +5,13 @@ import { redirect } from 'next/navigation'
 import type { Where } from 'payload'
 
 import { getCurrentUser } from '@/lib/auth'
-import { isPostCategory, isPostMood, type PostCategory } from '@/lib/categories'
+import {
+  isPostCategory,
+  isPostHeat,
+  isPostMood,
+  type PostCategory,
+  VERDICT_OPTIONS,
+} from '@/lib/categories'
 import { getEmbed } from '@/lib/embed'
 import { extractHashtags, hashtagQuery } from '@/lib/hashtags'
 import { firstUrl, withScheme } from '@/lib/links'
@@ -371,12 +377,20 @@ export async function createPost(_prev: FormState, formData: FormData): Promise<
   // Category specialties — each is honored only on its own category.
   const rawMood = formData.get('mood')
   const mood = category === 'feels' && isPostMood(rawMood) ? rawMood : null
+  const rawHeat = formData.get('heat')
+  const heat = category === 'rant' && isPostHeat(rawHeat) ? rawHeat : null
   const place =
     category === 'food' || category === 'gala' ? (placeField(formData) ?? undefined) : undefined
   const meme = category === 'memes' ? (memeField(formData) ?? undefined) : undefined
   const track = category === 'music' ? (trackField(formData) ?? undefined) : undefined
+  // Tanong gets the author's poll options; a Rant's opt-in "May point ba?"
+  // verdict is a fixed two-option poll so the whole voting pipeline is shared.
   const pollOptions =
-    category === 'tanong' ? toPollRows(pollOptionTexts(formData)) : []
+    category === 'tanong'
+      ? toPollRows(pollOptionTexts(formData))
+      : category === 'rant' && formData.get('verdict') === '1'
+        ? [...VERDICT_OPTIONS]
+        : []
 
   try {
     await payload.create({
@@ -388,6 +402,7 @@ export async function createPost(_prev: FormState, formData: FormData): Promise<
         image: imageIds,
         link,
         mood,
+        heat,
         place,
         meme,
         track,
@@ -454,6 +469,8 @@ export async function updatePost(postId: number, formData: FormData): Promise<Fo
 
   const rawMood = formData.get('mood')
   const mood = category === 'feels' && isPostMood(rawMood) ? rawMood : null
+  const rawHeat = formData.get('heat')
+  const heat = category === 'rant' && isPostHeat(rawHeat) ? rawHeat : null
   const place =
     category === 'food' || category === 'gala'
       ? (placeField(formData) ?? EMPTY_PLACE)
@@ -463,10 +480,17 @@ export async function updatePost(postId: number, formData: FormData): Promise<Fo
 
   // Tanong polls: options may change only while nobody has voted — otherwise
   // keys (which votes point at) would shift underneath the ballots. An
-  // identical resubmit keeps the existing keys and field untouched.
+  // identical resubmit keeps the existing keys and field untouched. A Rant's
+  // verdict is the same mechanism with fixed options, so the same guard
+  // applies to toggling it on or off once ballots exist.
   let pollOptions: { key: string; text: string }[] | undefined
-  if (category === 'tanong') {
-    const texts = pollOptionTexts(formData)
+  if (category === 'tanong' || category === 'rant') {
+    const texts =
+      category === 'tanong'
+        ? pollOptionTexts(formData)
+        : formData.get('verdict') === '1'
+          ? VERDICT_OPTIONS.map((o) => o.text)
+          : []
     const current = pollOptionList(
       await payload.findByID({
         collection: 'posts',
@@ -475,20 +499,24 @@ export async function updatePost(postId: number, formData: FormData): Promise<Fo
         overrideAccess: true,
       }),
     )
-    if (texts.length > 0) {
-      const unchanged =
-        texts.length === current.length && texts.every((t, i) => current[i]?.text === t)
-      if (!unchanged) {
-        const votes = await payload.count({
-          collection: 'poll-votes',
-          where: { post: { equals: postId } },
-          overrideAccess: true,
-        })
-        if (votes.totalDocs > 0) {
-          return { error: "Poll options can't change once people have voted." }
+    const unchanged =
+      texts.length === current.length && texts.every((t, i) => current[i]?.text === t)
+    if (!unchanged && (texts.length > 0 || current.length > 0)) {
+      const votes = await payload.count({
+        collection: 'poll-votes',
+        where: { post: { equals: postId } },
+        overrideAccess: true,
+      })
+      if (votes.totalDocs > 0) {
+        return {
+          error:
+            category === 'rant'
+              ? "The verdict can't change once people have voted."
+              : "Poll options can't change once people have voted.",
         }
-        pollOptions = toPollRows(texts)
       }
+      pollOptions =
+        category === 'tanong' ? toPollRows(texts) : texts.length > 0 ? [...VERDICT_OPTIONS] : []
     }
   } else {
     pollOptions = []
@@ -505,6 +533,7 @@ export async function updatePost(postId: number, formData: FormData): Promise<Fo
         image: [...keepIds, ...newIds],
         link,
         mood,
+        heat,
         place,
         meme,
         track,

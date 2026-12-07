@@ -20,9 +20,10 @@ import { LockIcon, TagIcon, UsersIcon, XIcon } from './icons'
 import { LoadSentinel } from './LoadSentinel'
 import { NsfwGate } from './NsfwGate'
 import { PollBlock } from './PollBlock'
-import { MemeEmbed, MoodEmbed, PlaceEmbed, TrackEmbed } from './PostEmbeds'
+import { HeatMeter, MemeEmbed, MoodEmbed, PlaceEmbed, TrackEmbed } from './PostEmbeds'
 import { PostImages } from './PostImages'
 import { PostVideo } from './PostVideo'
+import { VerdictBlock } from './VerdictBlock'
 import { RelativeTime } from './RelativeTime'
 import { Spinner } from './Spinner'
 import { useSheetDragClose } from './useSheetDrag'
@@ -406,14 +407,22 @@ const SheetPost = memo(function SheetPost({ post }: { post: PostCardData }) {
           )}
           {post.sharedPost.meme && <MemeEmbed meme={post.sharedPost.meme} />}
           {post.sharedPost.track && <TrackEmbed track={post.sharedPost.track} />}
-          {post.sharedPost.poll && (
-            <PollBlock
-              postId={post.sharedPost.id}
-              poll={post.sharedPost.poll}
-              authenticated={post.viewerAuthenticated}
-              tint={sharedEntry?.tint ?? 'sky'}
-            />
-          )}
+          {post.sharedPost.heat && <HeatMeter heat={post.sharedPost.heat} />}
+          {post.sharedPost.poll &&
+            (post.sharedPost.category === 'rant' ? (
+              <VerdictBlock
+                postId={post.sharedPost.id}
+                poll={post.sharedPost.poll}
+                authenticated={post.viewerAuthenticated}
+              />
+            ) : (
+              <PollBlock
+                postId={post.sharedPost.id}
+                poll={post.sharedPost.poll}
+                authenticated={post.viewerAuthenticated}
+                tint={sharedEntry?.tint ?? 'sky'}
+              />
+            ))}
         </div>
       ) : (
         <>
@@ -433,14 +442,22 @@ const SheetPost = memo(function SheetPost({ post }: { post: PostCardData }) {
           )}
           {post.meme && <MemeEmbed meme={post.meme} />}
           {post.track && <TrackEmbed track={post.track} />}
-          {post.poll && (
-            <PollBlock
-              postId={post.id}
-              poll={post.poll}
-              authenticated={post.viewerAuthenticated}
-              tint={categoryEntry?.tint ?? 'sky'}
-            />
-          )}
+          {post.heat && <HeatMeter heat={post.heat} />}
+          {post.poll &&
+            (post.category === 'rant' ? (
+              <VerdictBlock
+                postId={post.id}
+                poll={post.poll}
+                authenticated={post.viewerAuthenticated}
+              />
+            ) : (
+              <PollBlock
+                postId={post.id}
+                poll={post.poll}
+                authenticated={post.viewerAuthenticated}
+                tint={categoryEntry?.tint ?? 'sky'}
+              />
+            ))}
         </>
       )}
 
