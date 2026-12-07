@@ -96,9 +96,15 @@ export function PlaceEmbed({
 }) {
   const tints = CATEGORY_TINTS[tint]
   const hasMap = place.lat != null && place.lon != null
+  // On the map the chrome is neutral so it reads on the scrim instead of
+  // competing with the tiles; off-map it keeps the category tint.
+  const mapChip =
+    'border-black/15 bg-black/5 text-neutral-800 dark:border-white/25 dark:bg-white/10 dark:text-white/90'
   const typeChip = place.type && (
     <span
-      className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${tints.chip}`}
+      className={`shrink-0 rounded-full border font-semibold ${
+        hasMap ? `px-2.5 py-1 text-xs ${mapChip}` : `px-2 py-0.5 text-[10px] ${tints.chip}`
+      }`}
     >
       {placeTypeLabel(place.type)}
     </span>
@@ -108,30 +114,51 @@ export function PlaceEmbed({
   const eyebrow = category === 'food' ? 'Kain tayo sa' : category === 'gala' ? 'Gala sa' : null
   const card = (
     <div
-      className={`py-2.5 ${
+      className={
         hasMap
-          ? 'glass rounded-2xl px-3'
-          : bleed
-            ? `-mx-4 w-[calc(100%+2rem)] border-y px-4 ${tints.card}`
-            : `rounded-2xl border px-3 ${tints.card}`
-      }`}
+          ? ''
+          : `py-2.5 ${
+              bleed
+                ? `-mx-4 w-[calc(100%+2rem)] border-y px-4 ${tints.card}`
+                : `rounded-2xl border px-3 ${tints.card}`
+            }`
+      }
     >
       <div className="flex items-center gap-2.5">
         <span
-          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border ${tints.chip}`}
+          className={`flex shrink-0 items-center justify-center rounded-full border ${
+            hasMap ? `h-11 w-11 ${mapChip}` : `h-9 w-9 ${tints.chip}`
+          }`}
         >
-          <Icon className="h-4 w-4" />
+          <Icon className={hasMap ? 'h-5 w-5' : 'h-4 w-4'} />
         </span>
         <div className="min-w-0 flex-1">
           {eyebrow && (
-            <p className="text-[10px] font-medium uppercase tracking-wide text-neutral-400">
+            <p
+              className={`font-medium uppercase tracking-wide ${
+                hasMap
+                  ? 'text-[11px] text-neutral-600 dark:text-white/60'
+                  : 'text-[10px] text-neutral-400'
+              }`}
+            >
               {eyebrow}
             </p>
           )}
-          <p className="truncate text-sm font-semibold leading-tight">{place.name}</p>
+          <p
+            className={`truncate font-semibold leading-tight ${
+              hasMap ? 'text-base text-neutral-900 dark:text-white' : 'text-sm'
+            }`}
+          >
+            {place.name}
+          </p>
           {place.label && (
-            <p className="mt-0.5 flex items-center gap-1 truncate text-xs text-neutral-500">
-              <MapPinIcon className="h-3 w-3 shrink-0 text-neutral-400" />
+            <p
+              className={`mt-0.5 truncate ${
+                hasMap
+                  ? 'text-sm text-neutral-700 dark:text-white/75'
+                  : 'text-xs text-neutral-500'
+              }`}
+            >
               {place.label}
             </p>
           )}
@@ -140,8 +167,8 @@ export function PlaceEmbed({
       </div>
     </div>
   )
-  // With coordinates the card floats over the map's bottom edge on glass;
-  // without a map it's the whole embed.
+  // With coordinates the info rides unframed over the map's bottom gradient;
+  // without a map it's the whole embed on a tinted surface.
   return hasMap ? (
     <PostPlaceMap place={place} overlay={card} bleed={bleed} />
   ) : (
