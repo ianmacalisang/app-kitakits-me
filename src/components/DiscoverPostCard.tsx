@@ -17,10 +17,8 @@ import { ImageLightbox } from './ImageLightbox'
 import { LikeButton } from './LikeButton'
 import { LinkPreviewCard } from './LinkPreviewCard'
 import { NsfwGate } from './NsfwGate'
-import { HeatMeter, MemeEmbed, MoodEmbed, PlaceEmbed, TrackEmbed } from './PostEmbeds'
-import { PollBlock } from './PollBlock'
+import { SpecialtyEmbeds } from './PostEmbeds'
 import { PostVideo } from './PostVideo'
-import { VerdictBlock } from './VerdictBlock'
 import { RelativeTime } from './RelativeTime'
 import { ShareButton } from './ShareButton'
 import { TagText } from './TagText'
@@ -105,50 +103,6 @@ function ActionRail({
         commentsDisabled={post.commentsDisabled}
         showPost
       />
-    </>
-  )
-}
-
-// Category specialty embeds — the same mood/place/meme/track/poll widgets
-// the in-app PostCard renders, so specialty posts don't degrade to plain
-// text on public surfaces. Discover excludes shared posts, so only the
-// post's own fields matter.
-export function SpecialtyEmbeds({
-  post,
-  compact = false,
-}: {
-  post: PostCardData
-  compact?: boolean
-}) {
-  const entry = postCategory(post.category)
-  return (
-    <>
-      {post.mood && <MoodEmbed mood={post.mood} content={post.content} />}
-      {post.place && (
-        <PlaceEmbed
-          place={post.place}
-          tint={entry?.tint ?? 'orange'}
-          category={post.category}
-        />
-      )}
-      {post.meme && <MemeEmbed meme={post.meme} compact={compact} />}
-      {post.track && <TrackEmbed track={post.track} compact={compact} />}
-      {post.heat && <HeatMeter heat={post.heat} />}
-      {post.poll &&
-        (post.category === 'rant' ? (
-          <VerdictBlock
-            postId={post.id}
-            poll={post.poll}
-            authenticated={post.viewerAuthenticated}
-          />
-        ) : (
-          <PollBlock
-            postId={post.id}
-            poll={post.poll}
-            authenticated={post.viewerAuthenticated}
-            tint={entry?.tint ?? 'sky'}
-          />
-        ))}
     </>
   )
 }

@@ -23,6 +23,7 @@ import {
 } from './icons'
 import { LikeButton } from './LikeButton'
 import { NsfwGate } from './NsfwGate'
+import { SpecialtyEmbeds } from './PostEmbeds'
 import { PostSheet } from './PostSheet'
 import { RelativeTime } from './RelativeTime'
 import { TagText } from './TagText'
@@ -187,6 +188,14 @@ export const ExplorePostCard = memo(function ExplorePostCard({ post }: { post: P
           )}
         </button>
       )}
+
+      {/* Category specialties — reposts show the original's embeds, matching
+          how the tile already flattens the share's content and media. */}
+      <SpecialtyEmbeds
+        post={post.sharedPost ?? post}
+        compact
+        authenticated={post.viewerAuthenticated}
+      />
 
       <div className="flex-1" />
 

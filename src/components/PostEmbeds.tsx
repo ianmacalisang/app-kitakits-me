@@ -6,20 +6,26 @@ import { trackArtistInfo, trackPreviewUrl, type ArtistInfo } from '@/actions/mus
 import {
   CATEGORY_TINTS,
   type CategoryTint,
+  type PostCategory,
+  type PostHeat,
+  type PostMood,
+  postCategory,
   postHeatLabel,
   postHeatLevel,
   postMoodIcon,
   postMoodLabel,
 } from '@/lib/categories'
 import { toCdnUrl } from '@/lib/cdn'
-import type { MemeData, PlaceData, TrackData } from '@/lib/serialize'
+import type { MemeData, PlaceData, PollData, TrackData } from '@/lib/serialize'
 
 import { Avatar } from './Avatar'
 import { BlurImage } from './BlurImage'
 import { MOOD_ICONS } from './CategoryChip'
 import { ExpandableText } from './ExpandableText'
 import { FlameIcon, MapPinIcon, PauseIcon, PlayIcon, UtensilsIcon } from './icons'
+import { PollBlock } from './PollBlock'
 import { PostPlaceMap } from './PostPlaceMap'
+import { VerdictBlock } from './VerdictBlock'
 import { Spinner } from './Spinner'
 import { EqBars } from './videoke/EqBars'
 
@@ -102,8 +108,8 @@ export function PlaceEmbed({
     'border-black/15 bg-black/5 text-neutral-800 dark:border-white/25 dark:bg-white/10 dark:text-white/90'
   const typeChip = place.type && (
     <span
-      className={`shrink-0 rounded-full border font-semibold ${
-        hasMap ? `px-2.5 py-1 text-xs ${mapChip}` : `px-2 py-0.5 text-[10px] ${tints.chip}`
+      className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+        hasMap ? mapChip : tints.chip
       }`}
     >
       {placeTypeLabel(place.type)}
@@ -126,37 +132,33 @@ export function PlaceEmbed({
     >
       <div className="flex items-center gap-2.5">
         <span
-          className={`flex shrink-0 items-center justify-center rounded-full border ${
-            hasMap ? `h-11 w-11 ${mapChip}` : `h-9 w-9 ${tints.chip}`
+          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border ${
+            hasMap ? mapChip : tints.chip
           }`}
         >
-          <Icon className={hasMap ? 'h-5 w-5' : 'h-4 w-4'} />
+          <Icon className="h-4 w-4" />
         </span>
         <div className="min-w-0 flex-1">
           {eyebrow && (
             <p
-              className={`font-medium uppercase tracking-wide ${
-                hasMap
-                  ? 'text-[11px] text-neutral-600 dark:text-white/60'
-                  : 'text-[10px] text-neutral-400'
+              className={`text-[10px] font-medium uppercase tracking-wide ${
+                hasMap ? 'text-neutral-600 dark:text-white/60' : 'text-neutral-400'
               }`}
             >
               {eyebrow}
             </p>
           )}
           <p
-            className={`truncate font-semibold leading-tight ${
-              hasMap ? 'text-base text-neutral-900 dark:text-white' : 'text-sm'
+            className={`truncate text-sm font-semibold leading-tight ${
+              hasMap ? 'text-neutral-900 dark:text-white' : ''
             }`}
           >
             {place.name}
           </p>
           {place.label && (
             <p
-              className={`mt-0.5 truncate ${
-                hasMap
-                  ? 'text-sm text-neutral-700 dark:text-white/75'
-                  : 'text-xs text-neutral-500'
+              className={`mt-0.5 truncate text-xs ${
+                hasMap ? 'text-neutral-700 dark:text-white/75' : 'text-neutral-500'
               }`}
             >
               {place.label}
@@ -176,8 +178,9 @@ export function PlaceEmbed({
   )
 }
 
-// A mood pick — the Feels specialty: a quiet neutral strip, beating emoji
-// next to the mood label.
+// A mood pick — the Feels specialty: a rose-tinted card where the mood's
+// glyph beats on a gradient badge, echoed by a giant ghost glyph fading
+// off the card's edge; the post body rides inside the same surface.
 export function MoodEmbed({
   mood,
   content,
@@ -187,24 +190,37 @@ export function MoodEmbed({
   content?: string | null
   bleed?: boolean
 }) {
+  const tints = CATEGORY_TINTS.rose
   return (
     <div
-      className={`mt-2 bg-black/[0.04] py-2.5 dark:bg-white/[0.06] ${
-        bleed ? '-mx-4 w-[calc(100%+2rem)] px-4' : 'rounded-xl px-3'
+      className={`relative mt-2 overflow-hidden py-2.5 ${
+        bleed
+          ? `-mx-4 w-[calc(100%+2rem)] border-y px-4 ${tints.card}`
+          : `rounded-2xl border px-3 ${tints.card}`
       }`}
     >
-      <div className="flex items-center gap-2.5">
-        <MoodGlyph mood={mood} className="h-8 w-8 shrink-0 motion-safe:animate-heart-pop text-neutral-400" />
+      {/* Ghost glyph — the mood doubled as a watermark so the card doesn't
+          read as plain chrome; clipped by overflow-hidden, inert to taps. */}
+      <span
+        aria-hidden
+        className="pointer-events-none absolute -bottom-5 -right-3 rotate-12 text-rose-500/10 dark:text-rose-400/10"
+      >
+        <MoodGlyph mood={mood} className="h-24 w-24" />
+      </span>
+      <div className="relative flex items-center gap-2.5">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-rose-500 to-rose-600 text-white shadow-md shadow-rose-600/30">
+          <MoodGlyph mood={mood} className="h-5 w-5 motion-safe:animate-heart-pop" />
+        </span>
         <div className="min-w-0">
-          <p className="text-[10px] font-medium uppercase tracking-widest text-neutral-400">
+          <p className="text-[10px] font-medium uppercase tracking-wide text-rose-600/70 dark:text-rose-300/60">
             Feeling
           </p>
-          <p className="truncate text-base font-bold leading-tight text-neutral-800 dark:text-neutral-100">
+          <p className="truncate text-base font-bold leading-tight text-rose-950 dark:text-rose-50">
             {postMoodLabel(mood) ?? mood}
           </p>
         </div>
       </div>
-      {content && <ExpandableText content={content} className="mt-2 text-sm" />}
+      {content && <ExpandableText content={content} className="relative mt-2 text-sm" />}
     </div>
   )
 }
@@ -410,5 +426,60 @@ export function TrackEmbed({
         </div>
       )}
     </div>
+  )
+}
+
+// Every category specialty a card can render — mood badge, place + map,
+// meme, track, heat meter, poll/verdict — so each post surface doesn't
+// re-list them. The post shape is structural so an embedded shared post
+// fits too; `authenticated` overrides `post.viewerAuthenticated`, which
+// embeds don't carry.
+export function SpecialtyEmbeds({
+  post,
+  compact = false,
+  authenticated,
+}: {
+  post: {
+    id: number
+    content: string | null
+    category: PostCategory | null
+    mood?: PostMood | null
+    heat?: PostHeat | null
+    place?: PlaceData | null
+    meme?: MemeData | null
+    track?: TrackData | null
+    poll?: PollData
+    viewerAuthenticated?: boolean
+  }
+  compact?: boolean
+  authenticated?: boolean
+}) {
+  const entry = postCategory(post.category)
+  const authed = authenticated ?? post.viewerAuthenticated ?? false
+  return (
+    <>
+      {post.mood && <MoodEmbed mood={post.mood} content={post.content} />}
+      {post.place && (
+        <PlaceEmbed
+          place={post.place}
+          tint={entry?.tint ?? 'orange'}
+          category={post.category}
+        />
+      )}
+      {post.meme && <MemeEmbed meme={post.meme} compact={compact} />}
+      {post.track && <TrackEmbed track={post.track} compact={compact} />}
+      {post.heat && <HeatMeter heat={post.heat} />}
+      {post.poll &&
+        (post.category === 'rant' ? (
+          <VerdictBlock postId={post.id} poll={post.poll} authenticated={authed} />
+        ) : (
+          <PollBlock
+            postId={post.id}
+            poll={post.poll}
+            authenticated={authed}
+            tint={entry?.tint ?? 'sky'}
+          />
+        ))}
+    </>
   )
 }

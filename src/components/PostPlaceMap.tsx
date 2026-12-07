@@ -102,7 +102,7 @@ export function PostPlaceMap({
                 flips with the theme so the tinted chips keep working. */}
             <div
               aria-hidden
-              className="absolute inset-x-0 bottom-0 z-10 h-32 bg-gradient-to-t from-white/95 via-white/60 to-transparent dark:from-black/85 dark:via-black/45"
+              className="absolute inset-x-0 bottom-0 z-10 h-24 bg-gradient-to-t from-white/95 via-white/60 to-transparent dark:from-black/85 dark:via-black/45"
             />
             <div className="absolute inset-x-3 bottom-2 z-10">{overlay}</div>
           </>

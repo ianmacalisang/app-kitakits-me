@@ -36,7 +36,7 @@ import {
   UsersIcon,
   XIcon,
 } from '@/components/icons'
-import { SpecialtyEmbeds } from '@/components/DiscoverPostCard'
+import { SpecialtyEmbeds } from '@/components/PostEmbeds'
 import { InView } from '@/components/InView'
 import { LandingUserSearch } from '@/components/LandingUserSearch'
 import { LegalLink } from '@/components/LegalLink'

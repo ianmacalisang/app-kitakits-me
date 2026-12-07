@@ -24,6 +24,7 @@ import {
 import { ImageLightbox } from './ImageLightbox'
 import { LikeButton } from './LikeButton'
 import { NsfwGate } from './NsfwGate'
+import { SpecialtyEmbeds } from './PostEmbeds'
 import { RelativeTime } from './RelativeTime'
 import { ReportPostButton } from './ReportPostButton'
 import { SaveButton } from './SaveButton'
@@ -242,6 +243,7 @@ export const PhotoPost = memo(function PhotoPost({ post }: { post: PostCardData 
             {post.authorIsCreator && <CreatorMark />} <TagText content={post.content} />
           </p>
         )}
+        <SpecialtyEmbeds post={post} compact />
         {post.commentCount > 0 && (
           <button
             type="button"
