@@ -334,12 +334,17 @@ export function Feed({
 
   // When the server data changes (e.g. after router.refresh()), reconcile: if the
   // refreshed first page matches what we already show, swap in the fresh page but
-  // keep pages loaded via infinite scroll. Otherwise reset pagination state.
+  // keep pages loaded via infinite scroll. A divergent head merges like
+  // reconcileHead instead of resetting — the fresh page covers the window and
+  // deeper loaded posts stay, so scroll position and pagination survive.
   if (prevInitial !== initialPosts) {
     setPrevInitial(initialPosts)
-    // Refreshed server data may already contain the queued posts — the ref
-    // re-syncs from state in the effect above.
-    setPendingNew([])
+    const freshIds = new Set(initialPosts.map((p) => p.id))
+    // Refreshed server data may already contain the queued posts — drop covered
+    // ids, keep anything the fresh page hasn't reached. The ref re-syncs from
+    // state in the effect above.
+    const nextPending = pendingNew.filter((p) => !freshIds.has(p.id))
+    if (nextPending.length !== pendingNew.length) setPendingNew(nextPending)
     const sameHead =
       initialPosts.length > 0 &&
       posts.length >= initialPosts.length &&
@@ -347,9 +352,37 @@ export function Feed({
     if (sameHead) {
       setPosts([...initialPosts, ...posts.slice(initialPosts.length)])
     } else {
-      setPosts(initialPosts)
-      setHasMore(initialHasMore)
-      setPage(1)
+      let kept: PostCardData[]
+      if (feed === 'saved') {
+        // Saved order is save-time, not post-time — merge by position like
+        // reconcileHead does.
+        const lastFreshIdx = posts.reduce((acc, p, i) => (freshIds.has(p.id) ? i : acc), -1)
+        kept =
+          lastFreshIdx >= 0
+            ? posts.slice(lastFreshIdx + 1).filter((p) => !freshIds.has(p.id))
+            : []
+      } else {
+        const tail = initialPosts[initialPosts.length - 1]
+        const sortOrder = currentFilters().sort
+        kept = tail
+          ? posts.filter(
+              (p) =>
+                !freshIds.has(p.id) &&
+                (sortOrder === 'oldest'
+                  ? p.createdAt > tail.createdAt ||
+                    (p.createdAt === tail.createdAt && p.id > tail.id)
+                  : p.createdAt < tail.createdAt ||
+                    (p.createdAt === tail.createdAt && p.id < tail.id)),
+            )
+          : []
+      }
+      setPosts([...initialPosts, ...kept])
+      if (kept.length === 0) {
+        setPage(1)
+        setHasMore(initialHasMore)
+      }
+      // URL filters outliving the refresh (client-only date bounds) still
+      // re-apply — the effect only refetches when they differ from defaults.
       setResetNonce((n) => n + 1)
     }
   }

@@ -45,7 +45,9 @@ export function DiscoverFeed({
 
   // Reconcile when the server re-renders the list (e.g. a badge-driven
   // router.refresh()): keep pages loaded via infinite scroll if the refreshed
-  // first page still matches.
+  // first page still matches. A divergent head merges like the mount
+  // reconcile instead of resetting — the fresh page covers the window and
+  // deeper loaded posts stay, so scroll position and pagination survive.
   if (prevInitial !== initialPosts) {
     setPrevInitial(initialPosts)
     const sameHead =
@@ -55,9 +57,21 @@ export function DiscoverFeed({
     if (sameHead) {
       setPosts([...initialPosts, ...posts.slice(initialPosts.length)])
     } else {
-      setPosts(initialPosts)
-      setPage(1)
-      setHasMore(initialHasMore)
+      const freshIds = new Set(initialPosts.map((p) => p.id))
+      const tail = initialPosts[initialPosts.length - 1]
+      const kept = tail
+        ? posts.filter(
+            (p) =>
+              !freshIds.has(p.id) &&
+              (p.createdAt < tail.createdAt ||
+                (p.createdAt === tail.createdAt && p.id < tail.id)),
+          )
+        : []
+      setPosts([...initialPosts, ...kept])
+      if (kept.length === 0) {
+        setPage(1)
+        setHasMore(initialHasMore)
+      }
     }
   }
 
