@@ -85,12 +85,13 @@ function ActionRail({
           <CommentIcon className="h-5 w-5" />
           <span>{post.commentCount}</span>
         </button>
-        {(post.canShare || !authenticated) && (
+        {(post.canShare || post.canEdit || !authenticated) && (
           <ShareButton
             postId={post.sharedPost?.id ?? post.id}
             initialShared={post.sharedByMe}
             initialCount={post.shareCount}
             authenticated={authenticated}
+            canRepost={post.canShare}
             onDark={onDark}
           />
         )}

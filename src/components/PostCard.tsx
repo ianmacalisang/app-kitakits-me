@@ -540,16 +540,16 @@ export const PostCard = memo(function PostCard({
           <CommentIcon className="h-5 w-5" />
           <span>{post.commentCount}</span>
         </button>
-        {post.canShare || !post.viewerAuthenticated ? (
+        {post.canShare || post.canEdit || !post.viewerAuthenticated ? (
           <ShareButton
             postId={post.sharedPost?.id ?? post.id}
             initialShared={post.sharedByMe}
             initialCount={post.shareCount}
             authenticated={post.viewerAuthenticated}
+            canRepost={post.canShare}
           />
         ) : (
-          post.visibility === 'public' &&
-          !(post.sharedPost && post.canEdit) && (
+          post.visibility === 'public' && (
             <span className="text-sm text-neutral-500">
               {post.shareCount} {post.shareCount === 1 ? 'Share' : 'Shares'}
             </span>

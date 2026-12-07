@@ -14,13 +14,13 @@ export function getEmbed(url: string): EmbedInfo | null {
 
     if (host === 'youtu.be') {
       const id = u.pathname.slice(1).split('/')[0]
-      if (id) return video('YouTube', `https://www.youtube.com/embed/${id}`)
+      if (id) return video('YouTube', ytEmbed(id))
     }
     if (host === 'youtube.com') {
       const id =
         u.searchParams.get('v') ??
         u.pathname.match(/^\/(shorts|embed|live)\/([\w-]+)/)?.[2]
-      if (id) return video('YouTube', `https://www.youtube.com/embed/${id}`)
+      if (id) return video('YouTube', ytEmbed(id))
     }
     if (host === 'open.spotify.com') {
       const m = u.pathname.match(/^\/(track|album|playlist|episode|show)\/(\w+)/)
@@ -58,6 +58,12 @@ export function getEmbed(url: string): EmbedInfo | null {
     return null
   }
 }
+
+// Privacy-enhanced domain plus minimal-branding player params. `rel=0` and
+// `iv_load_policy=3` are the ones still honored; `modestbranding` is
+// deprecated upstream but kept for consistency with the videoke player.
+const ytEmbed = (id: string) =>
+  `https://www.youtube-nocookie.com/embed/${id}?modestbranding=1&rel=0&iv_load_policy=3&playsinline=1`
 
 const video = (provider: string, embedUrl: string): EmbedInfo => ({
   provider,

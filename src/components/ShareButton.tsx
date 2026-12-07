@@ -16,12 +16,16 @@ export function ShareButton({
   initialShared,
   initialCount,
   authenticated = true,
+  canRepost = true,
   onDark = false,
 }: {
   postId: number
   initialShared: boolean
   initialCount: number
   authenticated?: boolean
+  // Hides the repost option — own posts can't be reposted, but their link
+  // can still be shared, so the button calls shareLink() directly.
+  canRepost?: boolean
   // Renders legibly over dark media (reels overlay rail).
   onDark?: boolean
 }) {
@@ -79,12 +83,17 @@ export function ShareButton({
   }
 
   const items: ActionSheetItem[] = [
-    {
-      key: 'repost',
-      label: shared ? 'Undo repost' : 'Repost',
-      icon: <RepostIcon className="h-5 w-5" />,
-      onSelect: toggleRepost,
-    },
+    // Signed-out viewers keep the repost row — it routes to the auth prompt.
+    ...(canRepost || !authenticated
+      ? [
+          {
+            key: 'repost',
+            label: shared ? 'Undo repost' : 'Repost',
+            icon: <RepostIcon className="h-5 w-5" />,
+            onSelect: toggleRepost,
+          },
+        ]
+      : []),
     {
       key: 'link',
       label: 'Share link',
@@ -96,7 +105,7 @@ export function ShareButton({
   return (
     <>
       <button
-        onClick={() => setMenuOpen(true)}
+        onClick={() => (items.length === 1 ? void shareLink() : setMenuOpen(true))}
         disabled={pending}
         className={`-m-2 flex items-center gap-1.5 p-2 text-sm transition-colors ${
           shared
