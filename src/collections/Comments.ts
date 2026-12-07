@@ -37,6 +37,29 @@ export const Comments: CollectionConfig = {
             data.author = req.user.id
           }
         }
+        // `replyTo` is the specific comment being answered — it may itself
+        // be a reply. The thread still nests one level: the comment's
+        // `parent` is always the target's thread root, derived here so a
+        // reply-to-reply can't create deeper nesting.
+        if (operation === 'create' && data.replyTo) {
+          const target = await req.payload
+            .findByID({
+              collection: 'comments',
+              id: relIdOf(data.replyTo) ?? -1,
+              depth: 0,
+              req,
+            })
+            .catch(() => null)
+          if (!target) throw new Error('The comment you are replying to no longer exists.')
+          if (relIdOf(target.post) !== relIdOf(data.post)) {
+            throw new Error('You cannot reply to a comment on another post.')
+          }
+          const threadRoot = relIdOf(target.parent) ?? target.id
+          if (data.parent && relIdOf(data.parent) !== threadRoot) {
+            throw new Error('That reply belongs to a different comment thread.')
+          }
+          data.parent = threadRoot
+        }
         // Replies point at a top-level comment on the same post — one
         // level of nesting only, so replies can never be parents.
         if (operation === 'create' && data.parent) {
@@ -91,6 +114,18 @@ export const Comments: CollectionConfig = {
     },
     {
       name: 'parent',
+      type: 'relationship',
+      relationTo: 'comments',
+      index: true,
+      access: {
+        update: isAdminField,
+      },
+    },
+    {
+      // The comment directly answered — may be a reply inside the same
+      // thread. Drives both the reply notification's recipient and the
+      // "@author" prefix the flattened reply renders with.
+      name: 'replyTo',
       type: 'relationship',
       relationTo: 'comments',
       index: true,

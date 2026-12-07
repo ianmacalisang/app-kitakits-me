@@ -610,6 +610,7 @@ export interface Comment {
   author: number | User;
   content: string;
   parent?: (number | null) | Comment;
+  replyTo?: (number | null) | Comment;
   updatedAt: string;
   createdAt: string;
 }
@@ -1754,6 +1755,7 @@ export interface CommentsSelect<T extends boolean = true> {
   author?: T;
   content?: T;
   parent?: T;
+  replyTo?: T;
   updatedAt?: T;
   createdAt?: T;
 }

@@ -5,12 +5,16 @@ import { createComment } from '@/actions/comments'
 export function CommentForm({
   postId,
   parentId,
+  replyToId,
   placeholder = 'Write a comment…',
   onSubmittedAction,
   className = '',
 }: {
   postId: number
   parentId?: number
+  // The specific comment answered — set when replying to a reply, which
+  // still parents under the thread root but notifies that reply's author.
+  replyToId?: number
   placeholder?: string
   onSubmittedAction: () => void
   className?: string
@@ -23,7 +27,7 @@ export function CommentForm({
     e.preventDefault()
     if (!content.trim()) return
     startTransition(async () => {
-      const result = await createComment(postId, content, parentId)
+      const result = await createComment(postId, content, parentId, replyToId)
       if (result.error) {
         setError(result.error)
       } else {

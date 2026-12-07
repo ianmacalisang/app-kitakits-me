@@ -90,17 +90,16 @@ export default function HomePage({
 }
 
 // Placeholder for the mutuals rail while its query streams in — mirrors the
-// glass card's shape so the pill doesn't jump when the real rail lands.
+// cardless cover-photo tiles so the feed doesn't jump when the rail lands.
 function MutualsRailSkeleton() {
   return (
-    <div aria-hidden className="glass bleed-x mb-3 rounded-3xl p-4">
-      <div className="mb-3 h-3 w-24 animate-pulse rounded-full bg-neutral-200/70" />
-      <div className="flex gap-4 overflow-hidden pb-1">
+    <div aria-hidden className="bleed-x mb-3 max-sm:mt-4">
+      <div className="flex gap-2.5 overflow-hidden pb-1">
         {Array.from({ length: 6 }).map((_, i) => (
-          <div key={i} className="flex w-20 shrink-0 flex-col items-center gap-1.5">
-            <span className="h-20 w-20 animate-pulse rounded-full bg-neutral-200/70" />
-            <span className="h-2.5 w-12 animate-pulse rounded-full bg-neutral-200/70" />
-          </div>
+          <div
+            key={i}
+            className="h-48 w-40 shrink-0 animate-pulse rounded-xl bg-neutral-200/70"
+          />
         ))}
       </div>
     </div>

@@ -1,5 +1,5 @@
 import { getPayloadClient } from '@/lib/payload'
-import { avatarUrl, relId } from '@/lib/serialize'
+import { avatarUrl, coverUrl, relId } from '@/lib/serialize'
 import type { User } from '@/payload-types'
 
 export interface MutualHead {
@@ -7,6 +7,9 @@ export interface MutualHead {
   name: string
   username: string
   avatarUrl: string | null
+  // Populated by getMutuals (the home rail shows covers); hangout apps that
+  // hand-build heads leave it unset and the tile falls back to a gradient.
+  coverUrl?: string | null
 }
 
 export interface MutualsPage {
@@ -87,6 +90,7 @@ export async function getMutuals(
       name: u.name,
       username: u.username,
       avatarUrl: avatarUrl(u) ?? null,
+      coverUrl: coverUrl(u) ?? null,
     }))
 
   return { items, total, hasMore }

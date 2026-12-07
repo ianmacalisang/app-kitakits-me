@@ -4,9 +4,11 @@ import Link from 'next/link'
 import { useEffect, useRef, useState, useTransition } from 'react'
 
 import { getChatMutuals } from '@/actions/chat'
+import { toCdnUrl } from '@/lib/cdn'
 import type { MutualsPage } from '@/lib/mutuals'
 
 import { Avatar } from './Avatar'
+import { BlurImage } from './BlurImage'
 import { Spinner } from './Spinner'
 import { useChat } from './chat/ChatProvider'
 import { pairKey } from './chat/ChatRoom'
@@ -63,7 +65,6 @@ export function OnlineMutuals({ mutuals }: { mutuals: MutualsPage }) {
   const online = new Set(
     chat?.enabled && chat.status === 'online' ? chat.online.map((u) => u.id) : [],
   )
-  const onlineCount = items.filter((u) => online.has(u.id)).length
   const sorted = [...items].sort((a, b) => Number(online.has(b.id)) - Number(online.has(a.id)))
   const remaining = Math.max(total - items.length, 0)
 
@@ -83,58 +84,84 @@ export function OnlineMutuals({ mutuals }: { mutuals: MutualsPage }) {
   }
 
   return (
-    <div className="mutuals-rail glass bleed-x mb-3 rounded-3xl p-4">
-      <p className="mb-3 flex items-center gap-1.5 text-xs font-semibold text-neutral-500">
-        <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-        Mutuals
-        {onlineCount > 0 && (
-          <span className="ml-auto rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-600 ring-1 ring-emerald-500/20 dark:text-emerald-400">
-            {onlineCount} online
-          </span>
-        )}
-      </p>
+    <div className="mutuals-rail bleed-x mb-3 max-sm:mt-4">
       <div className="relative">
         <div
           ref={railRef}
-          className="flex gap-4 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="flex gap-2.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {sorted.map((user) => {
             const isOnline = online.has(user.id)
             const waiting =
               isOnline && chat != null && chat.outgoing.has(pairKey(chat.self?.id ?? 0, user.id))
-            const content = (
-              <>
-                <span className={`relative ${isOnline ? '' : 'opacity-60'}`}>
-                  <Avatar src={user.avatarUrl} name={user.name} size="lg" />
-                  <span
-                    className={`absolute bottom-0.5 right-0.5 h-3.5 w-3.5 rounded-full ring-2 ring-white ${
-                      isOnline ? 'bg-emerald-500' : 'bg-neutral-300'
-                    } ${waiting ? 'animate-pulse' : ''}`}
-                  />
-                </span>
-                <span className="w-full truncate text-center text-xs leading-tight text-neutral-600">
-                  {user.name.split(' ')[0]}
-                </span>
-              </>
-            )
-            const itemClass = 'flex w-20 shrink-0 flex-col items-center gap-1.5'
-            // Online mutuals get a chat invite (the peer must accept); offline
-            // ones just link to their profile.
-            return isOnline && chat ? (
-              <button
+            const coverSrc = user.coverUrl ? (toCdnUrl(user.coverUrl) ?? user.coverUrl) : null
+            // Mini profile card — the mutual's cover photo fills the tile
+            // with a bottom scrim, avatar centered on a white disc, name and
+            // the request-chat button riding on the gradient (offline tiles
+            // dim and link to the profile instead).
+            return (
+              <div
                 key={user.id}
-                type="button"
-                disabled={waiting}
-                title={waiting ? 'Waiting for them to accept…' : `Ask ${user.name} to chat`}
-                onClick={() => chat.invite(user.id)}
-                className={`${itemClass} disabled:opacity-60`}
+                className={`group relative w-40 shrink-0 overflow-hidden rounded-xl border border-black/5 dark:border-white/10 ${
+                  isOnline ? '' : 'opacity-70'
+                }`}
               >
-                {content}
-              </button>
-            ) : (
-              <Link key={user.id} href={`/profile/${user.username}`} className={itemClass}>
-                {content}
-              </Link>
+                <div className="absolute inset-0 bg-gradient-to-br from-neutral-200 to-neutral-400 dark:from-neutral-700 dark:to-neutral-900">
+                  {coverSrc && (
+                    <BlurImage
+                      src={coverSrc}
+                      alt=""
+                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
+                  )}
+                </div>
+                <div
+                  aria-hidden
+                  className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/80 via-black/40 to-transparent"
+                />
+                <div className="relative flex h-44 flex-col items-center p-3">
+                  {/* Flex centering removes the baseline gap an inline img
+                      would leave — keeps the disc a true circle. */}
+                  <span className="relative my-auto flex items-center justify-center rounded-full bg-white p-[3px] ring-1 ring-black/10 dark:bg-neutral-900 dark:ring-white/10">
+                    <Avatar src={user.avatarUrl} name={user.name} size="lg" />
+                    <span
+                      className={`absolute bottom-1.5 right-1.5 rounded-full ring-2 ring-white dark:ring-neutral-900 ${
+                        isOnline
+                          ? `h-4.5 w-4.5 bg-emerald-500/90 ${waiting ? 'animate-pulse' : ''}`
+                          : 'h-4 w-4 bg-neutral-400 dark:bg-neutral-500'
+                      }`}
+                    />
+                  </span>
+                  <div className="mt-2 w-full">
+                    <Link
+                      href={`/profile/${user.username}`}
+                      className="block truncate text-center text-sm font-semibold text-white drop-shadow-sm hover:underline"
+                    >
+                      {user.name.split(' ')[0]}
+                    </Link>
+                    {isOnline && chat ? (
+                      <button
+                        type="button"
+                        disabled={waiting}
+                        title={
+                          waiting ? 'Waiting for them to accept…' : `Ask ${user.name} to chat`
+                        }
+                        onClick={() => chat.invite(user.id)}
+                        className="mt-1.5 w-full rounded-lg bg-emerald-500 py-1.5 text-xs font-semibold text-white shadow-sm transition-all hover:bg-emerald-600 active:scale-95 disabled:opacity-60"
+                      >
+                        {waiting ? 'Waiting…' : 'Chat'}
+                      </button>
+                    ) : (
+                      <Link
+                        href={`/profile/${user.username}`}
+                        className="mt-1.5 block w-full rounded-lg bg-white/20 py-1.5 text-center text-xs font-semibold text-white ring-1 ring-white/30 backdrop-blur-sm transition-colors hover:bg-white/30"
+                      >
+                        Profile
+                      </Link>
+                    )}
+                  </div>
+                </div>
+              </div>
             )
           })}
           {hasMore && (
@@ -142,14 +169,14 @@ export function OnlineMutuals({ mutuals }: { mutuals: MutualsPage }) {
               type="button"
               onClick={loadMore}
               disabled={pending}
-              className="flex w-20 shrink-0 flex-col items-center gap-1.5 disabled:opacity-60"
+              className="flex w-40 shrink-0 flex-col items-center justify-center gap-1.5 self-stretch rounded-xl border border-dashed border-neutral-300/80 text-neutral-500 transition-colors hover:border-accent-400 hover:text-accent-600 disabled:opacity-60 dark:border-white/15"
             >
-              <span className="flex h-20 w-20 items-center justify-center rounded-full bg-white/60 text-sm font-semibold text-neutral-600 ring-1 ring-neutral-200 transition hover:ring-accent-300 dark:bg-white/5 dark:text-neutral-300 dark:ring-white/10">
-                {pending ? <Spinner className="h-5 w-5" /> : `+${remaining}`}
-              </span>
-              <span className="w-full truncate text-center text-xs leading-tight text-neutral-600">
-                Show more
-              </span>
+              {pending ? (
+                <Spinner className="h-5 w-5" />
+              ) : (
+                <span className="text-base font-semibold">+{remaining}</span>
+              )}
+              <span className="text-xs font-medium">Show more</span>
             </button>
           )}
         </div>
@@ -163,9 +190,9 @@ export function OnlineMutuals({ mutuals }: { mutuals: MutualsPage }) {
                 behavior: 'smooth',
               })
             }
-            className="glass absolute -left-2 top-1/2 z-10 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-neutral-600 shadow-md transition-all hover:text-accent-600 active:scale-95"
+            className="glass absolute left-2 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full text-neutral-600 shadow-md transition-all hover:text-accent-600 active:scale-95"
           >
-            <ChevronLeftIcon className="h-4 w-4" />
+            <ChevronLeftIcon className="h-5 w-5" />
           </button>
         )}
         {canScrollRight && (
@@ -178,9 +205,9 @@ export function OnlineMutuals({ mutuals }: { mutuals: MutualsPage }) {
                 behavior: 'smooth',
               })
             }
-            className="glass absolute -right-2 top-1/2 z-10 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-neutral-600 shadow-md transition-all hover:text-accent-600 active:scale-95"
+            className="glass absolute right-2 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full text-neutral-600 shadow-md transition-all hover:text-accent-600 active:scale-95"
           >
-            <ChevronRightIcon className="h-4 w-4" />
+            <ChevronRightIcon className="h-5 w-5" />
           </button>
         )}
       </div>

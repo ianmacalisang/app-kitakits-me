@@ -18,13 +18,13 @@ import {
   ChevronRightIcon,
   CommentIcon,
   LockIcon,
+  MapPinIcon,
   TagIcon,
   UsersIcon,
 } from './icons'
 import { ImageLightbox } from './ImageLightbox'
 import { LikeButton } from './LikeButton'
 import { NsfwGate } from './NsfwGate'
-import { SpecialtyEmbeds } from './PostEmbeds'
 import { RelativeTime } from './RelativeTime'
 import { ReportPostButton } from './ReportPostButton'
 import { SaveButton } from './SaveButton'
@@ -55,6 +55,16 @@ export const PhotoPost = memo(function PhotoPost({ post }: { post: PostCardData 
   const urls = images.map((i) => i.url)
   const many = images.length > 1
   const categoryEntry = postCategory(post.category)
+  // Overlay chip on the photo's top-left — photo cards don't embed the place
+  // map, so the venue rides on the image instead.
+  const placeBadge = post.place && (
+    <span className="absolute left-3 top-3 z-10 flex max-w-[65%] items-center gap-1 rounded-full bg-black/55 px-2 py-0.5 text-[11px] font-medium text-white backdrop-blur-sm">
+      <MapPinIcon className="h-3 w-3 shrink-0" />
+      <span className="truncate">
+        {post.category === 'food' ? 'Foodtrip at' : 'Checked in at'} {post.place.name}
+      </span>
+    </span>
+  )
 
   return (
     <article
@@ -138,6 +148,7 @@ export const PhotoPost = memo(function PhotoPost({ post }: { post: PostCardData 
               </button>
             ))}
           </div>
+          {placeBadge}
           <span className="absolute right-3 top-3 rounded-full bg-black/55 px-2 py-0.5 text-[11px] font-medium text-white backdrop-blur-sm">
             {slide + 1}/{images.length}
           </span>
@@ -178,17 +189,20 @@ export const PhotoPost = memo(function PhotoPost({ post }: { post: PostCardData 
         </div>
       ) : (
         images[0] && (
-          <button
-            type="button"
-            onClick={() => setOpenIdx(0)}
-            className="block w-full cursor-zoom-in"
-          >
-            <BlurImage
-              src={toCdnUrl(images[0].url)}
-              alt=""
-              className="max-h-[540px] w-full bg-neutral-200/70 object-cover"
-            />
-          </button>
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setOpenIdx(0)}
+              className="block w-full cursor-zoom-in"
+            >
+              <BlurImage
+                src={toCdnUrl(images[0].url)}
+                alt=""
+                className="max-h-[540px] w-full bg-neutral-200/70 object-cover"
+              />
+            </button>
+            {placeBadge}
+          </div>
         )
       )}
 
@@ -243,7 +257,6 @@ export const PhotoPost = memo(function PhotoPost({ post }: { post: PostCardData 
             {post.authorIsCreator && <CreatorMark />} <TagText content={post.content} />
           </p>
         )}
-        <SpecialtyEmbeds post={post} compact />
         {post.commentCount > 0 && (
           <button
             type="button"

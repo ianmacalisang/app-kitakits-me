@@ -133,6 +133,7 @@ export async function createComment(
   postId: number,
   content: string,
   parentId?: number,
+  replyToId?: number,
 ): Promise<FormState> {
   const user = await getCurrentUser()
   if (!user) redirect('/login')
@@ -150,6 +151,7 @@ export async function createComment(
         author: user.id,
         content: trimmed,
         ...(parentId ? { parent: parentId } : {}),
+        ...(replyToId ? { replyTo: replyToId } : {}),
       },
       user,
       overrideAccess: false,

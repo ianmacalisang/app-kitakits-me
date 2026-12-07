@@ -225,12 +225,22 @@ const CommentItem = memo(function CommentItem({
           </div>
         ) : (
           <p className="mt-0.5 whitespace-pre-wrap text-sm">
+            {comment.replyToAuthorUsername && (
+              <>
+                <Link
+                  href={`/profile/${comment.replyToAuthorUsername}`}
+                  className="font-medium text-accent-600 hover:underline"
+                >
+                  @{comment.replyToAuthorUsername}
+                </Link>{' '}
+              </>
+            )}
             <TagText content={comment.content} />
           </p>
         )}
-        {((canReply && !isReply) || comment.canEdit) && !editing && (
+        {(canReply || comment.canEdit) && !editing && (
           <div className="mt-1 flex gap-3 text-xs text-neutral-500">
-            {canReply && !isReply && (
+            {canReply && (
               <button onClick={() => onReplyAction?.(comment)} className="hover:text-neutral-900">
                 Reply
               </button>
@@ -273,6 +283,8 @@ const CommentItem = memo(function CommentItem({
                       key={reply.id}
                       comment={reply}
                       isReply
+                      canReply={canReply}
+                      onReplyAction={onReplyAction}
                       onChangedAction={replyChanged}
                     />
                   ))

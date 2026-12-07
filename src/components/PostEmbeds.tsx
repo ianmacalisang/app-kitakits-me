@@ -225,33 +225,66 @@ export function MoodEmbed({
   )
 }
 
-// A heat pick — the Rant specialty: a red-tinted strip matching MoodEmbed's
-// shape, one flame glyph per level (unfilled slots stay neutral).
+// Badge gradient per heat level — the card literally heats up: amber for
+// "medyo inis" through deep red at "nagliliyab na". Level 0 (unknown heat)
+// clamps to the first rung.
+const HEAT_BADGES = [
+  'from-amber-400 to-orange-500 shadow-orange-500/30',
+  'from-orange-400 to-orange-600 shadow-orange-600/30',
+  'from-orange-500 to-red-500 shadow-red-500/30',
+  'from-red-500 to-red-600 shadow-red-600/30',
+  'from-red-600 to-red-800 shadow-red-700/40',
+]
+
+// A heat pick — the Rant specialty: a red-tinted card matching MoodEmbed's
+// shape — level-scaled flame badge, ghost flame watermark, the heat label
+// as headline, and the five-flame meter underneath (unfilled slots stay
+// neutral).
 export function HeatMeter({ heat, bleed = false }: { heat: string; bleed?: boolean }) {
   const level = postHeatLevel(heat)
+  const tints = CATEGORY_TINTS.red
+  const badge = HEAT_BADGES[Math.min(Math.max(level, 1), HEAT_BADGES.length) - 1]
   return (
     <div
-      className={`mt-2 bg-red-500/[0.06] py-2.5 dark:bg-red-500/10 ${
-        bleed ? '-mx-4 w-[calc(100%+2rem)] px-4' : 'rounded-xl px-3'
+      className={`relative mt-2 overflow-hidden py-2.5 ${
+        bleed
+          ? `-mx-4 w-[calc(100%+2rem)] border-y px-4 ${tints.card}`
+          : `rounded-2xl border px-3 ${tints.card}`
       }`}
     >
-      <div className="flex items-center gap-2.5">
-        <span className="flex shrink-0 items-center" aria-label={`${level} out of 5`}>
-          {Array.from({ length: 5 }, (_, i) => (
-            <FlameIcon
-              key={i}
-              filled={i < level}
-              className={`h-4 w-4 ${i < level ? 'text-red-500' : 'text-neutral-300'}`}
-            />
-          ))}
+      <span
+        aria-hidden
+        className="pointer-events-none absolute -bottom-5 -right-3 rotate-12 text-red-500/10 dark:text-red-400/10"
+      >
+        <FlameIcon filled className="h-24 w-24" />
+      </span>
+      <div className="relative flex items-center gap-2.5">
+        <span
+          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br text-white shadow-md ${badge}`}
+        >
+          <FlameIcon filled className="h-5 w-5 motion-safe:animate-heart-pop" />
         </span>
-        <div className="min-w-0">
-          <p className="text-[10px] font-medium uppercase tracking-widest text-neutral-400">
+        <div className="min-w-0 flex-1">
+          <p className="text-[10px] font-medium uppercase tracking-wide text-red-600/70 dark:text-red-300/60">
             Init ng ulo
           </p>
-          <p className="truncate text-base font-bold leading-tight text-neutral-800 dark:text-neutral-100">
+          <p className="truncate text-base font-bold leading-tight text-red-950 dark:text-red-50">
             {postHeatLabel(heat) ?? heat}
           </p>
+          <span
+            className="mt-1 flex items-center gap-1"
+            aria-label={`${level} out of 5`}
+          >
+            {Array.from({ length: 5 }, (_, i) => (
+              <FlameIcon
+                key={i}
+                filled={i < level}
+                className={`h-3.5 w-3.5 ${
+                  i < level ? 'text-red-500' : 'text-neutral-300 dark:text-neutral-600'
+                }`}
+              />
+            ))}
+          </span>
         </div>
       </div>
     </div>

@@ -60,7 +60,13 @@ export const CommentsSheet = memo(function CommentsSheet({
   const [disabled, setDisabled] = useState(commentsDisabled)
   const [post, setPost] = useState<PostCardData | null>(null)
   const [postMissing, setPostMissing] = useState(false)
-  const [replyTarget, setReplyTarget] = useState<{ id: number; name: string } | null>(null)
+  // `parentId` is always the thread root — replying to a reply keeps
+  // `replyToId` pointed at that reply so its author gets notified.
+  const [replyTarget, setReplyTarget] = useState<{
+    parentId: number
+    replyToId?: number
+    name: string
+  } | null>(null)
   const [expandTarget, setExpandTarget] = useState<{ id: number; nonce: number } | null>(null)
 
   // Reset loaded comments when the sheet moves to a different post.
@@ -244,7 +250,11 @@ export const CommentsSheet = memo(function CommentsSheet({
                 canReply={authenticated && !disabled}
                 expandTarget={expandTarget}
                 onReplyAction={(comment) =>
-                  setReplyTarget({ id: comment.id, name: comment.authorName })
+                  setReplyTarget({
+                    parentId: comment.parentId ?? comment.id,
+                    replyToId: comment.parentId ? comment.id : undefined,
+                    name: comment.authorName,
+                  })
                 }
               />
               <LoadSentinel hasMore={commentsMore} pending={morePending} onLoadAction={loadMore} />
@@ -277,10 +287,12 @@ export const CommentsSheet = memo(function CommentsSheet({
               )}
               <CommentForm
                 postId={postId}
-                parentId={replyTarget?.id}
+                parentId={replyTarget?.parentId}
+                replyToId={replyTarget?.replyToId}
                 placeholder={replyTarget ? 'Write a reply…' : undefined}
                 onSubmittedAction={() => {
-                  if (replyTarget) setExpandTarget({ id: replyTarget.id, nonce: Date.now() })
+                  if (replyTarget)
+                    setExpandTarget({ id: replyTarget.parentId, nonce: Date.now() })
                   setReplyTarget(null)
                   changed()
                 }}

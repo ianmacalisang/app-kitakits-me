@@ -22,11 +22,19 @@ export const createCommentNotification: CollectionAfterChangeHook = async ({
   const actorId = idOf(doc.author)
   if (!postId || !actorId) return
 
-  // Replies notify the comment's author instead of the post's.
+  // Replies notify the comment's author instead of the post's; a flattened
+  // reply-to-reply notifies the `replyTo` target's author specifically.
   const parentId = idOf(doc.parent)
+  const replyToId = idOf(doc.replyTo)
   let recipientId: number | null
   let type: 'comment' | 'reply'
-  if (parentId) {
+  if (replyToId) {
+    const target = await req.payload
+      .findByID({ collection: 'comments', id: replyToId, depth: 0, req })
+      .catch(() => null)
+    recipientId = target ? idOf(target.author) : null
+    type = 'reply'
+  } else if (parentId) {
     const parent = await req.payload
       .findByID({ collection: 'comments', id: parentId, depth: 0, req })
       .catch(() => null)

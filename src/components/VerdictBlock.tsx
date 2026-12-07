@@ -68,7 +68,7 @@ export function VerdictBlock({
   return (
     <div className={`mt-3 ${bleed ? '-mx-4 w-[calc(100%+2rem)]' : ''}`}>
       <div
-        className={`overflow-hidden border-red-500/15 bg-red-500/[0.04] ${
+        className={`overflow-hidden border-red-500/15 bg-red-500/[0.04] dark:bg-red-500/10 ${
           bleed ? 'border-y px-4 py-3' : 'rounded-2xl border px-3 py-2.5'
         }`}
       >
@@ -78,7 +78,7 @@ export function VerdictBlock({
         </p>
         {/* Split bar — May point fills from the left in emerald, OA lang
             takes the remainder in red. Empty until the first vote lands. */}
-        <div className="mt-2 flex h-2 overflow-hidden rounded-full bg-neutral-200/70">
+        <div className="mt-2 flex h-2 overflow-hidden rounded-full bg-neutral-200/70 dark:bg-white/10">
           {poll.totalVotes > 0 && (
             <>
               <div
@@ -105,23 +105,23 @@ export function VerdictBlock({
                 className={`flex flex-1 items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left text-sm transition-colors active:scale-[0.99] disabled:opacity-70 ${
                   mine
                     ? isPoint
-                      ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-700'
-                      : 'border-red-500/40 bg-red-500/15 text-red-700'
-                    : 'border-black/8 bg-white/50 hover:bg-white/80'
+                      ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                      : 'border-red-500/40 bg-red-500/15 text-red-700 dark:text-red-300'
+                    : 'border-black/8 bg-white/50 hover:bg-white/80 dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10'
                 }`}
               >
                 <span className="flex min-w-0 items-center gap-1.5">
                   {mine && <CheckIcon className="h-3.5 w-3.5 shrink-0" />}
                   <span className="truncate font-medium">{option.text}</span>
                 </span>
-                <span className="shrink-0 text-xs text-neutral-500">
+                <span className="shrink-0 text-xs text-neutral-500 dark:text-neutral-400">
                   {pct}% · {option.votes}
                 </span>
               </button>
             )
           })}
         </div>
-        <p className="mt-1.5 text-xs text-neutral-500">
+        <p className="mt-1.5 text-xs text-neutral-500 dark:text-neutral-400">
           {poll.totalVotes} hatol{voted && ' · tap again to retract'}
         </p>
       </div>

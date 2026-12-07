@@ -639,6 +639,9 @@ export interface CommentData {
   canEdit: boolean
   replyCount: number
   parentId?: number
+  // Flattened reply-to-reply: the username of the comment directly
+  // answered, rendered as the reply's "@author" prefix.
+  replyToAuthorUsername?: string
 }
 
 export function toCommentData(
@@ -647,6 +650,10 @@ export function toCommentData(
   replyCount = 0,
 ): CommentData {
   const author = comment.author as User
+  const replyToAuthor =
+    comment.replyTo && typeof comment.replyTo === 'object'
+      ? ((comment.replyTo as Comment).author as User)
+      : null
   return {
     id: comment.id,
     content: comment.content,
@@ -658,6 +665,8 @@ export function toCommentData(
     canEdit: viewer !== null && author.id === viewer.id,
     replyCount,
     parentId: relId(comment.parent) ?? undefined,
+    replyToAuthorUsername:
+      replyToAuthor && typeof replyToAuthor === 'object' ? replyToAuthor.username : undefined,
   }
 }
 
