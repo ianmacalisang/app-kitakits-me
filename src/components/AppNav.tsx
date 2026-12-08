@@ -49,6 +49,13 @@ const THEME_ICONS: Record<'light' | 'dark', typeof SunIcon> = {
 // live event; this interval only covers a dead/missing socket.
 const NAV_POLL_MS = 60_000
 
+// A router.refresh() that lands while streamed Suspense boundaries are still
+// hydrating re-renders them with fresh props; when the data moved since SSR
+// (e.g. the mutuals rail reordered), React flags a hydration mismatch and
+// regenerates the tree. Hold badge-driven refreshes briefly after mount —
+// badge counts themselves still update instantly via setBadges.
+const REFRESH_GRACE_MS = 4_000
+
 interface AppNavProps {
   name: string
   username: string
@@ -401,6 +408,21 @@ export function AppNav({
   // the next navigation. Skips while the tab is hidden.
   useEffect(() => {
     let inFlight = false
+    let refreshTimer: ReturnType<typeof setTimeout> | null = null
+    const mountedAt = Date.now()
+    const refreshRoute = () => {
+      const wait = REFRESH_GRACE_MS - (Date.now() - mountedAt)
+      if (wait <= 0) {
+        router.refresh()
+      } else if (!refreshTimer) {
+        // Queue one refresh at the end of the grace window rather than
+        // dropping it — the increase still lands, just post-hydration.
+        refreshTimer = setTimeout(() => {
+          refreshTimer = null
+          router.refresh()
+        }, wait)
+      }
+    }
     const tick = async () => {
       if (inFlight || document.hidden) return
       inFlight = true
@@ -415,7 +437,7 @@ export function AppNav({
           result.unreadMail > prev.unreadMail ||
           result.pendingTestimonials > prev.pendingTestimonials
         ) {
-          router.refresh()
+          refreshRoute()
         }
       } finally {
         inFlight = false
@@ -432,6 +454,7 @@ export function AppNav({
     const timer = setInterval(() => void tick(), NAV_POLL_MS)
     return () => {
       clearInterval(timer)
+      if (refreshTimer) clearTimeout(refreshTimer)
       window.removeEventListener(LIVE_EVENT, onLive)
       document.removeEventListener('visibilitychange', onVisible)
     }

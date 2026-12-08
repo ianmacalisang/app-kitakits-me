@@ -37,7 +37,10 @@ export async function getMutuals(
     payload.find({
       collection: 'follows',
       where: { follower: { equals: user.id } },
-      sort: '-createdAt',
+      // -id breaks createdAt ties (batch follows can share a timestamp) so
+      // repeated renders of the same graph can't reorder — a mid-hydration
+      // router.refresh() would otherwise flip tiles and trip a mismatch.
+      sort: ['-createdAt', '-id'],
       limit: 2000,
       depth: 0,
       pagination: false,
