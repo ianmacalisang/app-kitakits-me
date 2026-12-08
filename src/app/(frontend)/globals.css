@@ -1088,6 +1088,17 @@ html.dark::before {
     0 2px 8px -4px rgb(0 0 0 / 0.45);
 }
 
+@media (min-width: 640px) {
+  .dark .sm\:glass:not(:where(.light, .light *)) {
+    border-color: rgb(255 255 255 / 0.1);
+    background-color: rgb(10 10 10 / 0.72);
+    box-shadow:
+      inset 0 1px 0 0 rgb(255 255 255 / 0.06),
+      0 12px 32px -12px rgb(0 0 0 / 0.65),
+      0 2px 8px -4px rgb(0 0 0 / 0.45);
+  }
+}
+
 .dark .glass-pop:not(:where(.light, .light *)) {
   border-color: rgb(255 255 255 / 0.1);
   background-color: #0a0a0a;
