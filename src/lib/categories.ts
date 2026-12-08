@@ -205,6 +205,12 @@ export const CATEGORY_TINTS: Record<
 export const isPostCategory = (value: unknown): value is PostCategory =>
   typeof value === 'string' && POST_CATEGORIES.some((c) => c.value === value)
 
+// The categories whose specialty is a geo-tagged place — on posts with
+// media their check-in rides inside the media container instead of the
+// directions map.
+export const isPlaceCategory = (value: string | null | undefined) =>
+  value === 'gala' || value === 'food'
+
 export const postCategory = (value: string | null | undefined) =>
   POST_CATEGORIES.find((c) => c.value === value)
 

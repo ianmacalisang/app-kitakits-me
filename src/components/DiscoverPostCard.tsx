@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { memo, useCallback, useRef, useState } from 'react'
 
-import { CATEGORY_TINTS, postCategory } from '@/lib/categories'
+import { CATEGORY_TINTS, isPlaceCategory, postCategory } from '@/lib/categories'
 import { toCdnUrl } from '@/lib/cdn'
 import type { PostCardData } from '@/lib/serialize'
 
@@ -17,7 +17,7 @@ import { ImageLightbox } from './ImageLightbox'
 import { LikeButton } from './LikeButton'
 import { LinkPreviewCard } from './LinkPreviewCard'
 import { NsfwGate } from './NsfwGate'
-import { SpecialtyEmbeds } from './PostEmbeds'
+import { PlaceMediaBadge, SpecialtyEmbeds } from './PostEmbeds'
 import { PostVideo } from './PostVideo'
 import { RelativeTime } from './RelativeTime'
 import { ShareButton } from './ShareButton'
@@ -123,6 +123,9 @@ function LikerStack({ post }: { post: PostCardData }) {
 // with the author and caption floating on a scrim. Aspect-based height (not
 // dvh) so the card scales with the masonry column's width.
 function ReelCard({ post, cardTint }: { post: PostCardData; cardTint: string }) {
+  // Gala/Foodtrip videos carry the check-in as a chip on the player — the
+  // card is the media container, so there's no map embed to displace.
+  const mediaPlace = isPlaceCategory(post.category) ? post.place : null
   return (
     <article
       className={`relative aspect-[3/4] max-h-[75dvh] w-full overflow-hidden rounded-xl border bg-neutral-950 ${cardTint}`}
@@ -136,6 +139,15 @@ function ReelCard({ post, cardTint }: { post: PostCardData; cardTint: string }) 
           solid so it stays readable over the video */}
       {post.category && (
         <CategoryChip category={post.category} solid className="absolute left-[52px] top-[19px]" />
+      )}
+
+      {/* Check-in chip — below the mute/category chrome on the top-left */}
+      {mediaPlace && (
+        <PlaceMediaBadge
+          place={mediaPlace}
+          category={post.category}
+          className="absolute left-3 top-14 z-10"
+        />
       )}
 
       {/* Right-side action rail — like / comment / share */}
@@ -188,6 +200,12 @@ function PhotoCard({ post, cardTint }: { post: PostCardData; cardTint: string })
   const images = post.images
   const urls = images.map((i) => i.url)
   const many = images.length > 1
+  // Gala/Foodtrip photos carry the check-in on the image instead of the
+  // map — same chip PhotoPost renders.
+  const mediaPlace = isPlaceCategory(post.category) ? post.place : null
+  const placeBadge = mediaPlace && (
+    <PlaceMediaBadge place={mediaPlace} category={post.category} />
+  )
 
   return (
     <article
@@ -235,6 +253,7 @@ function PhotoCard({ post, cardTint }: { post: PostCardData; cardTint: string })
           <span className="absolute right-3 top-3 rounded-full bg-black/55 px-2 py-0.5 text-[11px] font-medium text-white backdrop-blur-sm">
             {slide + 1}/{images.length}
           </span>
+          {placeBadge}
           {slide > 0 && (
             <button
               type="button"
@@ -271,17 +290,20 @@ function PhotoCard({ post, cardTint }: { post: PostCardData; cardTint: string })
         </div>
       ) : (
         images[0] && (
-          <button
-            type="button"
-            onClick={() => setOpenIdx(0)}
-            className="block w-full cursor-zoom-in"
-          >
-            <BlurImage
-              src={toCdnUrl(images[0].url)}
-              alt=""
-              className="max-h-[540px] w-full bg-neutral-200/70 object-cover"
-            />
-          </button>
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setOpenIdx(0)}
+              className="block w-full cursor-zoom-in"
+            >
+              <BlurImage
+                src={toCdnUrl(images[0].url)}
+                alt=""
+                className="max-h-[540px] w-full bg-neutral-200/70 object-cover"
+              />
+            </button>
+            {placeBadge}
+          </div>
         )
       )}
 
@@ -299,7 +321,7 @@ function PhotoCard({ post, cardTint }: { post: PostCardData; cardTint: string })
           </p>
         )}
         {post.linkPreview && <LinkPreviewCard link={post.linkPreview} className="mt-2.5" />}
-        <SpecialtyEmbeds post={post} />
+        <SpecialtyEmbeds post={post} placeOnMedia={mediaPlace != null} />
         <p className="mt-1.5 text-[11px] font-medium uppercase tracking-wide text-neutral-400">
           <RelativeTime iso={post.createdAt} />
         </p>

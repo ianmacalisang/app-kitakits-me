@@ -178,6 +178,35 @@ export function PlaceEmbed({
   )
 }
 
+// The map's stand-in when a Food trip/Gala post carries media — a check-in
+// chip riding inside the image/video container instead of the directions
+// map. Neutral chrome like the video play-count chip so it reads on any
+// image. `className` overrides the anchor for overlay layouts whose
+// top-left is already taken (e.g. the Discover reel player).
+export function PlaceMediaBadge({
+  place,
+  category,
+  className,
+}: {
+  place: PlaceData
+  category: string | null | undefined
+  className?: string
+}) {
+  const Icon = category === 'food' ? UtensilsIcon : MapPinIcon
+  return (
+    <span
+      className={`pointer-events-none flex max-w-[calc(100%-5rem)] items-center gap-1.5 rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-sm ${
+        className ?? 'absolute left-3 top-3 z-10'
+      }`}
+    >
+      <Icon className="h-3 w-3 shrink-0" />
+      <span className="truncate">
+        {category === 'food' ? 'Foodtrip sa' : 'Checked in at'} {place.name}
+      </span>
+    </span>
+  )
+}
+
 // A mood pick — the Feels specialty: a rose-tinted card where the mood's
 // glyph beats on a gradient badge, echoed by a giant ghost glyph fading
 // off the card's edge; the post body rides inside the same surface.
@@ -471,6 +500,7 @@ export function SpecialtyEmbeds({
   post,
   compact = false,
   authenticated,
+  placeOnMedia = false,
 }: {
   post: {
     id: number
@@ -486,13 +516,16 @@ export function SpecialtyEmbeds({
   }
   compact?: boolean
   authenticated?: boolean
+  // The place already rides as a check-in chip inside the media container —
+  // set on media posts so the embed doesn't also render the map.
+  placeOnMedia?: boolean
 }) {
   const entry = postCategory(post.category)
   const authed = authenticated ?? post.viewerAuthenticated ?? false
   return (
     <>
       {post.mood && <MoodEmbed mood={post.mood} content={post.content} />}
-      {post.place && (
+      {post.place && !placeOnMedia && (
         <PlaceEmbed
           place={post.place}
           tint={entry?.tint ?? 'orange'}

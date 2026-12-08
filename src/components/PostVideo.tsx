@@ -1,7 +1,7 @@
 'use client'
 
 import { Capacitor } from '@capacitor/core'
-import { memo, useEffect, useRef, useState } from 'react'
+import { memo, useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { getVideoStatus, recordVideoPlay } from '@/actions/videos'
 import { LIVE_EVENT, type LiveEventDetail } from '@/lib/events'
@@ -60,6 +60,7 @@ export const PostVideo = memo(function PostVideo({
   variant = 'card',
   appChrome = false,
   bleed = false,
+  overlay,
 }: {
   video: PostVideoData
   // 'reel' fills its parent edge-to-edge (object-cover, minimal chrome) for
@@ -73,6 +74,10 @@ export const PostVideo = memo(function PostVideo({
   // Cancels the PostCard's p-4 so the player runs edge-to-edge. Off inside
   // embedded shared posts, which keep their inset frame.
   bleed?: boolean
+  // Absolutely-positioned chrome inside the player frame (e.g. the place
+  // check-in chip that replaces the map on media posts). Lives in the slot
+  // so it stays on the card while the player floats in the corner dock.
+  overlay?: ReactNode
 }) {
   const [data, setData] = useState(video)
   const videoRef = useRef<HTMLVideoElement>(null)
@@ -750,6 +755,7 @@ export const PostVideo = memo(function PostVideo({
           </span>
         )}
       </div>
+      {overlay}
       {/* Slot placeholder — shown while the player floats in the corner
           dock. Rendered after the container and toggled by class only, so
           React never needs the moved node as an insertion anchor. */}

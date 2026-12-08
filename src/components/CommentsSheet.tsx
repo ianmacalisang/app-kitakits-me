@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom'
 
 import { getComments } from '@/actions/comments'
 import { getPost } from '@/actions/posts'
-import { CATEGORY_TINTS, postCategory } from '@/lib/categories'
+import { CATEGORY_TINTS, isPlaceCategory, postCategory } from '@/lib/categories'
 import { emitPostUpdated } from '@/lib/events'
 import type { CommentData, PostCardData } from '@/lib/serialize'
 
@@ -20,7 +20,14 @@ import { LockIcon, TagIcon, UsersIcon, XIcon } from './icons'
 import { LoadSentinel } from './LoadSentinel'
 import { NsfwGate } from './NsfwGate'
 import { PollBlock } from './PollBlock'
-import { HeatMeter, MemeEmbed, MoodEmbed, PlaceEmbed, TrackEmbed } from './PostEmbeds'
+import {
+  HeatMeter,
+  MemeEmbed,
+  MoodEmbed,
+  PlaceEmbed,
+  PlaceMediaBadge,
+  TrackEmbed,
+} from './PostEmbeds'
 import { PostImages } from './PostImages'
 import { PostVideo } from './PostVideo'
 import { VerdictBlock } from './VerdictBlock'
@@ -320,6 +327,16 @@ const SheetPost = memo(function SheetPost({ post }: { post: PostCardData }) {
   const sharedEntry = postCategory(post.sharedPost?.category)
   // Stale router-cache payloads can predate the field — default to untagged.
   const tagged = post.taggedUsers ?? []
+  // Same rule as PostCard — Gala/Foodtrip posts with media carry the
+  // check-in as a chip inside the media container instead of the map.
+  const hasMedia = post.images.length > 0 || post.video != null
+  const mediaPlace = hasMedia && isPlaceCategory(post.category) ? post.place : null
+  const sharedHasMedia =
+    (post.sharedPost?.imageUrls.length ?? 0) > 0 || post.sharedPost?.video != null
+  const sharedMediaPlace =
+    sharedHasMedia && isPlaceCategory(post.sharedPost?.category)
+      ? (post.sharedPost?.place ?? null)
+      : null
   return (
     <div className="relative pb-4 pt-3">
       <div className="flex items-center justify-between gap-2">
@@ -402,15 +419,39 @@ const SheetPost = memo(function SheetPost({ post }: { post: PostCardData }) {
           {post.sharedPost.content && !post.sharedPost.mood && (
             <ExpandableText content={post.sharedPost.content} className="mt-2 text-sm" />
           )}
-          {post.sharedPost.imageUrls.length > 0 && <PostImages urls={post.sharedPost.imageUrls} />}
-          {post.sharedPost.video && <PostVideo video={post.sharedPost.video} />}
+          {post.sharedPost.imageUrls.length > 0 && (
+            <PostImages
+              urls={post.sharedPost.imageUrls}
+              overlay={
+                sharedMediaPlace ? (
+                  <PlaceMediaBadge
+                    place={sharedMediaPlace}
+                    category={post.sharedPost.category}
+                  />
+                ) : undefined
+              }
+            />
+          )}
+          {post.sharedPost.video && (
+            <PostVideo
+              video={post.sharedPost.video}
+              overlay={
+                sharedMediaPlace && post.sharedPost.imageUrls.length === 0 ? (
+                  <PlaceMediaBadge
+                    place={sharedMediaPlace}
+                    category={post.sharedPost.category}
+                  />
+                ) : undefined
+              }
+            />
+          )}
           {post.sharedPost.linkPreview && (
             <LinkPreviewCard link={post.sharedPost.linkPreview} className="mt-2" />
           )}
           {post.sharedPost.mood && (
             <MoodEmbed mood={post.sharedPost.mood} content={post.sharedPost.content} />
           )}
-          {post.sharedPost.place && (
+          {post.sharedPost.place && !sharedMediaPlace && (
             <PlaceEmbed
               place={post.sharedPost.place}
               tint={sharedEntry?.tint ?? 'emerald'}
@@ -442,10 +483,26 @@ const SheetPost = memo(function SheetPost({ post }: { post: PostCardData }) {
             <ExpandableText content={post.content} className="mt-2.5 text-sm" />
           )}
           {post.linkPreview && <LinkPreviewCard link={post.linkPreview} className="mt-2.5" />}
-          <PostImages urls={post.images.map((i) => i.url)} />
-          {post.video && <PostVideo video={post.video} />}
+          <PostImages
+            urls={post.images.map((i) => i.url)}
+            overlay={
+              mediaPlace ? (
+                <PlaceMediaBadge place={mediaPlace} category={post.category} />
+              ) : undefined
+            }
+          />
+          {post.video && (
+            <PostVideo
+              video={post.video}
+              overlay={
+                mediaPlace && post.images.length === 0 ? (
+                  <PlaceMediaBadge place={mediaPlace} category={post.category} />
+                ) : undefined
+              }
+            />
+          )}
           {post.mood && <MoodEmbed mood={post.mood} content={post.content} />}
-          {post.place && (
+          {post.place && !mediaPlace && (
             <PlaceEmbed
               place={post.place}
               tint={categoryEntry?.tint ?? 'orange'}

@@ -1,6 +1,6 @@
 'use client'
 
-import { memo, useCallback, useState } from 'react'
+import { memo, useCallback, useState, type ReactNode } from 'react'
 
 import { toCdnUrl } from '@/lib/cdn'
 
@@ -18,9 +18,13 @@ import { ImageLightbox } from './ImageLightbox'
 export const PostImages = memo(function PostImages({
   urls,
   bleed = false,
+  overlay,
 }: {
   urls: string[]
   bleed?: boolean
+  // Absolutely-positioned chrome inside the grid (e.g. the place check-in
+  // chip that replaces the map on media posts).
+  overlay?: ReactNode
 }) {
   const [openIdx, setOpenIdx] = useState<number | null>(null)
   const closeLightbox = useCallback(() => setOpenIdx(null), [])
@@ -42,15 +46,16 @@ export const PostImages = memo(function PostImages({
         <button
           type="button"
           onClick={() => setOpenIdx(0)}
-          className={`mt-3 block cursor-zoom-in overflow-hidden ${
+          className={`relative mt-3 block cursor-zoom-in overflow-hidden ${
             bleed ? '-mx-4 w-[calc(100%+2rem)]' : 'w-full rounded-2xl border border-black/5'
           }`}
         >
           <BlurImage
             src={toCdnUrl(urls[0])}
             alt=""
-            className="max-h-[420px] w-full bg-neutral-200/70 object-cover transition-transform duration-300 hover:scale-[1.02]"
+            className="max-h-105 w-full bg-neutral-200/70 object-cover transition-transform duration-300 hover:scale-[1.02]"
           />
+          {overlay}
         </button>
         {lightbox}
       </>
@@ -64,7 +69,7 @@ export const PostImages = memo(function PostImages({
   return (
     <>
       <div
-        className={`mt-3 grid gap-1 overflow-hidden ${
+        className={`relative mt-3 grid gap-1 overflow-hidden ${
           bleed ? '-mx-4' : 'rounded-2xl border border-black/5'
         } ${three ? 'grid-cols-2 grid-rows-2' : 'grid-cols-2'}`}
       >
@@ -91,6 +96,7 @@ export const PostImages = memo(function PostImages({
             )}
           </button>
         ))}
+        {overlay}
       </div>
       {lightbox}
     </>

@@ -14,7 +14,7 @@ import {
 import { createPortal } from 'react-dom'
 
 import { deletePost, togglePin } from '@/actions/posts'
-import { CATEGORY_TINTS, postCategory } from '@/lib/categories'
+import { CATEGORY_TINTS, isPlaceCategory, postCategory } from '@/lib/categories'
 import {
   POST_SAVE_TOGGLED,
   emitPostDeleted,
@@ -61,7 +61,14 @@ import { PostVideo } from './PostVideo'
 import { ReportPostButton } from './ReportPostButton'
 import { useSheetDragClose } from './useSheetDrag'
 import { useVisualViewportSheet } from './useVisualViewportSheet'
-import { HeatMeter, MemeEmbed, MoodEmbed, PlaceEmbed, TrackEmbed } from './PostEmbeds'
+import {
+  HeatMeter,
+  MemeEmbed,
+  MoodEmbed,
+  PlaceEmbed,
+  PlaceMediaBadge,
+  TrackEmbed,
+} from './PostEmbeds'
 
 const CLOSE_MS = 300
 
@@ -308,6 +315,17 @@ export const PostCard = memo(function PostCard({
   // Share cards stay untinted — the embedded original carries the category.
   const categoryEntry = post.sharedPost ? undefined : postCategory(post.category)
   const sharedEntry = postCategory(post.sharedPost?.category)
+
+  // Gala/Foodtrip posts with media skip the directions map — the check-in
+  // rides as a chip inside the media container instead.
+  const hasMedia = imageUrls.length > 0 || post.video != null
+  const mediaPlace = hasMedia && isPlaceCategory(post.category) ? post.place : null
+  const sharedHasMedia =
+    (post.sharedPost?.imageUrls.length ?? 0) > 0 || post.sharedPost?.video != null
+  const sharedMediaPlace =
+    sharedHasMedia && isPlaceCategory(post.sharedPost?.category)
+      ? (post.sharedPost?.place ?? null)
+      : null
   const profileHref = (username: string) =>
     isPublicPage ? `/@${username}` : `/profile/${username}`
 
@@ -461,8 +479,32 @@ export const PostCard = memo(function PostCard({
           {post.sharedPost.content && !post.sharedPost.mood && (
             <ExpandableText content={post.sharedPost.content} className="mt-2 text-sm" />
           )}
-          {post.sharedPost.imageUrls.length > 0 && <PostImages urls={post.sharedPost.imageUrls} />}
-          {post.sharedPost.video && <PostVideo video={post.sharedPost.video} />}
+          {post.sharedPost.imageUrls.length > 0 && (
+            <PostImages
+              urls={post.sharedPost.imageUrls}
+              overlay={
+                sharedMediaPlace ? (
+                  <PlaceMediaBadge
+                    place={sharedMediaPlace}
+                    category={post.sharedPost.category}
+                  />
+                ) : undefined
+              }
+            />
+          )}
+          {post.sharedPost.video && (
+            <PostVideo
+              video={post.sharedPost.video}
+              overlay={
+                sharedMediaPlace && post.sharedPost.imageUrls.length === 0 ? (
+                  <PlaceMediaBadge
+                    place={sharedMediaPlace}
+                    category={post.sharedPost.category}
+                  />
+                ) : undefined
+              }
+            />
+          )}
           {post.sharedPost.linkPreview && (
             <LinkPreviewCard link={post.sharedPost.linkPreview} className="mt-2" />
           )}
@@ -471,7 +513,7 @@ export const PostCard = memo(function PostCard({
           {post.sharedPost.mood && (
             <MoodEmbed mood={post.sharedPost.mood} content={post.sharedPost.content} />
           )}
-          {post.sharedPost.place && (
+          {post.sharedPost.place && !sharedMediaPlace && (
             <PlaceEmbed
               place={post.sharedPost.place}
               tint={sharedEntry?.tint ?? 'emerald'}
@@ -506,12 +548,32 @@ export const PostCard = memo(function PostCard({
           {post.linkPreview && (
             <LinkPreviewCard link={post.linkPreview} className="mt-3" bleed />
           )}
-          {imageUrls.length > 0 && <PostImages urls={imageUrls} bleed />}
-          {post.video && <PostVideo video={post.video} bleed />}
+          {imageUrls.length > 0 && (
+            <PostImages
+              urls={imageUrls}
+              bleed
+              overlay={
+                mediaPlace ? (
+                  <PlaceMediaBadge place={mediaPlace} category={post.category} />
+                ) : undefined
+              }
+            />
+          )}
+          {post.video && (
+            <PostVideo
+              video={post.video}
+              bleed
+              overlay={
+                mediaPlace && imageUrls.length === 0 ? (
+                  <PlaceMediaBadge place={mediaPlace} category={post.category} />
+                ) : undefined
+              }
+            />
+          )}
 
           {/* Category specialties — mood badge, place + directions map, votable poll. */}
           {post.mood && <MoodEmbed mood={post.mood} content={post.content} bleed />}
-          {post.place && (
+          {post.place && !mediaPlace && (
             <PlaceEmbed
               place={post.place}
               tint={categoryEntry?.tint ?? 'orange'}
