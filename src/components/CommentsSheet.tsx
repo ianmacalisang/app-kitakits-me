@@ -337,6 +337,12 @@ const SheetPost = memo(function SheetPost({ post }: { post: PostCardData }) {
     sharedHasMedia && isPlaceCategory(post.sharedPost?.category)
       ? (post.sharedPost?.place ?? null)
       : null
+  // Same rule as PostCard — Promotion posts with media move the link
+  // preview under the media as a compact "Learn More" card.
+  const compactPromoLink =
+    post.category === 'promotion' && hasMedia ? (post.linkPreview ?? null) : null
+  const sharedCompactPromo =
+    post.sharedPost?.category === 'promotion' && sharedHasMedia
   return (
     <div className="relative pb-4 pt-3">
       <div className="flex items-center justify-between gap-2">
@@ -446,7 +452,11 @@ const SheetPost = memo(function SheetPost({ post }: { post: PostCardData }) {
             />
           )}
           {post.sharedPost.linkPreview && (
-            <LinkPreviewCard link={post.sharedPost.linkPreview} className="mt-2" />
+            <LinkPreviewCard
+              link={post.sharedPost.linkPreview}
+              className="mt-2"
+              compact={sharedCompactPromo}
+            />
           )}
           {post.sharedPost.mood && (
             <MoodEmbed mood={post.sharedPost.mood} content={post.sharedPost.content} />
@@ -482,7 +492,9 @@ const SheetPost = memo(function SheetPost({ post }: { post: PostCardData }) {
           {post.content && !post.mood && (
             <ExpandableText content={post.content} className="mt-2.5 text-sm" />
           )}
-          {post.linkPreview && <LinkPreviewCard link={post.linkPreview} className="mt-2.5" />}
+          {post.linkPreview && !compactPromoLink && (
+            <LinkPreviewCard link={post.linkPreview} className="mt-2.5" />
+          )}
           <PostImages
             urls={post.images.map((i) => i.url)}
             overlay={
@@ -500,6 +512,9 @@ const SheetPost = memo(function SheetPost({ post }: { post: PostCardData }) {
                 ) : undefined
               }
             />
+          )}
+          {compactPromoLink && (
+            <LinkPreviewCard link={compactPromoLink} className="mt-2" compact />
           )}
           {post.mood && <MoodEmbed mood={post.mood} content={post.content} />}
           {post.place && !mediaPlace && (

@@ -15,6 +15,7 @@ export function LinkPreviewCard({
   onDismiss,
   className = '',
   bleed = false,
+  compact = false,
 }: {
   link: LinkPreviewData
   onDismiss?: () => void
@@ -22,6 +23,10 @@ export function LinkPreviewCard({
   // Cancels the PostCard's p-4 so the card runs edge-to-edge. Off inside
   // embedded shared posts and the composer, which keep their inset frame.
   bleed?: boolean
+  // Slim one-row card — thumbnail, site + title, "Learn More" CTA. Used
+  // when the preview rides under attached media (e.g. Promotion posts);
+  // whitelisted iframe embeds ignore it since they can't go one-row.
+  compact?: boolean
 }) {
   const embed = getEmbed(link.url)
 
@@ -61,6 +66,43 @@ export function LinkPreviewCard({
     host = new URL(link.url).hostname.replace(/^www\./, '')
   } catch {
     // keep the raw url as the label
+  }
+
+  if (compact) {
+    return (
+      <div className={`relative ${className}`}>
+        {dismissButton}
+        <ExternalLink
+          href={link.url}
+          className="flex items-center gap-3 overflow-hidden rounded-2xl border border-black/5 bg-white/70 p-2.5 transition-colors hover:bg-white"
+        >
+          {link.image && (
+            <BlurImage
+              src={link.image}
+              alt=""
+              referrerPolicy="no-referrer"
+              className="h-16 w-16 shrink-0 rounded-xl object-cover"
+            />
+          )}
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-[10px] uppercase tracking-wide text-neutral-500">
+              {link.siteName || host}
+            </span>
+            <span className="block truncate text-sm font-semibold leading-tight">
+              {link.title || host}
+            </span>
+            {link.description && (
+              <span className="mt-0.5 line-clamp-2 wrap-break-word text-xs leading-snug text-neutral-600">
+                {link.description}
+              </span>
+            )}
+          </span>
+          <span className="btn-primary shrink-0 rounded-full px-3 py-1.5 text-xs">
+            Learn More
+          </span>
+        </ExternalLink>
+      </div>
+    )
   }
 
   return (

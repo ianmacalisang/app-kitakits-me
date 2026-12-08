@@ -326,6 +326,13 @@ export const PostCard = memo(function PostCard({
     sharedHasMedia && isPlaceCategory(post.sharedPost?.category)
       ? (post.sharedPost?.place ?? null)
       : null
+
+  // Promotion posts with media move the link preview under the media as a
+  // compact "Learn More" card; everything else keeps it above the media.
+  const compactPromoLink =
+    post.category === 'promotion' && hasMedia ? (post.linkPreview ?? null) : null
+  const sharedCompactPromo =
+    post.sharedPost?.category === 'promotion' && sharedHasMedia
   const profileHref = (username: string) =>
     isPublicPage ? `/@${username}` : `/profile/${username}`
 
@@ -506,7 +513,11 @@ export const PostCard = memo(function PostCard({
             />
           )}
           {post.sharedPost.linkPreview && (
-            <LinkPreviewCard link={post.sharedPost.linkPreview} className="mt-2" />
+            <LinkPreviewCard
+              link={post.sharedPost.linkPreview}
+              className="mt-2"
+              compact={sharedCompactPromo}
+            />
           )}
           {/* The original's specialty data rides along on shares — votes land
               on the original post's id. */}
@@ -545,7 +556,7 @@ export const PostCard = memo(function PostCard({
             <ExpandableText content={post.content} className="mt-3 text-sm" />
           )}
 
-          {post.linkPreview && (
+          {post.linkPreview && !compactPromoLink && (
             <LinkPreviewCard link={post.linkPreview} className="mt-3" bleed />
           )}
           {imageUrls.length > 0 && (
@@ -569,6 +580,9 @@ export const PostCard = memo(function PostCard({
                 ) : undefined
               }
             />
+          )}
+          {compactPromoLink && (
+            <LinkPreviewCard link={compactPromoLink} className="mt-2" compact />
           )}
 
           {/* Category specialties — mood badge, place + directions map, votable poll. */}

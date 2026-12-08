@@ -320,7 +320,13 @@ function PhotoCard({ post, cardTint }: { post: PostCardData; cardTint: string })
             {post.authorIsCreator && <CreatorMark />} <TagText content={post.content} />
           </p>
         )}
-        {post.linkPreview && <LinkPreviewCard link={post.linkPreview} className="mt-2.5" />}
+        {post.linkPreview && (
+          <LinkPreviewCard
+            link={post.linkPreview}
+            className="mt-2.5"
+            compact={post.category === 'promotion'}
+          />
+        )}
         <SpecialtyEmbeds post={post} placeOnMedia={mediaPlace != null} />
         <p className="mt-1.5 text-[11px] font-medium uppercase tracking-wide text-neutral-400">
           <RelativeTime iso={post.createdAt} />
