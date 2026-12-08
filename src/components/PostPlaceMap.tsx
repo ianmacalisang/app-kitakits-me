@@ -44,6 +44,72 @@ const Pin = () => (
   </svg>
 )
 
+// Thumbnail map for the media check-in chip — the same static-tile math
+// shrunk to a small square centered on the pin. Only the tiles covering the
+// crop render (usually one or two), with a dot standing in for the pin.
+export function PlaceMapThumb({
+  place,
+  size = 36,
+  className = 'rounded-lg ring-1 ring-white/50',
+  marker,
+}: {
+  place: PlaceData
+  size?: number
+  className?: string
+  // Center marker — defaults to a small emerald dot; callers can pass a
+  // glyph (e.g. the category icon) drawn directly over the tiles.
+  marker?: ReactNode
+}) {
+  if (place.lat == null || place.lon == null) return null
+  const { x: fx, y: fy } = tileCoords(place.lat, place.lon)
+  const n = 2 ** ZOOM
+  // Tile indices covering [point - size/2, point + size/2] on each axis.
+  const span = (f: number) => {
+    const a = Math.floor(f - size / 2 / TILE)
+    const b = Math.floor(f + size / 2 / TILE)
+    const out: number[] = []
+    for (let t = a; t <= b; t++) if (t >= 0 && t < n) out.push(t)
+    return out
+  }
+  const xs = span(fx)
+  const ys = span(fy)
+  return (
+    <span
+      aria-hidden
+      className={`relative block shrink-0 overflow-hidden bg-neutral-300/80 ${className}`}
+      style={{ width: size, height: size }}
+    >
+      {ys.flatMap((y) =>
+        xs.map((x) => (
+          // eslint-disable-next-line @next/next/no-img-element -- fixed-size OSM tiles, the optimizer would add latency per tile
+          <img
+            key={`${x}:${y}`}
+            src={osmTile(x, y)}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            draggable={false}
+            width={TILE}
+            height={TILE}
+            className="absolute max-w-none select-none"
+            style={{
+              left: `calc(50% + ${(x - fx) * TILE}px)`,
+              top: `calc(50% + ${(y - fy) * TILE}px)`,
+            }}
+          />
+        )),
+      )}
+      {marker ? (
+        <span className="absolute left-1/2 top-1/2 flex h-5 w-5 -translate-x-1/2 -translate-y-1/2 items-center justify-center drop-shadow-[0_0_2px_rgba(255,255,255,0.9)]">
+          {marker}
+        </span>
+      ) : (
+        <span className="absolute left-1/2 top-1/2 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-emerald-600 ring-1 ring-white" />
+      )}
+    </span>
+  )
+}
+
 export function PostPlaceMap({
   place,
   overlay,

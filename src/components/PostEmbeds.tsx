@@ -24,7 +24,7 @@ import { MOOD_ICONS } from './CategoryChip'
 import { ExpandableText } from './ExpandableText'
 import { FlameIcon, MapPinIcon, PauseIcon, PlayIcon, UtensilsIcon } from './icons'
 import { PollBlock } from './PollBlock'
-import { PostPlaceMap } from './PostPlaceMap'
+import { PlaceMapThumb, PostPlaceMap } from './PostPlaceMap'
 import { VerdictBlock } from './VerdictBlock'
 import { Spinner } from './Spinner'
 import { EqBars } from './videoke/EqBars'
@@ -178,11 +178,13 @@ export function PlaceEmbed({
   )
 }
 
-// The map's stand-in when a Food trip/Gala post carries media — a check-in
-// chip riding inside the image/video container instead of the directions
-// map. Neutral chrome like the video play-count chip so it reads on any
-// image. `className` overrides the anchor for overlay layouts whose
-// top-left is already taken (e.g. the Discover reel player).
+// The map's stand-in when a Food trip/Gala post carries media — a mini
+// place card riding inside the image/video container instead of the
+// directions map: a map thumbnail flush at the left edge, then the
+// check-in eyebrow and venue name. Dark glass chrome like the video
+// play-count chip so it reads on any image. `className` overrides the
+// anchor for overlay layouts whose top-left is already taken (e.g. the
+// Discover reel player).
 export function PlaceMediaBadge({
   place,
   category,
@@ -193,15 +195,34 @@ export function PlaceMediaBadge({
   className?: string
 }) {
   const Icon = category === 'food' ? UtensilsIcon : MapPinIcon
+  const hasMap = place.lat != null && place.lon != null
   return (
     <span
-      className={`pointer-events-none flex max-w-[calc(100%-5rem)] items-center gap-1.5 rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-sm ${
-        className ?? 'absolute left-3 top-3 z-10'
-      }`}
+      className={`pointer-events-none flex max-w-[calc(100%-1.5rem)] items-center gap-2.5 rounded-full bg-black/50 py-1 pr-4 text-white shadow-lg ring-1 ring-white/15 backdrop-blur-md ${
+        hasMap ? 'pl-1' : 'pl-3'
+      } ${className ?? 'absolute left-3 top-3 z-10'}`}
     >
-      <Icon className="h-3 w-3 shrink-0" />
-      <span className="truncate">
-        {category === 'food' ? 'Foodtrip sa' : 'Checked in at'} {place.name}
+      {hasMap && (
+        <PlaceMapThumb
+          place={place}
+          size={48}
+          className="rounded-full ring-1 ring-white/40"
+          marker={
+            <Icon
+              className={`h-4 w-4 ${
+                category === 'food' ? 'text-orange-500' : 'text-emerald-600'
+              }`}
+            />
+          }
+        />
+      )}
+      <span className="min-w-0 text-left">
+        <span className="block text-[10px] font-semibold uppercase tracking-widest text-white/55">
+          {category === 'food' ? 'Foodtrip sa' : 'Checked in at'}
+        </span>
+        <span className="block truncate text-sm font-semibold leading-tight">
+          {place.name}
+        </span>
       </span>
     </span>
   )
