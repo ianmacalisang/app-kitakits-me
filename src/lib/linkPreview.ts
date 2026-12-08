@@ -222,3 +222,34 @@ export async function scrapeLinkPreview(raw: string): Promise<LinkPreviewData | 
     return null
   }
 }
+
+// Spotify tints each embed card from the album art and ships the color in the
+// embed HTML as `background-base:rgba(r, g, b, a)`. Painting the iframe this
+// color fills the card's transparent rounded corners — the one way to square
+// them off, since the cross-origin card can't be styled directly.
+export async function scrapeSpotifyCardColor(raw: string): Promise<string | null> {
+  const url = await publicUrl(raw)
+  if (!url || url.hostname !== 'open.spotify.com') return null
+  let res: Response
+  try {
+    res = await fetch(url, {
+      redirect: 'manual',
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+      headers: { 'user-agent': USER_AGENT, accept: 'text/html,*/*' },
+    })
+  } catch {
+    return null
+  }
+  if (!res.ok) {
+    void res.body?.cancel().catch(() => {})
+    return null
+  }
+  try {
+    const m = (await readCapped(res, MAX_BYTES)).match(
+      /background-base:\s*rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)/,
+    )
+    return m ? `rgb(${m[1]}, ${m[2]}, ${m[3]})` : null
+  } catch {
+    return null
+  }
+}

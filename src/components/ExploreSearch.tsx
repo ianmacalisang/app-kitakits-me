@@ -387,10 +387,15 @@ function SectionLabel({ children }: { children: ReactNode }) {
   )
 }
 
-// Horizontal snap rail — cards scroll sideways, chevrons hide at the edges,
-// right edge fades out (same pattern as the pinned-posts rail). Shared by
-// the user and post rails; hides entirely when empty unless an emptyState
-// is given. Items start-aligned so mixed-height cards don't stretch.
+// Horizontal snap rail — cards scroll sideways, chevrons hide at the edges
+// and ride inside the rail bounds. On mobile the ul bleeds to the screen
+// edges (the column's px-3) while its inner padding keeps the first tile
+// aligned with the page — scrolling sweeps cards past the edge. scroll-px-3
+// insets the snapport by the same padding so the first tile's snap position
+// stays scrollLeft=0 (otherwise it'd rest at 12 and the left chevron would
+// never hide). Shared by the user and post rails; hides entirely when empty
+// unless an emptyState is given. Items start-aligned so mixed-height cards
+// don't stretch.
 function Rail({
   label,
   count,
@@ -435,7 +440,7 @@ function Rail({
         <ul
           ref={railRef}
           onScroll={updateRailEdges}
-          className="no-scrollbar flex snap-x snap-mandatory items-start gap-3 overflow-x-auto pb-2 [mask-image:linear-gradient(to_right,black_calc(100%-3rem),transparent)]"
+          className="no-scrollbar flex snap-x snap-mandatory items-start gap-3 overflow-x-auto pb-2 max-sm:-mx-3 max-sm:scroll-px-3 max-sm:px-3"
         >
           {children}
           {count === 0 && <li className="w-full">{emptyState}</li>}
@@ -445,9 +450,9 @@ function Rail({
             type="button"
             aria-label="Scroll left"
             onClick={() => scrollRail(-1)}
-            className="glass absolute -left-2 top-1/2 z-10 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-neutral-600 shadow-md transition-all hover:text-accent-600 active:scale-95"
+            className="glass absolute left-2 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full text-neutral-600 shadow-md transition-all hover:text-accent-600 active:scale-95"
           >
-            <ChevronLeftIcon className="h-4 w-4" />
+            <ChevronLeftIcon className="h-5 w-5" />
           </button>
         )}
         {canScrollRight && (
@@ -455,9 +460,9 @@ function Rail({
             type="button"
             aria-label="Scroll right"
             onClick={() => scrollRail(1)}
-            className="glass absolute -right-2 top-1/2 z-10 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-neutral-600 shadow-md transition-all hover:text-accent-600 active:scale-95"
+            className="glass absolute right-2 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full text-neutral-600 shadow-md transition-all hover:text-accent-600 active:scale-95"
           >
-            <ChevronRightIcon className="h-4 w-4" />
+            <ChevronRightIcon className="h-5 w-5" />
           </button>
         )}
       </div>

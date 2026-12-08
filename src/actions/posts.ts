@@ -15,7 +15,7 @@ import {
 import { getEmbed } from '@/lib/embed'
 import { extractHashtags, hashtagQuery } from '@/lib/hashtags'
 import { firstUrl, withScheme } from '@/lib/links'
-import { scrapeLinkPreview } from '@/lib/linkPreview'
+import { scrapeLinkPreview, scrapeSpotifyCardColor } from '@/lib/linkPreview'
 import { getMutualFollowIds } from '@/lib/chat'
 import { prepareImageFile } from '@/lib/imageFile'
 import { drizzleOf } from '@/lib/db'
@@ -130,7 +130,12 @@ async function postLinkData(content: string, formData: FormData) {
   const attached = String(formData.get('link') ?? '').trim()
   const url = (attached && httpUrl(attached) && attached) || firstUrl(content)
   if (!url) return null
-  if (getEmbed(url)) return { url: withScheme(url) }
+  const embed = getEmbed(url)
+  if (embed) {
+    const embedColor =
+      embed.provider === 'Spotify' ? await scrapeSpotifyCardColor(embed.embedUrl) : null
+    return embedColor ? { url: withScheme(url), embedColor } : { url: withScheme(url) }
+  }
   const preview = await scrapeLinkPreview(url)
   return preview ?? { url: withScheme(url) }
 }

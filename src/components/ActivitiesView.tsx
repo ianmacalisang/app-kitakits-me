@@ -276,9 +276,10 @@ export function ActivitiesView({
   }, [active, pending, cacheViewerId])
 
   // Activities on the same post stack into one entry per day (Facebook-style):
-  // the post card renders once with every actor line above it. Follows stack
-  // per actor per day, badges per day. A stack sits where its newest activity
-  // falls in the stream.
+  // the post card renders once with actor lines above it — but only the
+  // latest like and latest comment survive so a busy post can't flood the
+  // stream. Follows stack per actor per day, badges per day. A stack sits
+  // where its newest activity falls.
   const groups = useMemo(() => {
     const out: { key: string; label: string; entries: ActivityEntry[] }[] = []
     for (const activity of items) {
@@ -332,8 +333,12 @@ export function ActivitiesView({
         const stack = day.entries.find(
           (e): e is StackEntry => e.kind === 'stack' && e.postId === activity.postId,
         )
-        if (stack) stack.items.push(activity)
-        else day.entries.push({ kind: 'stack', postId: activity.postId, items: [activity] })
+        // Items stream newest-first — first row per type is the latest.
+        if (stack) {
+          if (!stack.items.some((a) => a.type === activity.type)) stack.items.push(activity)
+        } else {
+          day.entries.push({ kind: 'stack', postId: activity.postId, items: [activity] })
+        }
       } else {
         day.entries.push({ kind: 'row', activity })
       }

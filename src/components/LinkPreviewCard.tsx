@@ -5,6 +5,7 @@ import type { LinkPreviewData } from '@/lib/links'
 
 import { BlurImage } from './BlurImage'
 import { ExternalLink } from './ExternalLink'
+import { SpotifyEmbed } from './SpotifyEmbed'
 import { XIcon } from './icons'
 
 // Link attachment under a post — whitelisted providers get an iframe embed,
@@ -45,18 +46,27 @@ export function LinkPreviewCard({
     return (
       <div className={`relative ${bleed ? '-mx-4 w-[calc(100%+2rem)]' : ''} ${className}`}>
         {dismissButton}
-        <iframe
-          src={embed.embedUrl}
-          title={`${embed.provider} embed`}
-          loading="lazy"
-          allowFullScreen
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-          sandbox="allow-scripts allow-same-origin allow-popups allow-presentation"
-          referrerPolicy="no-referrer-when-downgrade"
-          className={`w-full border-0 bg-black/5 ${embed.frameClass} ${
-            bleed ? '' : 'rounded-2xl shadow-sm ring-1 ring-black/5'
-          }`}
-        />
+        {embed.provider === 'Spotify' ? (
+          <SpotifyEmbed
+            embedUrl={embed.embedUrl}
+            color={link.embedColor}
+            frameClass={embed.frameClass}
+            title={`${embed.provider} embed`}
+          />
+        ) : (
+          <iframe
+            src={embed.embedUrl}
+            title={`${embed.provider} embed`}
+            loading="lazy"
+            allowFullScreen
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            sandbox="allow-scripts allow-same-origin allow-popups allow-presentation"
+            referrerPolicy="no-referrer-when-downgrade"
+            className={`block w-full border-0 bg-black/5 ${embed.frameClass} ${
+              bleed ? '' : 'rounded-2xl shadow-sm ring-1 ring-black/5'
+            }`}
+          />
+        )}
       </div>
     )
   }

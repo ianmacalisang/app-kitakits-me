@@ -6,6 +6,9 @@ export type LinkPreviewData = {
   description?: string
   image?: string
   siteName?: string
+  // Spotify embeds only — the card's tinted background, scraped from the
+  // embed HTML so the frame can fill the card's baked-in rounded corners.
+  embedColor?: string
 }
 
 // First URL in a post body — full URLs (scheme or www.) match whole; bare

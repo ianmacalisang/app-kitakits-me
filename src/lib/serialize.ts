@@ -133,6 +133,7 @@ export function toLinkPreview(value: unknown): LinkPreviewData | undefined {
     description: str('description'),
     image: str('image'),
     siteName: str('siteName'),
+    embedColor: str('embedColor'),
   }
 }
 

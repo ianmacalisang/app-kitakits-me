@@ -48,6 +48,15 @@ export function useLinkPreview(
         setAttached({ url: withScheme(url) })
         setAttachedRaw(url)
         onAttachRef.current?.(url)
+        // Spotify's card color comes back async — merge it into the card so
+        // the preview squares off the corners like the posted card will.
+        if (embed.provider === 'Spotify') {
+          void fetchLinkPreview(url).then((data) => {
+            if (!cancelled && data?.embedColor) {
+              setAttached((prev) => (prev ? { ...prev, embedColor: data.embedColor } : prev))
+            }
+          })
+        }
         return
       }
       void fetchLinkPreview(url).then((data) => {
