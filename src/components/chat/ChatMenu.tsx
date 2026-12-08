@@ -137,7 +137,7 @@ export function ChatMenu() {
         aria-label="Chat"
         title="Chat"
         aria-expanded={open}
-        className={`chrome-hide glass relative flex h-10 w-10 items-center justify-center rounded-full border-[0.5px] transition-colors sm:h-14 sm:w-14 sm:border ${
+        className={`chrome-hide relative flex h-10 w-10 items-center justify-center rounded-full transition-colors sm:h-14 sm:w-14 sm:glass ${
           open ? 'text-accent-600' : 'text-neutral-700 hover:text-accent-600'
         }`}
       >
