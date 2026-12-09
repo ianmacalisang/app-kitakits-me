@@ -29,11 +29,14 @@ const BENEFITS = [
 export function AuthShell({
   title,
   subtitle,
+  hideSubtitleOnMobile = false,
   aside,
   children,
 }: {
   title: string
   subtitle?: React.ReactNode
+  // Phones only (below the 40rem auth breakpoint) — keeps the native sheet tight.
+  hideSubtitleOnMobile?: boolean
   // Brand-panel headline on desktop — the pitch differs for login vs register.
   aside: { eyebrow: string; title: React.ReactNode; body: string }
   children: React.ReactNode
@@ -101,7 +104,11 @@ export function AuthShell({
               {title}
             </h1>
             {subtitle && (
-              <p className="mt-1.5 text-balance text-center text-sm leading-relaxed text-neutral-500 lg:text-left">
+              <p
+                className={`mt-1.5 text-balance text-center text-sm leading-relaxed text-neutral-500 lg:text-left ${
+                  hideSubtitleOnMobile ? 'max-sm:hidden' : ''
+                }`}
+              >
                 {subtitle}
               </p>
             )}

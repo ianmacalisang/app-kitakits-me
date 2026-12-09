@@ -21,6 +21,7 @@ export default async function LoginPage({
 
   return (
     <AuthShell
+      hideSubtitleOnMobile
       title="Welcome back!"
       subtitle="Log in para makita ang mga bagong kwento ng tropa mo."
       aside={{

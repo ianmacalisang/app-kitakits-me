@@ -22,6 +22,7 @@ export default async function RegisterPage({
 
   return (
     <AuthShell
+      hideSubtitleOnMobile
       title={initialUsername ? `Claim mo na si @${initialUsername}` : 'Gumawa ng account'}
       subtitle="Libre forever · Walang ads · Isang minuto lang"
       aside={{
