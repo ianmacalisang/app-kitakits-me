@@ -73,7 +73,7 @@ const notificationText = (n: NotificationData) => {
     const name = n.cardRoomName ?? n.nhieRoomName ?? n.spinRoomName ?? n.videokeRoomName
     return name ? `asked to join your ${name} hangout` : 'asked to join your hangout'
   }
-  if (n.type === 'tag') return 'tagged you in a post'
+  if (n.type === 'tag') return n.commentId ? 'mentioned you in a comment' : 'tagged you in a post'
   if (n.type === 'report') return 'reported a post'
   return n.testimonialEvent === 'approved' ? 'approved your testimonial' : 'wrote you a testimonial'
 }
@@ -152,9 +152,17 @@ const stackText = (items: NotificationData[]) => {
   }
   const tags = items.filter((n) => n.type === 'tag')
   if (tags.length > 0) {
+    const mentions = tags.filter((n) => n.commentId).length
     parts.push({
       idx: items.findIndex((n) => n.type === 'tag'),
-      text: tags.length === 1 ? 'tagged you in a post' : `tagged you in ${tags.length} posts`,
+      text:
+        tags.length === 1
+          ? notificationText(tags[0])
+          : mentions === tags.length
+            ? `mentioned you in ${tags.length} comments`
+            : mentions === 0
+              ? `tagged you in ${tags.length} posts`
+              : `tagged you ${tags.length} times`,
     })
   }
   const reports = items.filter((n) => n.type === 'report')
@@ -332,8 +340,9 @@ export function NotificationsView({
       } else if (notification.postId) {
         if (
           notification.type === 'like' ||
-          notification.type === 'tag' ||
-          notification.type === 'report'
+          notification.type === 'report' ||
+          // Comment mentions open the thread, post tags the post itself.
+          (notification.type === 'tag' && !notification.commentId)
         )
           setViewPostId(notification.postId)
         else setOpenPostId(notification.postId)

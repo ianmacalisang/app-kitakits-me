@@ -148,6 +148,9 @@ export function PostEditForm({
       categorySpecialty(initialCategory)?.kind === 'link' && initialLink
         ? initialLink.url
         : '',
+    // An already-published NSFW post arrives acknowledged — unchecking it
+    // here just blocks the save until it's confirmed again.
+    nsfwConfirm: initialCategory === 'nsfw',
   }))
   const [tagged, setTagged] = useState<PostTagData[]>(initialTagged)
   const [tagOpen, setTagOpen] = useState(false)
@@ -775,7 +778,11 @@ export function PostEditForm({
           </div>
           <button
             onClick={save}
-            disabled={pending || Boolean(video?.uploading)}
+            disabled={
+              pending ||
+              Boolean(video?.uploading) ||
+              (category === 'nsfw' && !specialty.nsfwConfirm)
+            }
             className="btn-primary flex min-w-[76px] items-center justify-center gap-1.5 rounded-full px-4 py-1.5 text-sm"
           >
             {pending && <Spinner className="h-3.5 w-3.5" />}

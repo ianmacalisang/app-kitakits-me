@@ -3,6 +3,7 @@ import type { CollectionConfig } from 'payload'
 import { canComment, canReadComments, isAdminField, isOwner } from '../access'
 import { parallelAfterChange } from '../hooks/afterChangeParallel'
 import { createCommentNotification } from '../hooks/createCommentNotification'
+import { createMentionNotifications } from '../hooks/createMentionNotifications'
 import { deleteCommentDependents } from '../hooks/deleteCommentDependents'
 import { commentCounter } from '../hooks/postCounters'
 import { commentPoints } from '../hooks/gamification'
@@ -83,7 +84,12 @@ export const Comments: CollectionConfig = {
       },
     ],
     afterChange: [
-      parallelAfterChange(createCommentNotification, commentCounter.onCreate, commentPoints),
+      parallelAfterChange(
+        createCommentNotification,
+        createMentionNotifications,
+        commentCounter.onCreate,
+        commentPoints,
+      ),
     ],
     beforeDelete: [deleteCommentDependents],
     afterDelete: [commentCounter.onDelete],

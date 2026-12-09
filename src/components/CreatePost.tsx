@@ -272,10 +272,12 @@ export const CreatePost = memo(function CreatePost({
   const remaining = MAX_CHARS - content.length
   const fill = Math.min(1, content.length / MAX_CHARS)
   const canPost =
-    Boolean(content.trim()) ||
-    images.length > 0 ||
-    (video?.videoId != null && !video.uploading) ||
-    link.attached !== null
+    (Boolean(content.trim()) ||
+      images.length > 0 ||
+      (video?.videoId != null && !video.uploading) ||
+      link.attached !== null) &&
+    // NSFW needs the in-form acknowledgment switch on before it can post.
+    (category !== 'nsfw' || specialty.nsfwConfirm)
 
   const close = useCallback(() => {
     if (closing) return

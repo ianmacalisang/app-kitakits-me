@@ -116,6 +116,8 @@ const bodyFor = (doc: Record<string, unknown>, ctx: PushContext): string => {
         ? `${actorName} asked to join your ${ctx.roomName} hangout`
         : `${actorName} asked to join your hangout`
     case 'tag':
+      if (ctx.commentSnippet)
+        return `${actorName} mentioned you in a comment: “${ctx.commentSnippet}”`
       return ctx.postSnippet
         ? `${actorName} tagged you in a post: “${ctx.postSnippet}”`
         : `${actorName} tagged you in a post`

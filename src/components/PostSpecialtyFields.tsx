@@ -38,6 +38,8 @@ export interface SpecialtyValues {
   track: TrackData | null
   pollOptions: string[]
   link: string
+  // NSFW acknowledgment — posting stays disabled until the author confirms.
+  nsfwConfirm: boolean
 }
 
 export const emptySpecialty = (): SpecialtyValues => ({
@@ -49,6 +51,7 @@ export const emptySpecialty = (): SpecialtyValues => ({
   track: null,
   pollOptions: [],
   link: '',
+  nsfwConfirm: false,
 })
 
 export function PostSpecialtyFields({
@@ -180,6 +183,47 @@ export function PostSpecialtyFields({
             <span
               className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${
                 values.verdict ? 'left-[18px]' : 'left-0.5'
+              }`}
+            />
+          </span>
+        </button>
+      </div>
+    )
+  }
+
+  // NSFW acknowledgment — the composer/edit form keep their submit disabled
+  // until this switch is on, so the author confirms they know the post is
+  // age-gated before it can be published.
+  if (spec.kind === 'confirm') {
+    return (
+      <div className="mt-3">
+        <button
+          type="button"
+          role="switch"
+          aria-checked={values.nsfwConfirm}
+          onClick={() => onChangeAction({ nsfwConfirm: !values.nsfwConfirm })}
+          className={`mt-1.5 flex w-full items-center gap-2.5 rounded-2xl border px-3 py-2.5 text-left transition-all active:scale-[0.99] ${
+            values.nsfwConfirm
+              ? 'border-fuchsia-500/25 bg-fuchsia-500/[0.06]'
+              : 'border-black/10 bg-white/60'
+          }`}
+        >
+          <span className="min-w-0 flex-1">
+            <span className="block text-xs font-semibold">This is 18+ content</span>
+            <span className="block text-[11px] text-neutral-400">
+              Stays blurred for members who haven&apos;t verified their birthday —
+              required to post
+            </span>
+          </span>
+          <span
+            aria-hidden
+            className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${
+              values.nsfwConfirm ? 'bg-fuchsia-500' : 'bg-neutral-300'
+            }`}
+          >
+            <span
+              className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${
+                values.nsfwConfirm ? 'left-[18px]' : 'left-0.5'
               }`}
             />
           </span>

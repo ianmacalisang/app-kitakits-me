@@ -91,6 +91,7 @@ export const POST_CATEGORIES = [
     icon: 'eye-off',
     tint: 'fuchsia',
     prompt: 'Spill, {name}… (18+)',
+    specialty: { kind: 'confirm', label: 'Adult content' },
   },
   {
     value: 'random',
@@ -220,7 +221,7 @@ export const postCategoryLabel = (value: string | null | undefined) => postCateg
 // Tanong, a mood for Feels, a geo-tagged place for Food trip/Gala, and a
 // dedicated link for Tugtugan/Promotion.
 export type PostSpecialty = {
-  kind: 'poll' | 'mood' | 'place' | 'link' | 'meme' | 'music' | 'heat'
+  kind: 'poll' | 'mood' | 'place' | 'link' | 'meme' | 'music' | 'heat' | 'confirm'
   label: string
   placeholder?: string
   hint?: string

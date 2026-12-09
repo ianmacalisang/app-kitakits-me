@@ -740,6 +740,9 @@ export interface NotificationData {
   actorIsCreator?: boolean
   postId?: number
   postSnippet?: string
+  // Set when the notification points at a comment — 'tag' rows use it to
+  // tell a comment mention ("mentioned you in a comment") from a post tag.
+  commentId?: number
   commentSnippet?: string
   testimonialSnippet?: string
   // 'received' — the actor wrote you a testimonial (awaiting your approval);
@@ -823,6 +826,7 @@ export function toNotificationData(notification: Notification): NotificationData
     actorIsCreator: isActiveSupporter(actor as User),
     postId: relId(notification.post) ?? undefined,
     postSnippet: snippet(notification.post),
+    commentId: relId(notification.comment) ?? undefined,
     commentSnippet: snippet(notification.comment),
     testimonialSnippet: snippet(notification.testimonial),
     testimonialEvent,
