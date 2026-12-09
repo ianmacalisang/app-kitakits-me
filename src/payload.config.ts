@@ -26,6 +26,7 @@ import { Videos } from './collections/Videos'
 import { Badges } from './collections/Badges'
 import { UserBadges } from './collections/UserBadges'
 import { PointEvents } from './collections/PointEvents'
+import { PostViews } from './collections/PostViews'
 import { ProfileViews } from './collections/ProfileViews'
 import { HangoutJoins } from './collections/HangoutJoins'
 import { VideokeQueueItems } from './collections/VideokeQueueItems'
@@ -83,6 +84,7 @@ export default buildConfig({
     Badges,
     UserBadges,
     PointEvents,
+    PostViews,
     ProfileViews,
     VideokeRooms,
     VideokeQueueItems,

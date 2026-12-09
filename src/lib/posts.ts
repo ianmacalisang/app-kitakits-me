@@ -1,5 +1,5 @@
 import { sql } from '@payloadcms/db-postgres'
-import type { Where } from 'payload'
+import type { Payload, Where } from 'payload'
 
 import type { Media, Post, User, Video } from '@/payload-types'
 
@@ -43,12 +43,19 @@ export function mediaFilterClauses(mediaFilter?: MediaFilter): Where[] {
 // Where-clauses restricting a feed to one post category. 'kwento' also
 // matches posts with no category set — the serializer presents uncategorized
 // posts as Kwento (the default), so the filter must treat them the same way.
+// Reposts are excluded under any specific category: a share doc's own
+// category field is a storage default ('kwento' on creation), not content
+// the reposting user wrote — shares only surface under the unfiltered feed.
 export function categoryFilterClauses(category?: PostCategory | 'all'): Where[] {
   if (!category || !isPostCategory(category)) return []
+  const original = { sharedPost: { exists: false } }
   if (category === 'kwento') {
-    return [{ or: [{ category: { equals: 'kwento' } }, { category: { exists: false } }] }]
+    return [
+      { or: [{ category: { equals: 'kwento' } }, { category: { exists: false } }] },
+      original,
+    ]
   }
-  return [{ category: { equals: category } }]
+  return [{ category: { equals: category } }, original]
 }
 
 // Where-clauses bounding a feed to a created_at range — powers the profile
@@ -454,4 +461,243 @@ export async function hydratePosts(docs: Post[], viewer: User | null): Promise<P
       poll: buildPoll(post),
     })
   })
+}
+
+// --- Unseen-first feed -----------------------------------------------------
+// The home "following" feed ranks posts the viewer hasn't seen ahead of
+// everything else — Facebook "Story Bump" style. Impressions land in the
+// post-views collection; `seenBefore` freezes the seen-set at session start
+// so impressions recorded mid-scroll can't shift offset pagination.
+
+// Bounds the id list fed into `id: { not_in: [...] }`/`{ in: [...] }` — past
+// it, the oldest seen posts can resurface (acceptable).
+export const SEEN_IDS_CAP = 5000
+
+// Candidate pool for the scored unseen ranking — same cap tradeoff as
+// TRENDING_POOL: beyond it, very old unseen posts are pool-invisible.
+export const UNSEEN_POOL = 200
+
+// Post ids the viewer has already seen (first-seen before `seenBefore`),
+// scoped to posts by `authorIds` so the list stays feed-relevant and small.
+export async function seenPostIds(
+  viewer: User,
+  seenBefore: string | undefined,
+  authorIds: number[],
+): Promise<number[]> {
+  if (authorIds.length === 0) return []
+  const payload = await getPayloadClient()
+  const clauses: Where[] = [
+    { viewer: { equals: viewer.id } },
+    { 'post.author': { in: authorIds } },
+  ]
+  if (seenBefore && !Number.isNaN(Date.parse(seenBefore))) {
+    clauses.push({ createdAt: { less_than_equal: seenBefore } })
+  }
+  const views = await payload.find({
+    collection: 'post-views',
+    where: { and: clauses },
+    sort: '-createdAt',
+    limit: SEEN_IDS_CAP,
+    depth: 0,
+    select: { post: true },
+    pagination: false,
+    overrideAccess: true,
+  })
+  return views.docs.map((doc) => relId(doc.post)).filter((id): id is number => id !== null)
+}
+
+// Recency+engagement+affinity score for the unseen pool — fresh posts
+// dominate (~40 points decaying to ~20 by 25h, near 0 by two weeks) while
+// engagement breaks ties and resurfaces hot older posts. `affinity` is the
+// viewer's weighted interaction history with the author (Facebook's "who
+// posted" signal); `sharedHeat` lets a repost inherit part of the embedded
+// post's engagement since a share doc's own counters start at zero.
+const unseenScore = (
+  post: {
+    createdAt: string
+    likeCount?: number | null
+    commentCount?: number | null
+    shareCount?: number | null
+  },
+  now: number,
+  affinity = 0,
+  sharedHeat = 0,
+): number => {
+  const ageHours = Math.max(0, (now - new Date(post.createdAt).getTime()) / 3_600_000)
+  return (
+    40 * Math.exp(-ageHours / 36) +
+    (post.likeCount ?? 0) +
+    (post.commentCount ?? 0) * 2 +
+    (post.shareCount ?? 0) * 3 +
+    8 * Math.log1p(affinity) +
+    sharedHeat
+  )
+}
+
+const engagementOf = (p: {
+  likeCount?: number | null
+  commentCount?: number | null
+  shareCount?: number | null
+}) => (p.likeCount ?? 0) + (p.commentCount ?? 0) * 2 + (p.shareCount ?? 0) * 3
+
+// The viewer's weighted interaction history per author — likes given = 1,
+// comments = 3, reshares = 4. One grouped query over the candidates'
+// authors; the log scale in unseenScore bounds its influence.
+async function authorAffinities(
+  payload: Payload,
+  viewer: User,
+  authorIds: number[],
+): Promise<Map<number, number>> {
+  const db = drizzleOf(payload)
+  if (!db || authorIds.length === 0) return new Map()
+  const idIn = sql.join(
+    authorIds.map((id) => sql`${id}`),
+    sql`, `,
+  )
+  const result = (await db.execute(sql`
+    SELECT author_id AS aid, SUM(weight)::float AS affinity FROM (
+      SELECT p.author_id, 1 AS weight
+      FROM likes l JOIN posts p ON p.id = l.post_id
+      WHERE l.user_id = ${viewer.id} AND p.author_id IN (${idIn})
+      UNION ALL
+      SELECT p.author_id, 3
+      FROM comments c JOIN posts p ON p.id = c.post_id
+      WHERE c.author_id = ${viewer.id} AND p.author_id IN (${idIn})
+      UNION ALL
+      SELECT p2.author_id, 4
+      FROM posts s JOIN posts p2 ON p2.id = s.shared_post_id
+      WHERE s.author_id = ${viewer.id} AND p2.author_id IN (${idIn})
+    ) t GROUP BY author_id
+  `)) as { rows: { aid: number; affinity: number }[] }
+  return new Map(result.rows.map((r) => [r.aid, r.affinity]))
+}
+
+// Reorders a ranked list so no author or category repeats three times in a
+// row while variety exists — Facebook mixes content types for the same
+// reason. Deterministic, so offset pages slice a stable order.
+function diversifyRanked<T extends { authorId: number; category: string }>(ranked: T[]): T[] {
+  const rest = [...ranked]
+  const out: T[] = []
+  while (rest.length > 0) {
+    const a = out[out.length - 1]
+    const b = out[out.length - 2]
+    const idx = rest.findIndex(
+      (r) =>
+        !(a && b && a.authorId === b.authorId && r.authorId === a.authorId) &&
+        !(a && b && a.category === b.category && r.category === a.category),
+    )
+    out.push(rest.splice(idx === -1 ? 0 : idx, 1)[0])
+  }
+  return out
+}
+
+// A page of the viewer's unseen feed — Facebook "Story Bump" style: score
+// the UNSEEN_POOL most recent candidates (id + counters only), take the page
+// slice, then hydrate just the winners at full depth. Ranking a light query
+// keeps each page cheap even though the scored pool is ~10x the page size.
+export async function getUnseenFeedPage(
+  payload: Payload,
+  viewer: User,
+  options: {
+    page: number
+    authorIds: number[]
+    seenIds: number[]
+    mediaFilter?: MediaFilter
+    category?: PostCategory | 'all'
+    from?: string
+    to?: string
+  },
+): Promise<{ posts: PostCardData[]; hasMore: boolean }> {
+  const { page, authorIds, seenIds, mediaFilter, category, from, to } = options
+  if (authorIds.length === 0) return { posts: [], hasMore: false }
+
+  const candidates = await payload.find({
+    collection: 'posts',
+    where: {
+      and: [
+        { author: { in: authorIds } },
+        ...(seenIds.length > 0 ? [{ id: { not_in: seenIds } }] : []),
+        ...mediaFilterClauses(mediaFilter),
+        ...categoryFilterClauses(category),
+        ...dateRangeClauses(from, to),
+      ],
+    },
+    sort: '-createdAt',
+    limit: UNSEEN_POOL,
+    depth: 0,
+    select: {
+      createdAt: true,
+      author: true,
+      category: true,
+      sharedPost: true,
+      likeCount: true,
+      commentCount: true,
+      shareCount: true,
+    },
+    pagination: false,
+    user: viewer,
+    overrideAccess: false,
+  })
+  if (candidates.docs.length === 0) return { posts: [], hasMore: false }
+
+  // Reposts inherit half the embedded post's engagement (capped) — a share
+  // doc's own counters start at zero, which would bury fresh reshares of
+  // hot posts.
+  const sharedIds = [
+    ...new Set(
+      candidates.docs.map((doc) => relId(doc.sharedPost)).filter((id): id is number => id !== null),
+    ),
+  ]
+  const [affinities, sharedCounters] = await Promise.all([
+    authorAffinities(payload, viewer, authorIds),
+    sharedIds.length > 0
+      ? payload
+          .find({
+            collection: 'posts',
+            where: { id: { in: sharedIds } },
+            limit: sharedIds.length,
+            depth: 0,
+            select: { likeCount: true, commentCount: true, shareCount: true },
+            pagination: false,
+            user: viewer,
+            overrideAccess: false,
+          })
+          .then((r) => new Map(r.docs.map((doc) => [doc.id, doc])))
+      : Promise.resolve(new Map<number, never>()),
+  ])
+
+  const now = Date.now()
+  const ranked = diversifyRanked(
+    candidates.docs
+      .map((doc) => {
+        const authorId = relId(doc.author) ?? 0
+        const original = sharedIds.length > 0 ? sharedCounters.get(relId(doc.sharedPost) ?? -1) : undefined
+        const sharedHeat = original ? Math.min(20, 0.5 * engagementOf(original)) : 0
+        return {
+          id: doc.id,
+          authorId,
+          category: isPostCategory(doc.category) ? doc.category : 'kwento',
+          score: unseenScore(doc, now, affinities.get(authorId) ?? 0, sharedHeat),
+        }
+      })
+      .sort((a, b) => b.score - a.score || b.id - a.id),
+  )
+
+  const start = (page - 1) * FEED_PAGE_SIZE
+  const pageIds = ranked.slice(start, start + FEED_PAGE_SIZE).map((r) => r.id)
+  const hasMore = ranked.length > start + FEED_PAGE_SIZE
+  if (pageIds.length === 0) return { posts: [], hasMore }
+
+  const result = await payload.find({
+    collection: 'posts',
+    where: { id: { in: pageIds } },
+    limit: pageIds.length,
+    depth: 2,
+    pagination: false,
+    user: viewer,
+    overrideAccess: false,
+  })
+  const byId = new Map(result.docs.map((doc) => [doc.id, doc]))
+  const docs = pageIds.map((id) => byId.get(id)).filter((doc): doc is Post => Boolean(doc))
+  return { posts: await hydratePosts(docs, viewer), hasMore }
 }

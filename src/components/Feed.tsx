@@ -1,6 +1,7 @@
 'use client'
 
 import {
+  Fragment,
   useCallback,
   useContext,
   useEffect,
@@ -11,6 +12,7 @@ import {
 } from 'react'
 
 import { getNewerPosts, getPost, loadMorePosts } from '@/actions/posts'
+import { recordPostViews } from '@/actions/postViews'
 import {
   CATEGORY_TINTS,
   POST_CATEGORIES,
@@ -120,6 +122,10 @@ export function Feed({
   initialMediaFilter = 'all',
   initialCategory = 'all',
   live = false,
+  seenBefore,
+  hasSeenPool = false,
+  initialSeenPosts,
+  initialSeenHasMore = false,
 }: {
   initialPosts: PostCardData[]
   initialHasMore: boolean
@@ -156,10 +162,25 @@ export function Feed({
   // Poll for posts newer than the feed's head — they auto-prepend at the
   // top, or queue behind a "new posts" pill while scrolled down.
   live?: boolean
+  // Home-feed seen-splitting — the page freezes the seen-set at this
+  // instant (impressions recorded mid-session can't shift pagination) and
+  // ships the seen pool's first page when unseen is already exhausted. Its
+  // presence activates the feature; saved/profile feeds never get it.
+  seenBefore?: string
+  hasSeenPool?: boolean
+  initialSeenPosts?: PostCardData[]
+  initialSeenHasMore?: boolean
 }) {
   const [posts, setPosts] = useState(initialPosts)
   const [hasMore, setHasMore] = useState(initialHasMore)
   const [page, setPage] = useState(1)
+  // Seen pool — already-viewed posts paged in seamlessly once the
+  // unseen list exhausts. `posts` stays the unseen list so all existing
+  // reconcile/live logic keeps operating on the same head.
+  const [seenPosts, setSeenPosts] = useState<PostCardData[]>(initialSeenPosts ?? [])
+  const [seenStarted, setSeenStarted] = useState(initialSeenPosts !== undefined)
+  const [seenPage, setSeenPage] = useState(initialSeenPosts !== undefined ? 1 : 0)
+  const [seenHasMore, setSeenHasMore] = useState(initialSeenHasMore)
   const [pending, startTransition] = useTransition()
   const [prevInitial, setPrevInitial] = useState(initialPosts)
   const [mediaFilter, setMediaFilter] = useState<MediaFilter>(initialMediaFilter)
@@ -196,6 +217,7 @@ export function Feed({
   // Refs give the poller/scroll callbacks the latest values without
   // re-subscribing on every posts change.
   const postsRef = useRef(posts)
+  const seenPostsRef = useRef<PostCardData[]>(seenPosts)
   const pendingNewRef = useRef<PostCardData[]>([])
 
   useEffect(() => {
@@ -203,8 +225,73 @@ export function Feed({
   }, [posts])
 
   useEffect(() => {
+    seenPostsRef.current = seenPosts
+  }, [seenPosts])
+
+  useEffect(() => {
     pendingNewRef.current = pendingNew
   }, [pendingNew])
+
+  // The seen pool exists only for the home "following" feed — the page
+  // sends `seenBefore` there and never for saved/profile feeds.
+  const poolsEnabled = feed === 'following' && Boolean(seenBefore)
+  const canHaveSeen = poolsEnabled && (hasSeenPool || initialSeenPosts !== undefined)
+  const sentinelHasMore = hasMore || (canHaveSeen && (!seenStarted || seenHasMore))
+
+  // Impression tracking — a post counts as seen once ≥60% of its card is on
+  // screen. Ids queue in refs and flush batched every few seconds; rows
+  // written mid-session land after `seenBefore`, so they never shift this
+  // session's pagination. Share cards also mark the embedded original.
+  const markedIdsRef = useRef(new Set<number>())
+  const queuedIdsRef = useRef(new Set<number>())
+  const listRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!poolsEnabled) return
+    const flush = () => {
+      if (queuedIdsRef.current.size === 0) return
+      const ids = [...queuedIdsRef.current]
+      queuedIdsRef.current.clear()
+      void recordPostViews(ids)
+    }
+    const timer = setInterval(flush, 3000)
+    const onHide = () => {
+      if (document.hidden) flush()
+    }
+    document.addEventListener('visibilitychange', onHide)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', onHide)
+      flush()
+    }
+  }, [poolsEnabled])
+
+  useEffect(() => {
+    if (!poolsEnabled) return
+    const root = listRef.current
+    if (!root) return
+    const mark = (el: Element) => {
+      const { postId, embedId } = (el as HTMLElement).dataset
+      for (const value of [postId, embedId]) {
+        const id = Number(value)
+        if (Number.isInteger(id) && id > 0 && !markedIdsRef.current.has(id)) {
+          markedIdsRef.current.add(id)
+          queuedIdsRef.current.add(id)
+        }
+      }
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) mark(entry.target)
+        }
+      },
+      { threshold: 0.6 },
+    )
+    root.querySelectorAll('[data-post-id]').forEach((el) => io.observe(el))
+    return () => io.disconnect()
+    // Re-observes on list growth — `markedIdsRef` dedupes re-fire.
+  }, [poolsEnabled, posts])
 
   // Media filter persists in the URL (?media=videos, or the param named by
   // mediaParam) so refreshes and shared links keep it. The page applies it
@@ -254,6 +341,12 @@ export function Feed({
     (next: ActiveFilters) => {
       pendingNewRef.current = []
       setPendingNew([])
+      // The seen pool re-derives under the new filters — the sentinel
+      // refills it once the fresh unseen page exhausts.
+      setSeenPosts([])
+      setSeenStarted(false)
+      setSeenPage(0)
+      setSeenHasMore(false)
       startTransition(async () => {
         const result = await loadMorePosts({
           page: 1,
@@ -263,13 +356,14 @@ export function Feed({
           category: next.category,
           sort: next.sort,
           ...isoRange(next.from, next.to),
+          ...(poolsEnabled ? { seenBefore, pool: 'unseen' as const } : {}),
         })
         setPosts(result.posts)
         setHasMore(result.hasMore)
         setPage(1)
       })
     },
-    [authorId, feed],
+    [authorId, feed, poolsEnabled, seenBefore],
   )
 
   // Any of the filter controls enables URL persistence + restore.
@@ -345,6 +439,15 @@ export function Feed({
     // state in the effect above.
     const nextPending = pendingNew.filter((p) => !freshIds.has(p.id))
     if (nextPending.length !== pendingNew.length) setPendingNew(nextPending)
+    // A refresh re-baselines the seen-set (new `seenBefore`) — adopt the
+    // fresh seen page, or clear the pool when unseen recovered; the sentinel
+    // refills it either way.
+    if (poolsEnabled) {
+      setSeenPosts(initialSeenPosts ?? [])
+      setSeenStarted(initialSeenPosts !== undefined)
+      setSeenPage(initialSeenPosts !== undefined ? 1 : 0)
+      setSeenHasMore(initialSeenHasMore)
+    }
     const sameHead =
       initialPosts.length > 0 &&
       posts.length >= initialPosts.length &&
@@ -361,6 +464,10 @@ export function Feed({
           lastFreshIdx >= 0
             ? posts.slice(lastFreshIdx + 1).filter((p) => !freshIds.has(p.id))
             : []
+      } else if (poolsEnabled) {
+        // Scored order isn't chronological — keep any loaded post the fresh
+        // page doesn't cover, in its existing order.
+        kept = posts.filter((p) => !freshIds.has(p.id))
       } else {
         const tail = initialPosts[initialPosts.length - 1]
         const sortOrder = currentFilters().sort
@@ -390,6 +497,30 @@ export function Feed({
   const loadMore = useCallback(() => {
     if (pending) return
     startTransition(async () => {
+      if (canHaveSeen && !hasMore) {
+        // Unseen pool exhausted — page the seen pool below the divider.
+        if (seenStarted && !seenHasMore) return
+        const next = seenPage + 1
+        const result = await loadMorePosts({
+          page: next,
+          authorId,
+          feed,
+          mediaFilter,
+          category,
+          sort,
+          ...isoRange(dateFrom, dateTo),
+          seenBefore,
+          pool: 'seen',
+        })
+        setSeenStarted(true)
+        setSeenPosts((prev) => {
+          const ids = new Set([...prev, ...postsRef.current].map((p) => p.id))
+          return [...prev, ...result.posts.filter((p) => !ids.has(p.id))]
+        })
+        setSeenHasMore(result.hasMore)
+        setSeenPage(next)
+        return
+      }
       const next = page + 1
       const result = await loadMorePosts({
         page: next,
@@ -399,15 +530,34 @@ export function Feed({
         category,
         sort,
         ...isoRange(dateFrom, dateTo),
+        ...(poolsEnabled ? { seenBefore, pool: 'unseen' as const } : {}),
       })
       setPosts((prev) => {
-        const seen = new Set(prev.map((p) => p.id))
+        const seen = new Set([...prev, ...seenPosts].map((p) => p.id))
         return [...prev, ...result.posts.filter((p) => !seen.has(p.id))]
       })
       setHasMore(result.hasMore)
       setPage(next)
     })
-  }, [pending, page, authorId, feed, mediaFilter, category, sort, dateFrom, dateTo])
+  }, [
+    pending,
+    page,
+    seenPage,
+    hasMore,
+    seenHasMore,
+    seenStarted,
+    authorId,
+    feed,
+    mediaFilter,
+    category,
+    sort,
+    dateFrom,
+    dateTo,
+    poolsEnabled,
+    canHaveSeen,
+    seenBefore,
+    seenPosts,
+  ])
 
   // Full head reconcile — refetches page 1 with the active filters and merges
   // it over the loaded window: fresh data replaces matching posts (edits),
@@ -432,6 +582,7 @@ export function Feed({
       category: next.category,
       sort: next.sort,
       ...isoRange(next.from, next.to),
+      ...(poolsEnabled ? { seenBefore, pool: 'unseen' as const } : {}),
     })
     const freshIds = new Set(result.posts.map((p) => p.id))
     let kept: PostCardData[]
@@ -444,6 +595,10 @@ export function Feed({
         result.posts.length === 0
           ? []
           : postsRef.current.slice(lastFreshIdx + 1).filter((p) => !freshIds.has(p.id))
+    } else if (poolsEnabled) {
+      // Scored order isn't chronological — keep any loaded post the fresh
+      // page doesn't cover, in its existing order.
+      kept = postsRef.current.filter((p) => !freshIds.has(p.id))
     } else {
       const tail = result.posts[result.posts.length - 1]
       kept = tail
@@ -466,7 +621,7 @@ export function Feed({
     pendingNewRef.current = pendingNewRef.current.filter((p) => !freshIds.has(p.id))
     setPendingNew(pendingNewRef.current)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- currentFilters reads the URL (source of truth); flags and fallback state are the deps
-  }, [authorId, feed, mediaFilter, category, sort, dateFrom, dateTo, filterable])
+  }, [authorId, feed, mediaFilter, category, sort, dateFrom, dateTo, filterable, poolsEnabled, seenBefore])
 
   // Mount reconcile — SPA back-navigation can remount this feed from the
   // router cache with stale data; one page-1 fetch brings it current. On a
@@ -485,6 +640,7 @@ export function Feed({
         pendingNewRef.current = pendingNewRef.current.filter((p) => !matches(p))
         setPendingNew(pendingNewRef.current)
       }
+      setSeenPosts((prev) => (prev.some(matches) ? prev.filter((p) => !matches(p)) : prev))
       if (!postsRef.current.some(matches)) return
       const next = postsRef.current.filter((p) => !matches(p))
       setPosts(next)
@@ -499,7 +655,8 @@ export function Feed({
   const applyUpdated = useCallback(
     (updated: PostCardData) => {
       const matchesFilters =
-        (category === 'all' || (updated.category ?? 'kwento') === category) &&
+        (category === 'all' ||
+          (!updated.sharedPost && (updated.category ?? 'kwento') === category)) &&
         (mediaFilter === 'all' ||
           (mediaFilter === 'media' && (updated.images.length > 0 || Boolean(updated.video))) ||
           (mediaFilter === 'images' && updated.images.length > 0) ||
@@ -508,7 +665,7 @@ export function Feed({
         p.id === updated.id ? (matchesFilters ? [updated] : []) : [p],
       )
       setPendingNew(pendingNewRef.current)
-      setPosts((prev) =>
+      const patch = (prev: PostCardData[]) =>
         prev.flatMap((p) => {
           if (p.id === updated.id) return matchesFilters ? [updated] : []
           if (p.sharedPost?.id === updated.id) {
@@ -527,8 +684,9 @@ export function Feed({
             ]
           }
           return [p]
-        }),
-      )
+        })
+      setPosts(patch)
+      setSeenPosts(patch)
     },
     [category, mediaFilter],
   )
@@ -1124,9 +1282,17 @@ export function Feed({
       }
       inFlight = true
       try {
+        // Under scored order the top card isn't the newest — the "newer
+        // than" cursor tracks max(createdAt) or the poll would refetch
+        // everything since an old-but-hot head post's date.
+        const newest = postsRef.current.reduce(
+          (m, p) =>
+            p.createdAt > m.createdAt || (p.createdAt === m.createdAt && p.id > m.id) ? p : m,
+          head,
+        )
         const result = await getNewerPosts({
-          afterId: head.id,
-          afterCreatedAt: head.createdAt,
+          afterId: newest.id,
+          afterCreatedAt: newest.createdAt,
           authorId,
           feed,
           mediaFilter,
@@ -1135,6 +1301,7 @@ export function Feed({
         })
         const seen = new Set([
           ...postsRef.current.map((p) => p.id),
+          ...seenPostsRef.current.map((p) => p.id),
           ...pendingNewRef.current.map((p) => p.id),
         ])
         const incoming = result.posts.filter((p) => !seen.has(p.id))
@@ -1232,7 +1399,7 @@ export function Feed({
     </div>
   )
 
-  if (posts.length === 0) {
+  if (posts.length === 0 && seenPosts.length === 0) {
     return (
       <div {...ptr.handlers}>
         {pullIndicator}
@@ -1242,6 +1409,11 @@ export function Feed({
           <div className="flex min-h-[50vh] items-center justify-center">
             <Spinner className="h-6 w-6" />
           </div>
+        ) : sentinelHasMore ? (
+          // A filtered refetch can empty the unseen pool while the seen
+          // pool still holds matching posts — keep the sentinel mounted so
+          // it pages them in instead of dead-ending on the empty state.
+          <LoadSentinel hasMore pending={pending} onLoadAction={loadMore} />
         ) : (
           <EmptyState icon={emptyIcon} title={emptyTitle} message={emptyMessage}>
             {emptyAction}
@@ -1262,8 +1434,32 @@ export function Feed({
             cards. A post whose media lives on the embedded share falls back
             to the normal card. */}
         <div className={`transition-opacity ${pending ? 'opacity-60' : ''}`}>
-          <div className={`flex flex-col ${reelsMode ? 'reel-snap gap-4 max-sm:gap-0' : 'gap-3'}`}>
-            {posts.map((post) =>
+          <div
+            ref={listRef}
+            className={`flex flex-col ${reelsMode ? 'reel-snap gap-4 max-sm:gap-0' : 'gap-3'}`}
+          >
+            {posts.map((post) => {
+              const card =
+                mediaFilter === 'videos' && post.video ? (
+                  <ReelPost post={post} />
+                ) : mediaFilter === 'images' && post.images.length > 0 ? (
+                  <PhotoPost post={post} />
+                ) : (
+                  <PostCard post={post} />
+                )
+              // The data-post-id wrapper feeds the impression observer —
+              // kept off non-pool feeds so their DOM stays untouched.
+              return poolsEnabled ? (
+                <div key={post.id} data-post-id={post.id} data-embed-id={post.sharedPost?.id}>
+                  {card}
+                </div>
+              ) : (
+                <Fragment key={post.id}>{card}</Fragment>
+              )
+            })}
+            {/* Seen pool — already-viewed posts flow in continuously once
+                the unseen list exhausts; no visual break. */}
+            {seenPosts.map((post) =>
               mediaFilter === 'videos' && post.video ? (
                 <ReelPost key={post.id} post={post} />
               ) : mediaFilter === 'images' && post.images.length > 0 ? (
@@ -1273,7 +1469,7 @@ export function Feed({
               ),
             )}
           </div>
-          <LoadSentinel hasMore={hasMore} pending={pending} onLoadAction={loadMore} />
+          <LoadSentinel hasMore={sentinelHasMore} pending={pending} onLoadAction={loadMore} />
         </div>
       </div>
     )

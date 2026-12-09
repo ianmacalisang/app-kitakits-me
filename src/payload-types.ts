@@ -86,6 +86,7 @@ export interface Config {
     badges: Badge;
     'user-badges': UserBadge;
     'point-events': PointEvent;
+    'post-views': PostView;
     'profile-views': ProfileView;
     'videoke-rooms': VideokeRoom;
     'videoke-queue-items': VideokeQueueItem;
@@ -123,6 +124,7 @@ export interface Config {
     badges: BadgesSelect<false> | BadgesSelect<true>;
     'user-badges': UserBadgesSelect<false> | UserBadgesSelect<true>;
     'point-events': PointEventsSelect<false> | PointEventsSelect<true>;
+    'post-views': PostViewsSelect<false> | PostViewsSelect<true>;
     'profile-views': ProfileViewsSelect<false> | ProfileViewsSelect<true>;
     'videoke-rooms': VideokeRoomsSelect<false> | VideokeRoomsSelect<true>;
     'videoke-queue-items': VideokeQueueItemsSelect<false> | VideokeQueueItemsSelect<true>;
@@ -1099,6 +1101,18 @@ export interface PointEvent {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "post-views".
+ */
+export interface PostView {
+  id: number;
+  viewer: number | User;
+  post: number | Post;
+  viewCount?: number | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "profile-views".
  */
 export interface ProfileView {
@@ -1352,6 +1366,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'point-events';
         value: number | PointEvent;
+      } | null)
+    | ({
+        relationTo: 'post-views';
+        value: number | PostView;
       } | null)
     | ({
         relationTo: 'profile-views';
@@ -1923,6 +1941,17 @@ export interface PointEventsSelect<T extends boolean = true> {
   points?: T;
   post?: T;
   key?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "post-views_select".
+ */
+export interface PostViewsSelect<T extends boolean = true> {
+  viewer?: T;
+  post?: T;
+  viewCount?: T;
   updatedAt?: T;
   createdAt?: T;
 }

@@ -26,12 +26,14 @@ import {
   FEED_PAGE_SIZE,
   categoryFilterClauses,
   getSavedPosts,
+  getUnseenFeedPage,
   hydratePosts,
   mediaFilterClauses,
+  seenPostIds,
 } from '@/lib/posts'
-import { type MediaFilter } from '@/lib/serialize'
+import { type MediaFilter, type PostCardData } from '@/lib/serialize'
 import { HOME_TABS, type HomeTab } from '@/lib/tabs'
-import type { Post, User } from '@/payload-types'
+import type { User } from '@/payload-types'
 
 export const metadata = { title: 'Home' }
 
@@ -238,43 +240,56 @@ async function FeedPanel({
   const payload = await getPayloadClient()
   const { authorIds } = await getGraph(user)
 
-  // One row past the page size answers "is there more" — pagination: false
-  // skips the COUNT query a paginated find would run alongside the select.
-  const posts =
-    authorIds.length === 0
-      ? { docs: [] as Post[], more: false }
-      : await payload
-          .find({
-            collection: 'posts',
-            where: {
-              and: [
-                { author: { in: authorIds } },
-                ...mediaFilterClauses(mediaFilter),
-                ...categoryFilterClauses(categoryFilter),
-              ],
-            },
-            sort: '-createdAt',
-            page: 1,
-            limit: FEED_PAGE_SIZE + 1,
-            depth: 2,
-            pagination: false,
-            user,
-            overrideAccess: false,
-          })
-          .then((result) => ({
-            docs: result.docs.slice(0, FEED_PAGE_SIZE),
-            more: result.docs.length > FEED_PAGE_SIZE,
-          }))
+  // Session freeze — impressions recorded before this instant are excluded
+  // from the unseen pool; anything seen mid-session doesn't shift pages.
+  const seenBefore = new Date().toISOString()
+  const seenIds = await seenPostIds(user, seenBefore, authorIds)
 
-  const cards = await hydratePosts(posts.docs, user)
+  const unseen = await getUnseenFeedPage(payload, user, {
+    page: 1,
+    authorIds,
+    seenIds,
+    mediaFilter,
+    category: categoryFilter,
+  })
+
+  // Unseen already exhausted — ship the seen pool's first page so the
+  // caught-up section paints without a client round-trip.
+  let initialSeenPosts: PostCardData[] | undefined
+  let initialSeenHasMore = false
+  if (!unseen.hasMore && seenIds.length > 0) {
+    const seen = await payload.find({
+      collection: 'posts',
+      where: {
+        and: [
+          { author: { in: authorIds } },
+          { id: { in: seenIds } },
+          ...mediaFilterClauses(mediaFilter),
+          ...categoryFilterClauses(categoryFilter),
+        ],
+      },
+      sort: '-createdAt',
+      limit: FEED_PAGE_SIZE + 1,
+      depth: 2,
+      pagination: false,
+      user,
+      overrideAccess: false,
+    })
+    initialSeenPosts = await hydratePosts(seen.docs.slice(0, FEED_PAGE_SIZE), user)
+    initialSeenHasMore = seen.docs.length > FEED_PAGE_SIZE
+  }
 
   return (
     <Feed
-      initialPosts={cards}
-      initialHasMore={posts.more}
+      initialPosts={unseen.posts}
+      initialHasMore={unseen.hasMore}
       feed="following"
       live
       filterable
+      seenBefore={seenBefore}
+      hasSeenPool={seenIds.length > 0}
+      initialSeenPosts={initialSeenPosts}
+      initialSeenHasMore={initialSeenHasMore}
       initialMediaFilter={mediaFilter}
       initialCategory={categoryFilter}
       emptyIcon={<UsersIcon />}

@@ -17,6 +17,7 @@ import { extractHashtags, hashtagQuery } from '@/lib/hashtags'
 import { firstUrl, withScheme } from '@/lib/links'
 import { scrapeLinkPreview, scrapeSpotifyCardColor } from '@/lib/linkPreview'
 import { getMutualFollowIds } from '@/lib/chat'
+import { getFollowGraph } from '@/lib/followGraph'
 import { prepareImageFile } from '@/lib/imageFile'
 import { drizzleOf } from '@/lib/db'
 import { followerIds, pushLive } from '@/lib/live'
@@ -29,10 +30,12 @@ import {
   dateRangeClauses,
   getPostById,
   getSavedPosts,
+  getUnseenFeedPage,
   hydratePosts,
   mediaFilterClauses,
   pollOptionList,
   publicPostClauses,
+  seenPostIds,
 } from '@/lib/posts'
 import {
   type FeedSort,
@@ -1152,11 +1155,16 @@ export async function loadMorePosts(options: {
   sort?: FeedSort
   from?: string
   to?: string
+  // Home-feed pool split — the client sends the session timestamp (the
+  // seen-set is frozen at it) plus which pool to page. Absent → legacy
+  // chronological behavior everywhere else.
+  seenBefore?: string
+  pool?: 'unseen' | 'seen'
 }): Promise<FeedPage> {
   const user = await getCurrentUser()
 
   const payload = await getPayloadClient()
-  const { page, authorId, feed, mediaFilter, category, sort, from, to } = options
+  const { page, authorId, feed, mediaFilter, category, sort, from, to, seenBefore, pool } = options
   const orderBy = sort === 'oldest' ? 'createdAt' : '-createdAt'
   const dates = dateRangeClauses(from, to)
 
@@ -1184,6 +1192,70 @@ export async function loadMorePosts(options: {
   }
 
   if (!authorId && feed === 'saved') return getSavedPosts(user, page)
+
+  // Home-feed pool mode — the followee list feeds both the post scope and
+  // the seen-id scoping, so it builds its own where instead of feedWhere.
+  if (!authorId && feed === 'following' && pool) {
+    const { authorIds } = await getFollowGraph(payload, user)
+    if (authorIds.length === 0) return { posts: [], hasMore: false }
+    const seenIds = await seenPostIds(user, seenBefore, authorIds)
+
+    if (pool === 'seen') {
+      if (seenIds.length === 0) return { posts: [], hasMore: false }
+      const result = await payload.find({
+        collection: 'posts',
+        where: {
+          and: [
+            { author: { in: authorIds } },
+            { id: { in: seenIds } },
+            ...mediaFilterClauses(mediaFilter),
+            ...categoryFilterClauses(category),
+            ...dates,
+          ],
+        },
+        sort: orderBy,
+        page,
+        limit: FEED_PAGE_SIZE,
+        depth: 2,
+        user,
+        overrideAccess: false,
+      })
+      return { posts: await hydratePosts(result.docs, user), hasMore: result.hasNextPage }
+    }
+
+    // pool === 'unseen' — scored ranking for newest-first; 'oldest' falls
+    // back to a plain chronological exclusion.
+    if (sort === 'oldest') {
+      const result = await payload.find({
+        collection: 'posts',
+        where: {
+          and: [
+            { author: { in: authorIds } },
+            { id: { not_in: seenIds } },
+            ...mediaFilterClauses(mediaFilter),
+            ...categoryFilterClauses(category),
+            ...dates,
+          ],
+        },
+        sort: orderBy,
+        page,
+        limit: FEED_PAGE_SIZE,
+        depth: 2,
+        user,
+        overrideAccess: false,
+      })
+      return { posts: await hydratePosts(result.docs, user), hasMore: result.hasNextPage }
+    }
+    return getUnseenFeedPage(payload, user, {
+      page,
+      authorIds,
+      seenIds,
+      mediaFilter,
+      category,
+      from,
+      to,
+    })
+  }
 
   const where = await feedWhere(payload, user, { authorId, mediaFilter, category })
   if (!where) return { posts: [], hasMore: false }

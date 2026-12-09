@@ -65,6 +65,13 @@ export const deletePostDependents: CollectionBeforeDeleteHook = async ({ id, req
     where: { post: { in: postIds } },
     req,
   })
+  // Feed impression rows reference the post — drop them so the FK doesn't
+  // reject the delete.
+  await req.payload.delete({
+    collection: 'post-views',
+    where: { post: { in: postIds } },
+    req,
+  })
   await req.payload.delete({
     collection: 'reports',
     where: { post: { in: postIds } },
