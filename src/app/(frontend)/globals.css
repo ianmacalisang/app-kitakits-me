@@ -1380,20 +1380,21 @@ html.dark::before {
   background-image:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E"),
     radial-gradient(85% 60% at 50% -10%, rgb(255 255 255 / 0.1), transparent 62%),
-    radial-gradient(60% 45% at 100% 105%, rgb(255 255 255 / 0.05), transparent 60%),
-    radial-gradient(55% 40% at 0% 95%, rgb(255 255 255 / 0.04), transparent 60%),
+    radial-gradient(45% 40% at 8% 10%, rgb(251 113 133 / 0.12), transparent 65%),
+    radial-gradient(60% 45% at 100% 105%, rgb(56 189 248 / 0.1), transparent 60%),
+    radial-gradient(55% 40% at 0% 95%, rgb(251 191 36 / 0.07), transparent 60%),
     radial-gradient(140% 110% at 50% 40%, transparent 58%, rgb(0 0 0 / 0.28) 100%),
     linear-gradient(178deg, var(--color-accent-800) 0%, var(--color-accent-950) 60%);
   color-scheme: light;
 }
 .auth-card {
   padding: 1.25rem;
-  border: 1px solid rgb(15 23 42 / 0.07);
-  border-radius: 1.25rem;
-  background: rgb(255 255 255 / 0.85);
+  border: 1px solid rgb(255 255 255 / 0.6);
+  border-radius: 1.75rem;
+  background: rgb(255 255 255 / 0.97);
   box-shadow:
     0 1px 2px rgb(15 23 42 / 0.04),
-    0 16px 40px -8px rgb(15 23 42 / 0.14);
+    0 30px 60px -20px rgb(0 0 0 / 0.5);
   backdrop-filter: blur(12px) saturate(1.4);
 }
 
@@ -1432,6 +1433,53 @@ html.dark::before {
   filter: drop-shadow(0 8px 18px rgb(15 23 42 / 0.15));
 }
 
+/* Taller fields and a pill CTA at every size — the modern auth rhythm. */
+.auth-screen .glass-input {
+  padding-block: 0.7rem;
+}
+.auth-screen button[type='submit'] {
+  padding-block: 0.8rem;
+  border-radius: 9999px;
+}
+
+/* "← Home" sits on the dark aurora on phones/tablets and on the light pane
+   on desktop. Hidden inside the installed app, where /login is a root. */
+.auth-home-link {
+  color: rgb(255 255 255 / 0.7);
+}
+.auth-home-link:hover {
+  color: #fff;
+}
+.is-pwa .auth-home-link,
+.is-native .auth-home-link {
+  visibility: hidden;
+}
+
+/* Desktop split screen — the form pane turns light and the card chrome
+   drops away so the form sits directly on it. */
+@media (min-width: 64rem) {
+  .auth-pane {
+    background:
+      radial-gradient(60% 40% at 100% 0%, rgb(244 63 94 / 0.05), transparent 70%),
+      radial-gradient(50% 40% at 0% 100%, rgb(14 165 233 / 0.05), transparent 70%),
+      #fafafa;
+    box-shadow: -24px 0 60px -30px rgb(0 0 0 / 0.5);
+  }
+  .auth-card {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+  .auth-home-link {
+    color: var(--color-neutral-500);
+  }
+  .auth-home-link:hover {
+    color: var(--color-neutral-900);
+  }
+}
+
 /* On phones the card chrome drops away entirely — frosted fields and a white
    pill CTA sit directly on the aurora, like a native iOS auth sheet. Input
    font stays at 1rem: iOS Safari auto-zooms on focus below 16px. */
@@ -1450,9 +1498,9 @@ html.dark::before {
       linear-gradient(178deg, var(--color-accent-800) 0%, var(--color-accent-950) 60%);
   }
 
-  /* Drifting aurora — oversized so the transform never reveals an edge. Soft
-     cool tints (indigo/violet/sky) over the monochrome base keep it modern
-     without breaking the grayscale brand. */
+  /* Drifting aurora — oversized so the transform never reveals an edge. The
+     landing page's category hues (rose/amber/sky), kept soft over the
+     monochrome base so the grayscale brand still leads. */
   .auth-screen::before {
     content: '';
     position: absolute;
@@ -1460,10 +1508,10 @@ html.dark::before {
     z-index: -1;
     pointer-events: none;
     background-image:
-      radial-gradient(42% 32% at 24% 20%, rgb(165 180 252 / 0.2), transparent 66%),
-      radial-gradient(38% 30% at 78% 14%, rgb(255 255 255 / 0.15), transparent 64%),
-      radial-gradient(46% 36% at 58% 78%, rgb(192 132 252 / 0.12), transparent 68%),
-      radial-gradient(38% 30% at 14% 74%, rgb(125 211 252 / 0.12), transparent 66%);
+      radial-gradient(42% 32% at 22% 16%, rgb(251 113 133 / 0.2), transparent 66%),
+      radial-gradient(38% 30% at 80% 12%, rgb(255 255 255 / 0.12), transparent 64%),
+      radial-gradient(46% 36% at 62% 80%, rgb(251 191 36 / 0.12), transparent 68%),
+      radial-gradient(38% 30% at 12% 72%, rgb(56 189 248 / 0.14), transparent 66%);
     filter: blur(24px);
   }
 

@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { memo, useCallback, useEffect, useRef, useState, useTransition } from 'react'
 
 import { deleteComment, getReplies, updateComment } from '@/actions/comments'
+import { formatCount } from '@/lib/format'
 import type { CommentData } from '@/lib/serialize'
 
 import { Avatar } from './Avatar'
@@ -269,7 +270,7 @@ const CommentItem = memo(function CommentItem({
             >
               {expanded
                 ? 'Hide replies'
-                : `View ${comment.replyCount} ${comment.replyCount === 1 ? 'reply' : 'replies'}`}
+                : `View ${formatCount(comment.replyCount)} ${comment.replyCount === 1 ? 'reply' : 'replies'}`}
             </button>
             {expanded && (
               <ul className="mt-1 flex flex-col divide-y divide-black/5">

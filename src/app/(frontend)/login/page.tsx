@@ -1,8 +1,7 @@
 import { redirect } from 'next/navigation'
 
-import { BrandMark } from '@/components/Branding'
+import { AuthShell } from '@/components/AuthShell'
 import { LoginForm } from '@/components/forms'
-import { ProductionCredit } from '@/components/ProductionCredit'
 import { getCurrentUser } from '@/lib/auth'
 import { safeConnectPath } from '@/lib/connect-path'
 import type { Metadata } from 'next'
@@ -21,21 +20,16 @@ export default async function LoginPage({
   if (user) redirect(safeNext ?? '/home')
 
   return (
-    <main className="auth-screen flex min-h-dvh flex-col px-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-[max(2rem,env(safe-area-inset-top))] sm:py-8">
-      <div className="flex flex-1 items-center justify-center">
-        <div className="animate-page-in auth-card w-full max-w-sm">
-          <div className="mx-auto mb-1.5 w-fit">
-            <BrandMark size="lg" />
-          </div>
-          <h1 className="mt-4 text-center text-base font-semibold text-neutral-900">
-            Log in to your account.
-          </h1>
-          <div className="mt-4">
-            <LoginForm next={safeNext ?? undefined} />
-          </div>
-        </div>
-      </div>
-      <ProductionCredit className="mt-8" />
-    </main>
+    <AuthShell
+      title="Welcome back!"
+      subtitle="Log in para makita ang mga bagong kwento ng tropa mo."
+      aside={{
+        eyebrow: 'Maligayang pagbabalik',
+        title: 'May bagong kwento ang tropa mo.',
+        body: 'Chronological ang feed mo — kaya kung ano ang huling na-post, iyon ang una mong makikita.',
+      }}
+    >
+      <LoginForm next={safeNext ?? undefined} />
+    </AuthShell>
   )
 }

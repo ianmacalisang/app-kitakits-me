@@ -157,9 +157,9 @@ export function LoginForm({ next }: { next?: string }) {
         {pending ? 'Logging in…' : 'Log in'}
       </button>
       <p className="text-center text-sm text-neutral-500">
-        No account?{' '}
-        <Link href="/register" className="font-medium text-accent-700 hover:underline">
-          Register
+        Wala pang account?{' '}
+        <Link href="/register" className="font-semibold text-accent-700 hover:underline">
+          Sumali — libre
         </Link>
       </p>
     </form>
@@ -487,8 +487,8 @@ export function RegisterForm({
         {pending ? 'Creating account…' : 'Create account'}
       </button>
       <p className="text-center text-sm text-neutral-500">
-        Already have an account?{' '}
-        <Link href="/login" className="font-medium text-accent-700 hover:underline">
+        May account ka na?{' '}
+        <Link href="/login" className="font-semibold text-accent-700 hover:underline">
           Log in
         </Link>
       </p>

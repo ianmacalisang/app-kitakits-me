@@ -16,6 +16,7 @@ import {
   postMoodLabel,
 } from '@/lib/categories'
 import { toCdnUrl } from '@/lib/cdn'
+import { formatCount } from '@/lib/format'
 import type { MemeData, PlaceData, PollData, TrackData } from '@/lib/serialize'
 
 import { Avatar } from './Avatar'
@@ -341,10 +342,6 @@ export function HeatMeter({ heat, bleed = false }: { heat: string; bleed?: boole
   )
 }
 
-// Deezer fan counts as compact human units — 1.4M, 12K, 300.
-const compactFans = (n: number) =>
-  new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(n)
-
 // A song pick — plays the 30s preview inline over the artist's picture,
 // which fills the card as a blurred backdrop (the album cover stands in
 // until the artist lookup lands) behind a larger cover thumbnail and a
@@ -479,7 +476,7 @@ export function TrackEmbed({
         <div className="min-w-0 flex-1">
           {artist?.fans != null && (
             <span className="mb-1 inline-flex rounded-full bg-white/10 px-1.5 py-0.5 text-[10px] font-medium text-white/60">
-              {compactFans(artist.fans)} fans
+              {formatCount(artist.fans)} fans
             </span>
           )}
           <p

@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { SubscribeButton } from '@/components/SubscribeButton'
 import { BlurImage } from '@/components/BlurImage'
 import { LockIcon, StarIcon } from '@/components/icons'
+import { formatCount } from '@/lib/format'
 
 // Lock banner on a creator's profile for non-subscribers — the only thing a
 // non-subscriber ever learns about gated content is the count and the pitch
@@ -64,7 +65,7 @@ export function CreatorGate({
         <div className="mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-white/10 pt-4">
           <span className="inline-flex items-center gap-1.5 text-xs font-medium text-white/60">
             <LockIcon className="h-3.5 w-3.5" />
-            {lockedCount} subscriber-only {lockedCount === 1 ? 'post' : 'posts'}
+            {formatCount(lockedCount)} subscriber-only {lockedCount === 1 ? 'post' : 'posts'}
           </span>
           {viewerId === null ? (
             <Link

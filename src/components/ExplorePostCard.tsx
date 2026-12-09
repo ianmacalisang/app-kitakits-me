@@ -6,6 +6,7 @@ import { memo, useCallback, useState } from 'react'
 import { CATEGORY_TINTS, postCategory } from '@/lib/categories'
 import { toCdnUrl } from '@/lib/cdn'
 import { getEmbed } from '@/lib/embed'
+import { formatCount } from '@/lib/format'
 import type { PostCardData, PostVideoData } from '@/lib/serialize'
 
 import { Avatar } from './Avatar'
@@ -213,7 +214,7 @@ export const ExplorePostCard = memo(function ExplorePostCard({ post }: { post: P
           className="flex items-center gap-1.5 text-sm text-neutral-500 transition-colors hover:text-neutral-900"
         >
           <CommentIcon className="h-5 w-5" />
-          <span>{post.commentCount}</span>
+          <span>{formatCount(post.commentCount)}</span>
         </button>
 
         {post.likers.length > 0 && (
@@ -299,7 +300,7 @@ function VideoTile({ video }: { video: PostVideoData }) {
 
       {ready && video.playCount > 0 && (
         <span className="absolute bottom-2 left-2 rounded-full bg-black/55 px-2 py-0.5 text-[11px] font-medium text-white backdrop-blur-sm">
-          {video.playCount} {video.playCount === 1 ? 'play' : 'plays'}
+          {formatCount(video.playCount)} {video.playCount === 1 ? 'play' : 'plays'}
         </span>
       )}
       <span className="absolute bottom-2 right-2 rounded-full bg-black/55 px-2 py-0.5 text-[11px] font-semibold text-white backdrop-blur-sm">

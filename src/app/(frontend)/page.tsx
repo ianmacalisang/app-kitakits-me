@@ -19,23 +19,30 @@ import {
   HandIcon,
   HeartIcon,
   HomeIcon,
-  ImageIcon,
   LockIcon,
   MailboxIcon,
-  MailIcon,
   MicIcon,
-  MoonIcon,
   MusicIcon,
   PlayIcon,
+  QrCodeIcon,
   QuoteIcon,
+  ScanIcon,
   SearchIcon,
   ShareIcon,
   SparklesIcon,
-  SunIcon,
   UserIcon,
-  UsersIcon,
   XIcon,
 } from '@/components/icons'
+import {
+  CategoryShowcase,
+  CreatorsSection,
+  HeroDevice,
+  LandingFaq,
+  LevelUpSection,
+  InlineCta,
+  SectionHeader,
+} from '@/components/landing/LandingShowcase'
+import { StickySignupBar } from '@/components/landing/StickySignupBar'
 import { SpecialtyEmbeds } from '@/components/PostEmbeds'
 import { InView } from '@/components/InView'
 import { LandingUserSearch } from '@/components/LandingUserSearch'
@@ -48,6 +55,7 @@ import { ProductionCredit } from '@/components/ProductionCredit'
 import { getCurrentUser } from '@/lib/auth'
 import { CATEGORY_TINTS, POST_CATEGORIES, postCategory } from '@/lib/categories'
 import { toCdnUrl } from '@/lib/cdn'
+import { formatCount } from '@/lib/format'
 import { getLandingPosts } from '@/lib/posts'
 import type { PostCardData } from '@/lib/serialize'
 import { getSiteSettings } from '@/lib/settings'
@@ -263,31 +271,39 @@ const FEATURES: Feature[] = [
     ),
   },
   {
-    icon: MoonIcon,
-    title: 'Magaan sa mata',
-    description: 'Light o dark — buong app susunod sa theme mo.',
+    icon: QrCodeIcon,
+    title: 'Kitakits IRL',
+    description:
+      'Nagkakilala sa personal? I-scan ang QR ng isa’t isa — connected na kayo agad, walang hanapan ng username.',
     preview: (
-      <div className="flex flex-col gap-1.5">
-        {/* Segmented theme switcher, mirroring the in-app control */}
-        <div className="flex rounded-full bg-black/5 p-0.5">
-          <span className="flex flex-1 items-center justify-center rounded-full bg-white py-1 shadow-sm">
-            <SunIcon className="h-2.5 w-2.5 text-accent-600" />
+      <div className="flex h-full items-center justify-center gap-3">
+        {/* QR tile — a 5×5 module grid with the three finder corners */}
+        <span className="grid grid-cols-5 gap-0.5 rounded-lg border border-neutral-200/60 bg-white p-1.5 shadow-sm">
+          {Array.from({ length: 25 }, (_, i) => (
+            <span
+              key={i}
+              className={`h-2.5 w-2.5 rounded-[2px] ${
+                [0, 4, 20].includes(i) || [7, 11, 13, 17, 18, 22, 24].includes(i)
+                  ? 'bg-neutral-800'
+                  : 'bg-neutral-200'
+              }`}
+            />
+          ))}
+        </span>
+        <span className="flex flex-col items-start gap-1.5">
+          <span className="flex items-center gap-1 rounded-full bg-accent-500/15 px-2 py-0.5 text-[8px] font-semibold uppercase tracking-wide text-accent-600">
+            <ScanIcon className="h-2.5 w-2.5" />
+            Scan
           </span>
-          <span className="flex flex-1 items-center justify-center py-1">
-            <MoonIcon className="h-2.5 w-2.5 text-neutral-400" />
+          <span className="flex items-center gap-1.5">
+            <Disc className="h-4 w-4 bg-gradient-to-br from-accent-400 to-accent-500" />
+            <Bar className="w-12 bg-neutral-300" />
           </span>
-        </div>
-        {/* Same surface, light and dark halves */}
-        <div className="flex overflow-hidden rounded-lg border border-neutral-200/60">
-          <div className="flex-1 bg-white/90 p-1.5">
-            <Bar className="w-5 bg-neutral-300" />
-            <Bar className="mt-1 w-8 bg-neutral-200" />
-          </div>
-          <div className="flex-1 bg-neutral-800 p-1.5">
-            <Bar className="w-5 bg-neutral-500" />
-            <Bar className="mt-1 w-8 bg-neutral-600" />
-          </div>
-        </div>
+          <span className="flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[8px] font-semibold uppercase tracking-wide text-emerald-600">
+            <CheckIcon className="h-2.5 w-2.5" />
+            Connected
+          </span>
+        </span>
       </div>
     ),
   },
@@ -515,53 +531,37 @@ export async function generateMetadata(): Promise<Metadata> {
 function FeatureCard({ icon: Icon, title, description, preview, featured, delay = 0 }: Feature) {
   return (
     <div
-      className={`glass group relative overflow-hidden rounded-3xl p-5 transition-all duration-200 motion-safe:animate-post-rise hover:-translate-y-1 hover:border-accent-300/60 hover:shadow-xl hover:shadow-accent-600/10 ${
+      className={`glass group relative flex flex-col overflow-hidden rounded-[1.75rem] p-2 transition-all duration-300 motion-safe:animate-post-rise hover:-translate-y-1 hover:shadow-2xl hover:shadow-neutral-900/10 ${
         featured ? 'sm:col-span-2' : ''
       }`}
       style={{ animationDelay: `${delay}s` }}
     >
-      {/* Soft glow that fades in behind the tile on hover */}
-      <span
-        className="absolute -right-8 -top-8 h-24 w-24 rounded-full bg-accent-400/0 blur-2xl transition-colors duration-300 group-hover:bg-accent-400/20"
-        aria-hidden="true"
-      />
-      <span className="relative flex h-10 w-10 items-center justify-center rounded-2xl bg-accent-500/10 text-accent-600 ring-1 ring-inset ring-accent-500/15 transition-all duration-200 group-hover:bg-gradient-to-br group-hover:from-accent-500 group-hover:to-accent-600 group-hover:text-white group-hover:shadow-md group-hover:shadow-accent-600/30 group-hover:ring-accent-500">
-        <Icon className="h-5 w-5" />
-      </span>
-      <h3 className="relative mt-3 text-sm font-semibold text-neutral-800">{title}</h3>
-      <p className="relative mt-1 text-sm leading-relaxed text-neutral-500">{description}</p>
+      {/* Preview canvas — a soft dotted surface the wireframe mock floats on */}
       <div
-        className={`relative mt-3 overflow-hidden rounded-xl border border-neutral-200/60 bg-white/50 p-2.5 ${
-          featured ? 'h-36' : 'h-28'
+        className={`relative overflow-hidden rounded-[1.25rem] border border-black/5 bg-gradient-to-b from-neutral-50 to-neutral-100/80 p-4 ${
+          featured ? 'h-44' : 'h-36'
         }`}
         aria-hidden="true"
       >
-        {preview}
+        <span className="absolute inset-0 bg-[radial-gradient(rgba(0,0,0,0.07)_1px,transparent_1px)] bg-[size:14px_14px] [mask-image:linear-gradient(to_bottom,black,transparent)]" />
+        <div
+          className={`relative mx-auto transition-transform duration-300 group-hover:scale-[1.03] ${
+            featured ? 'max-w-sm' : 'max-w-[15rem]'
+          }`}
+        >
+          {preview}
+        </div>
+      </div>
+      <div className="flex items-start gap-3 px-3 pb-3 pt-4">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-neutral-900 text-white shadow-md shadow-neutral-900/20 transition-transform duration-300 group-hover:-rotate-6">
+          <Icon className="h-4.5 w-4.5" />
+        </span>
+        <span className="min-w-0">
+          <h3 className="text-[15px] font-bold tracking-tight text-neutral-900">{title}</h3>
+          <p className="mt-1 text-sm leading-relaxed text-neutral-500">{description}</p>
+        </span>
       </div>
     </div>
-  )
-}
-
-// Floating notification-style chip for the hero preview. --float-rotate keeps a
-// slight tilt while the float keyframes move it up and down.
-function FloatChip({
-  className,
-  rotate,
-  delay,
-  children,
-}: {
-  className: string
-  rotate: string
-  delay: string
-  children: React.ReactNode
-}) {
-  return (
-    <span
-      className={`glass-pop absolute items-center gap-2 rounded-2xl px-3 py-2 text-xs font-medium text-neutral-600 shadow-lg motion-safe:animate-float-chip ${className}`}
-      style={{ '--float-rotate': rotate, animationDelay: delay } as React.CSSProperties}
-    >
-      {children}
-    </span>
   )
 }
 
@@ -654,15 +654,15 @@ function MarqueePostCard({ post }: { post: PostCardData }) {
       <div className="mt-auto flex items-center gap-4 border-t border-black/5 pt-3 text-xs font-medium text-neutral-400">
         <span className={`flex items-center gap-1.5 ${post.likeCount > 0 ? 'text-rose-500' : ''}`}>
           <HeartIcon filled={post.likeCount > 0} className="h-4 w-4" />
-          {post.likeCount}
+          {formatCount(post.likeCount)}
         </span>
         <span className="flex items-center gap-1.5">
           <CommentIcon className="h-4 w-4" />
-          {post.commentCount}
+          {formatCount(post.commentCount)}
         </span>
         <span className="flex items-center gap-1.5">
           <ShareIcon className="h-4 w-4" />
-          {post.shareCount}
+          {formatCount(post.shareCount)}
         </span>
         {post.likers.length > 0 && (
           <span className="ml-auto flex -space-x-1.5">
@@ -688,7 +688,6 @@ export default async function LandingPage() {
   // Signed-in visitors keep the landing page — every signup CTA routes them
   // back into the feed, where engagement actually happens.
   const primaryHref = user ? '/home' : '/register'
-  const primaryLabel = user ? 'Balik sa feed' : 'Gumawa ka na ng account'
 
   const appUrl = process.env.NEXT_PUBLIC_APP_URL
   const jsonLd = {
@@ -711,10 +710,10 @@ export default async function LandingPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
 
-      {/* Header — same inline row as Discover: brand left, CTAs right,
-          inside the shared max-w-3xl container. */}
-      <header className="mx-auto w-full max-w-3xl px-4 pt-6">
-        <div className="flex items-center justify-between gap-3">
+      {/* Header — a sticky glass pill like the in-app top bar: brand left,
+          CTAs right. */}
+      <header className="sticky top-0 z-40 mx-auto w-full max-w-3xl px-4 pt-[max(1rem,env(safe-area-inset-top))]">
+        <div className="glass flex items-center justify-between gap-3 rounded-full py-1.5 pl-2 pr-1.5">
           <Link href="/" aria-label={settings.appName} className="flex w-fit items-center gap-2.5">
             <BrandMark size="sm" />
           </Link>
@@ -726,7 +725,7 @@ export default async function LandingPage() {
             <div className="flex items-center gap-2">
               <Link
                 href="/login"
-                className="glass rounded-full px-4 py-2 text-xs font-semibold text-neutral-700 transition-colors hover:text-neutral-900"
+                className="rounded-full px-4 py-2 text-xs font-semibold text-neutral-700 transition-colors hover:bg-black/5 hover:text-neutral-900"
               >
                 Log in
               </Link>
@@ -734,7 +733,7 @@ export default async function LandingPage() {
                 href="/register"
                 className="btn-primary rounded-full px-4 py-2 text-xs font-semibold"
               >
-                Sign up
+                Sumali — libre
               </Link>
             </div>
           )}
@@ -742,7 +741,9 @@ export default async function LandingPage() {
       </header>
 
       {/* Hero */}
-      <section className="relative mx-auto flex w-full max-w-3xl flex-col items-center px-4 pb-20 pt-10 text-center sm:pt-14">
+      {/* Two columns on desktop — the phone mock on the left, the pitch and
+          claim box on the right. Mobile stacks pitch first, phone below. */}
+      <section className="relative mx-auto grid w-full max-w-3xl items-center gap-10 px-4 pb-16 pt-8 sm:pt-10 lg:max-w-6xl lg:grid-cols-2 lg:gap-10 lg:pt-12">
         {/* Backdrop — faint grid + soft accent glow, masked so it dissolves
             into the page. Painted first so content stacks above it. */}
         <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
@@ -750,115 +751,82 @@ export default async function LandingPage() {
           <span className="absolute left-1/2 top-20 h-52 w-[34rem] -translate-x-1/2 rounded-full bg-accent-400/15 blur-3xl" />
         </div>
 
-        {/* Floating notification chips flanking the hero — a taste of the
-            activity inside, parked until the section scrolls into view. */}
-        <FloatChip className="left-0 top-24 hidden lg:flex" rotate="-3deg" delay="0.6s">
-          <HeartIcon filled className="h-3.5 w-3.5 text-rose-500" />
-          Nag-like si Maria ng kwento mo
-        </FloatChip>
-        <FloatChip className="right-0 top-44 hidden lg:flex" rotate="2.5deg" delay="1.7s">
-          <UsersIcon className="h-3.5 w-3.5 text-accent-600" />
-          Nag-follow si @jose sa&apos;yo
-        </FloatChip>
-        <FloatChip className="bottom-52 left-4 hidden xl:flex" rotate="2deg" delay="2.6s">
-          <MailIcon className="h-3.5 w-3.5 text-accent-600" />
-          May mail ka kay Ate Kim
-        </FloatChip>
-
-        <BrandMark size="lg" />
-        <p className="mt-6 inline-flex items-center gap-1.5 rounded-full bg-accent-500/10 px-3.5 py-1.5 text-xs font-semibold text-accent-700 ring-1 ring-inset ring-accent-500/20">
-          {settings.appName} — {settings.heroTagline}
-        </p>
-        {/* bg-clip-text lives on text-only spans — WebKit masks ALL
+        <div className="relative flex flex-col items-center text-center lg:order-last lg:items-start lg:text-left">
+          <p className="inline-flex items-center gap-2 rounded-full border border-black/5 bg-white/80 px-3.5 py-1.5 text-xs font-semibold text-neutral-700 shadow-sm backdrop-blur">
+            {settings.appName} — {settings.heroTagline}
+          </p>
+          {/* bg-clip-text lives on text-only spans — WebKit masks ALL
             descendants of a clipped element to the text glyphs, which
             clipped the underline SVG away on mobile. The svg now sits as a
             sibling of the clipped text inside the unclipped wrapper. */}
-        <h1 className="mt-5 max-w-2xl text-balance text-5xl font-bold leading-[1.05] tracking-tight sm:text-7xl">
-          <span className="bg-gradient-to-br from-accent-700 via-accent-600 to-accent-600 bg-clip-text text-transparent">
+          <h1 className="mt-5 max-w-xl text-balance text-[2.5rem] font-extrabold leading-[1.02] tracking-tighter text-neutral-950 sm:text-6xl lg:text-5xl xl:text-6xl">
             Bumalik na ang social media na{' '}
-          </span>
-          <span className="relative whitespace-nowrap">
-            <span className="bg-gradient-to-br from-accent-700 via-accent-600 to-accent-600 bg-clip-text text-transparent">
-              para sa&apos;yo
+            <span className="relative whitespace-nowrap">
+              <span className="bg-gradient-to-r from-rose-500 via-amber-500 to-sky-500 bg-clip-text text-transparent">
+                para sa&apos;yo
+              </span>
+              <svg
+                className="absolute -bottom-1.5 left-0 w-full origin-left text-amber-400/60 motion-safe:animate-underline-draw"
+                viewBox="0 0 120 8"
+                fill="none"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M2 6C30 2 60 2 118 5"
+                  stroke="currentColor"
+                  strokeWidth="3"
+                  strokeLinecap="round"
+                />
+              </svg>
             </span>
-            <svg
-              className="absolute -bottom-1.5 left-0 w-full origin-left text-accent-500/70 motion-safe:animate-underline-draw"
-              viewBox="0 0 120 8"
-              fill="none"
-              preserveAspectRatio="none"
-              aria-hidden="true"
-            >
-              <path
-                d="M2 6C30 2 60 2 118 5"
-                stroke="currentColor"
-                strokeWidth="3"
-                strokeLinecap="round"
-              />
-            </svg>
-          </span>
-          <span className="bg-gradient-to-br from-accent-700 via-accent-600 to-accent-600 bg-clip-text text-transparent">
             !
-          </span>
-        </h1>
-        <p className="mt-4 max-w-xl text-balance text-lg leading-relaxed text-neutral-600">
-          Walang algorithms. Walang persona. Ikaw at ang{' '}
-          <span className="font-semibold text-accent-700">kwento</span> mo lang.
-        </p>
-        <p className="mt-2 text-xs italic text-neutral-400">
-          kwento — Tagalog for &ldquo;story&rdquo;
-        </p>
-
-        <div className="mt-7 w-full">
-          <p className="mb-3 text-[11px] font-semibold uppercase tracking-widest text-accent-600">
-            Hanapin ang tropa mo
+          </h1>
+          <p className="mt-3 max-w-md text-balance text-base leading-relaxed text-neutral-600 sm:text-lg">
+            Walang algorithms. Walang persona. Ikaw at ang{' '}
+            <span className="font-semibold text-neutral-900">kwento</span> mo lang.
           </p>
-          <LandingUserSearch />
-        </div>
+          <p className="mt-1 text-xs italic text-neutral-400">
+            kwento — Tagalog for &ldquo;story&rdquo;
+          </p>
 
-        <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
-          <Link
-            href={primaryHref}
-            className="btn-primary group flex items-center gap-1.5 rounded-full px-7 py-3.5 text-sm"
-          >
-            {primaryLabel}
-            <ChevronRightIcon className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-          </Link>
-          {!user && (
+          {user ? (
             <Link
-              href="/login"
-              className="glass rounded-full px-7 py-3.5 text-sm font-semibold text-neutral-700 transition-transform hover:scale-[1.03] active:scale-[0.98]"
+              href="/home"
+              className="btn-primary group mt-6 flex items-center gap-1.5 rounded-full px-7 py-3.5 text-sm"
             >
-              May account na ako
+              Balik sa feed
+              <ChevronRightIcon className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
             </Link>
+          ) : (
+            /* The claim box is the primary CTA — typing a handle is a smaller
+             first step than "create an account", and it carries straight
+             into /register prefilled. The sticky mobile bar watches this id. */
+            <div id="hero-claim" className="mt-6 w-full">
+              <p className="mb-2 text-sm font-semibold text-neutral-700">
+                Claim mo na ang @handle mo:
+              </p>
+              <HandleClaim className="lg:mx-0 lg:[&>p]:text-left" />
+              <p className="mt-4 text-xs text-neutral-500">
+                May account ka na?{' '}
+                <Link href="/login" className="font-semibold text-neutral-800 hover:underline">
+                  Log in
+                </Link>
+              </p>
+            </div>
           )}
         </div>
-        {!user && (
-          <div className="mt-5 flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-xs font-medium text-neutral-500">
-            {['Libre forever', 'Walang ads', 'Walang trackers', 'Isang minuto lang'].map(
-              (label) => (
-                <span key={label} className="inline-flex items-center gap-1">
-                  <CheckIcon className="h-3 w-3 text-accent-600" />
-                  {label}
-                </span>
-              ),
-            )}
-          </div>
-        )}
+
+        <div className="relative w-full lg:order-first">
+          <HeroDevice />
+        </div>
       </section>
 
       {/* The promise — what we left behind vs. what you get */}
-      <section className="mx-auto max-w-3xl px-4 pb-16 sm:pb-20">
-        <div className="mx-auto max-w-xl text-center">
-          <p className="text-xs font-semibold uppercase tracking-widest text-accent-600">
-            Ang promise
-          </p>
-          <h2 className="mt-2 text-2xl font-bold tracking-tight text-neutral-900 sm:text-3xl">
-            Tapos na ang feed fatigue. Balik sa kwento.
-          </h2>
-          <p className="mt-3 text-sm leading-relaxed text-neutral-500">
-            Kinuha namin ang maganda sa social media at tinanggal ang nakakapagod.
-          </p>
-        </div>
+      <section className="mx-auto max-w-3xl px-4 pb-16 sm:pb-24">
+        <SectionHeader eyebrow="Ang promise" title="Tapos na ang feed fatigue. Balik sa kwento.">
+          Kinuha namin ang maganda sa social media at tinanggal ang nakakapagod.
+        </SectionHeader>
 
         <InView className="relative mt-8 grid gap-3 md:grid-cols-2">
           <div className="glass rounded-3xl p-5 motion-safe:animate-post-rise sm:p-6">
@@ -912,231 +880,109 @@ export default async function LandingPage() {
         </InView>
       </section>
 
-      {/* Divider — a perforated edge, like tearing the page */}
-      <div className="mx-auto max-w-sm px-4 pb-16" aria-hidden="true">
-        <span className="block border-t-2 border-dashed border-neutral-300" />
-      </div>
+      <CategoryShowcase>
+        {!user && (
+          <InlineCta
+            title="Gusto mong subukan ang mga card na 'to?"
+            label="Gumawa ng unang kwento"
+            href="/register"
+          />
+        )}
+      </CategoryShowcase>
 
       {/* Live community strip — real public posts flowing past on a marquee,
-          rendered as non-interactive showcase cards. Falls back to the
-          decorative mock when there's nothing public to show yet. */}
-      {landingPosts.length > 0 ? (
-        <section
-          id="community"
-          className="mx-auto w-full max-w-3xl scroll-mt-24 px-4 pb-16 sm:pb-20"
-        >
-          <div className="mx-auto max-w-xl text-center">
-            <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-accent-600">
-              <span className="relative flex h-2 w-2" aria-hidden="true">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-75" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
-              </span>
-              Live mula sa community
-            </p>
-            <h2 className="mt-2 text-2xl font-bold tracking-tight text-neutral-900 sm:text-3xl">
-              Sariwang kwento, ngayon lang
-            </h2>
-            <p className="mt-3 text-sm leading-relaxed text-neutral-500">
-              Totoong posts mula sa mga members — chronological, walang nagdidiktang algorithm.
-            </p>
-          </div>
-
-          {/* Category rail — deep links into Discover filters */}
-          <nav
-            aria-label="Post categories"
-            className="mt-6 flex flex-wrap items-center justify-center gap-1.5"
-          >
-            <Link
-              href="/discover"
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-black/10 bg-black/5 px-3 py-1.5 text-xs font-semibold text-neutral-600 transition-colors hover:bg-black/10"
+          rendered as non-interactive showcase cards. With nothing public to
+          show yet it collapses to the friend search and a Discover link —
+          the hero device already carries the decorative feed. */}
+      <section id="community" className="mx-auto w-full max-w-3xl scroll-mt-24 px-4 pb-16 sm:pb-24">
+        <SectionHeader live eyebrow="Live mula sa community" title="Sariwang kwento, ngayon lang">
+          Totoong posts mula sa mga members — chronological, walang nagdidiktang algorithm.
+        </SectionHeader>
+        <div className="mx-auto mt-6 max-w-md">
+          <p className="mb-3 text-center text-[11px] font-semibold uppercase tracking-widest text-neutral-400">
+            Hanapin ang tropa mo
+          </p>
+          <LandingUserSearch />
+        </div>
+        {landingPosts.length > 0 ? (
+          <>
+            {/* Category rail — deep links into Discover filters */}
+            <nav
+              aria-label="Post categories"
+              className="mt-6 flex flex-wrap items-center justify-center gap-1.5"
             >
-              All
-            </Link>
-            {POST_CATEGORIES.filter((c) => LANDING_CATEGORIES.includes(c.value)).map((c) => {
-              const Icon = CATEGORY_ICONS[c.icon]
-              return (
-                <Link
-                  key={c.value}
-                  href={`/discover?category=${c.value}`}
-                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${CATEGORY_TINTS[c.tint].chip}`}
-                >
-                  <Icon className="h-3.5 w-3.5" />
-                  {c.label}
-                </Link>
-              )
-            })}
-          </nav>
+              <Link
+                href="/discover"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-black/10 bg-black/5 px-3 py-1.5 text-xs font-semibold text-neutral-600 transition-colors hover:bg-black/10"
+              >
+                All
+              </Link>
+              {POST_CATEGORIES.filter((c) => LANDING_CATEGORIES.includes(c.value)).map((c) => {
+                const Icon = CATEGORY_ICONS[c.icon]
+                return (
+                  <Link
+                    key={c.value}
+                    href={`/discover?category=${c.value}`}
+                    className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${CATEGORY_TINTS[c.tint].chip}`}
+                  >
+                    <Icon className="h-3.5 w-3.5" />
+                    {c.label}
+                  </Link>
+                )
+              })}
+            </nav>
 
-          {/* Marquee — the list is rendered twice so the -50% loop lands
+            {/* Marquee — the list is rendered twice so the -50% loop lands
               seamlessly. Pauses on hover; reduced-motion users get a plain
               scrollable rail with the duplicate half removed. The rail is
               pointer-events-none — these are showcase cards, not the app's
               interactive post cards. */}
-          <InView className="group relative mt-8">
-            {/* Nested masks — the outer one fades the cards' bottom edge into
+            <InView className="group relative mt-8">
+              {/* Nested masks — the outer one fades the cards' bottom edge into
                 the page, the inner one fades the left/right edges. Nesting
                 avoids mask-composite; masking the rail itself dissolves the
                 actual pixels instead of overlaying a solid color band that
                 can mismatch the background. */}
-            <div className="[mask-image:linear-gradient(to_bottom,black_55%,black_72%,transparent)]">
-              <div className="no-scrollbar overflow-x-auto [mask-image:linear-gradient(to_right,transparent,black_12%,black_88%,transparent)] motion-safe:overflow-hidden">
-                <div className="pointer-events-none flex w-max motion-safe:animate-marquee group-hover:[animation-play-state:paused]">
-                  {[0, 1].map((half) => (
-                    // pr-4 on each half makes the halves exactly equal width —
-                    // the loop point lands on a card boundary, not mid-gap.
-                    <div
-                      key={half}
-                      aria-hidden={half === 1 || undefined}
-                      inert={half === 1 || undefined}
-                      className={`flex gap-4 pr-4 ${half === 1 ? 'motion-reduce:hidden' : ''}`}
-                    >
-                      {landingPosts.map((post) => (
-                        <MarqueePostCard key={post.id} post={post} />
-                      ))}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </InView>
-
-          <div className="mt-4 text-center">
-            <Link
-              href="/discover"
-              className="btn-primary group inline-flex items-center gap-1.5 rounded-full px-7 py-3.5 text-sm"
-            >
-              Tingnan lahat sa Discover
-              <ChevronRightIcon className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-            </Link>
-          </div>
-        </section>
-      ) : (
-        /* Decorative feed preview — suggests the timeline without a screenshot,
-          with floating notification chips for a sense of life. Animations stay
-          parked until the InView wrapper scrolls into view. */
-        <section className="mx-auto w-full max-w-lg px-4 pb-16 sm:pb-20">
-          <InView className="relative" aria-hidden={true}>
-            {/* The transform on this wrapper makes it the containing block for
-              the stacked cards, so they drift together with the post. Each
-              layer shows a mini post header in its peeking bottom strip —
-              reads as the next posts in the feed, not plain paper sheets. */}
-            <div className="motion-safe:animate-float-soft">
-              <div
-                className="glass absolute inset-x-10 -bottom-11 top-20 -rotate-2 rounded-3xl opacity-60 motion-safe:animate-post-rise"
-                style={{ animationDelay: '0.1s' }}
-              >
-                <span className="absolute inset-x-3.5 bottom-2 flex items-center gap-1.5">
-                  <Disc className="h-4 w-4 bg-gradient-to-br from-accent-400/60 to-accent-500/60" />
-                  <Bar className="w-16 bg-neutral-300/80" />
-                  <Bar className="w-8 bg-neutral-200" />
-                </span>
-              </div>
-              <div
-                className="glass absolute inset-x-5 -bottom-5 top-10 rotate-[1.2deg] rounded-3xl opacity-80 motion-safe:animate-post-rise"
-                style={{ animationDelay: '0.2s' }}
-              >
-                <span className="absolute inset-x-3.5 bottom-2 flex items-center gap-1.5">
-                  <Disc className="h-4 w-4 bg-gradient-to-br from-accent-400/80 to-accent-500/80" />
-                  <Bar className="w-14 bg-neutral-300" />
-                  <Bar className="w-10 bg-neutral-200" />
-                </span>
-              </div>
-
-              <FloatChip className="-top-6 right-3 flex" rotate="2deg" delay="0.4s">
-                <HeartIcon filled className="h-3.5 w-3.5 text-accent-500" />
-                Nag-like si Maria ng kwento mo
-              </FloatChip>
-              <FloatChip className="-left-7 top-1/3 hidden sm:flex" rotate="-2deg" delay="1.4s">
-                <UsersIcon className="h-3.5 w-3.5 text-accent-600" />
-                Nag-follow si @jose sa&apos;yo
-              </FloatChip>
-              <FloatChip className="-bottom-8 right-5 hidden sm:flex" rotate="1.5deg" delay="2.3s">
-                <MailIcon className="h-3.5 w-3.5 text-accent-600" />
-                May mail ka kay Ate Kim
-              </FloatChip>
-              <FloatChip className="-bottom-10 left-3 hidden sm:flex" rotate="-1.5deg" delay="3.1s">
-                <QuoteIcon className="h-3.5 w-3.5 text-accent-600" />
-                May testimonial ka kay Ana
-              </FloatChip>
-
-              <article
-                className="glass relative rounded-3xl border-amber-500/40! p-4 text-left motion-safe:animate-post-rise"
-                style={{ animationDelay: '0.35s' }}
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex min-w-0 items-center gap-3">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-accent-400 to-accent-600 text-sm font-bold text-white ring-1 ring-accent-900/10">
-                      C
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block truncate text-sm font-semibold leading-tight text-neutral-800">
-                        Crisostomo Ibarra
-                      </span>
-                      <span className="block truncate text-xs leading-tight text-neutral-500">
-                        @crisostomoibarra · 2h
-                      </span>
-                    </span>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-3">
-                    <CategoryChip category="kwento" />
-                    <BookmarkIcon className="h-5 w-5 text-neutral-500" />
+              <div className="[mask-image:linear-gradient(to_bottom,black_55%,black_72%,transparent)]">
+                <div className="no-scrollbar overflow-x-auto [mask-image:linear-gradient(to_right,transparent,black_12%,black_88%,transparent)] motion-safe:overflow-hidden">
+                  <div className="pointer-events-none flex w-max motion-safe:animate-marquee group-hover:[animation-play-state:paused]">
+                    {[0, 1].map((half) => (
+                      // pr-4 on each half makes the halves exactly equal width —
+                      // the loop point lands on a card boundary, not mid-gap.
+                      <div
+                        key={half}
+                        aria-hidden={half === 1 || undefined}
+                        inert={half === 1 || undefined}
+                        className={`flex gap-4 pr-4 ${half === 1 ? 'motion-reduce:hidden' : ''}`}
+                      >
+                        {landingPosts.map((post) => (
+                          <MarqueePostCard key={post.id} post={post} />
+                        ))}
+                      </div>
+                    ))}
                   </div>
                 </div>
-                <p className="mt-3 text-sm leading-relaxed text-neutral-700">
-                  Walang algorithm dito, walang arte — kwento lang. Parang internet dati. Tambay
-                  tayo!
-                </p>
-                <div className="relative mt-3 flex h-36 items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-br from-accent-400/50 via-accent-300/40 to-accent-300/40 text-accent-700/50">
-                  <ImageIcon className="h-6 w-6 motion-safe:animate-processing-glow" />
-                  <span className="absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/40 to-transparent motion-safe:animate-shimmer" />
-                </div>
-                <div className="mt-3 flex items-center gap-4 border-t border-black/5 pt-3 text-sm font-medium text-neutral-500">
-                  <span className="flex items-center gap-1.5 text-rose-500">
-                    <HeartIcon filled className="h-5 w-5 motion-safe:animate-heart-pop" /> 24
-                  </span>
-                  <span className="flex items-center gap-1.5">
-                    <CommentIcon className="h-5 w-5" /> 6
-                  </span>
-                  <span className="flex items-center gap-1.5">
-                    <ShareIcon className="h-5 w-5" /> 3
-                  </span>
-                  {/* Overlapping liker avatars, same as the real card */}
-                  <span className="ml-auto flex items-center -space-x-2">
-                    <Disc className="h-6 w-6 bg-gradient-to-br from-accent-300 to-accent-500 ring-2 ring-white" />
-                    <Disc className="h-6 w-6 bg-gradient-to-br from-neutral-300 to-neutral-400 ring-2 ring-white" />
-                    <Disc className="h-6 w-6 bg-gradient-to-br from-accent-400 to-accent-600 ring-2 ring-white" />
-                  </span>
-                </div>
-              </article>
-            </div>
-          </InView>
-          {/* Extra top margin clears the peeking stack layers and float chips */}
-          <div className="mt-20 text-center">
-            <Link
-              href="/discover"
-              className="btn-primary group inline-flex items-center gap-1.5 rounded-full px-7 py-3.5 text-sm"
-            >
-              Discover stories
-              <ChevronRightIcon className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-            </Link>
-          </div>
-        </section>
-      )}
+              </div>
+            </InView>
+          </>
+        ) : null}
+        <div className="mt-6 text-center">
+          <Link
+            href="/discover"
+            className="btn-primary group inline-flex items-center gap-1.5 rounded-full px-7 py-3.5 text-sm"
+          >
+            Tingnan lahat sa Discover
+            <ChevronRightIcon className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+          </Link>
+        </div>
+      </section>
 
       {/* Features */}
-      <section id="features" className="mx-auto max-w-3xl scroll-mt-24 px-4 pb-16 sm:pb-20">
-        <div className="mx-auto max-w-xl text-center">
-          <p className="text-xs font-semibold uppercase tracking-widest text-accent-600">
-            Nasa isang lugar na lahat
-          </p>
-          <h2 className="mt-2 text-2xl font-bold tracking-tight text-neutral-900 sm:text-3xl">
-            Sarili mong corner ng internet
-          </h2>
-          <p className="mt-3 text-sm leading-relaxed text-neutral-500">
-            Lahat ng gusto mo sa social media — posting, mail, search, profile, testimonials — minus
-            ang algorithm, ads, at trackers.
-          </p>
-        </div>
+      <section id="features" className="mx-auto max-w-3xl scroll-mt-24 px-4 pb-16 sm:pb-24">
+        <SectionHeader eyebrow="Nasa isang lugar na lahat" title="Sarili mong corner ng internet">
+          Lahat ng gusto mo sa social media — posting, mail, search, profile, testimonials — minus
+          ang algorithm, ads, at trackers.
+        </SectionHeader>
         {/* Two columns — the featured tiles span both; the narrower
             max-w-3xl container (matching Discover) leaves no room for a
             third column. */}
@@ -1159,25 +1005,13 @@ export default async function LandingPage() {
       {/* Hangouts spotlight — the live rooms get a full section, with one
           presentational tile per mini-app. The "inside" chips are decorative
           mocks; real presence only exists in-app for signed-in users. */}
-      <section id="hangouts" className="mx-auto max-w-3xl scroll-mt-24 px-4 pb-16 sm:pb-20">
-        <div className="mx-auto max-w-xl text-center">
-          <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-accent-600">
-            <span className="relative flex h-2 w-2" aria-hidden="true">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-75" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
-            </span>
-            Tambayan
-          </p>
-          <h2 className="mt-2 text-2xl font-bold tracking-tight text-neutral-900 sm:text-3xl">
-            Hangouts na para lang sa tropa
-          </h2>
-          <p className="mt-3 text-sm leading-relaxed text-neutral-500">
-            Mag-host ng live room para sa mutuals mo — videoke, card games, at party games na
-            naka-mic ang lahat. Walang random na papasok; knock ka lang at si host na ang bahala.
-          </p>
-        </div>
+      <section id="hangouts" className="mx-auto max-w-3xl scroll-mt-24 px-4 pb-16 sm:pb-24">
+        <SectionHeader live eyebrow="Tambayan" title="Hangouts na para lang sa tropa">
+          Mag-host ng live room para sa mutuals mo — videoke, card games, at party games na naka-mic
+          ang lahat. Walang random na papasok; knock ka lang at si host na ang bahala.
+        </SectionHeader>
 
-        <InView className="mt-8 grid gap-3 sm:grid-cols-3">
+        <InView className="mt-8 grid gap-3 sm:grid-cols-2">
           {HANGOUT_APPS.map(({ icon: Icon, title, tag, tagClass, blurb, cover, decor }, i) => (
             <div
               key={title}
@@ -1244,55 +1078,21 @@ export default async function LandingPage() {
         </div>
       </section>
 
-      {/* Handle claim — the @handle is the visitor's stake in the community */}
-      <section className="mx-auto max-w-3xl px-4 pb-16 sm:pb-20">
-        <div className="glass rounded-[2rem] px-6 py-10 text-center sm:px-12">
-          <p className="text-xs font-semibold uppercase tracking-widest text-accent-600">
-            Claim mo na ang handle mo
-          </p>
-          <h2 className="mt-2 text-2xl font-bold tracking-tight text-neutral-900 sm:text-3xl">
-            Ang corner mo sa internet, nagsisimula sa @
-          </h2>
+      <LevelUpSection>
+        {!user && (
+          <InlineCta
+            title="Lahat nagsisimula sa Baguhan. Ikaw na ang susunod na Alamat."
+            label="Simulan ang Level 1"
+            href="/register"
+          />
+        )}
+      </LevelUpSection>
 
-          <p className="mx-auto mt-4 max-w-sm text-sm leading-relaxed text-neutral-500">
-            Ang @handle mo ay shareable profile page na rin — public kung gusto mo. Kuhanin mo na
-            ang maganda bago ka maunahan.
-          </p>
-
-          {user ? (
-            <>
-              {/* Claimed state — the signed-in visitor already owns a handle */}
-              <div className="mx-auto mt-5 flex w-fit items-center gap-1.5 rounded-full border border-accent-300/60 bg-white/70 py-2.5 pl-5 pr-2.5 text-sm shadow-sm backdrop-blur-sm">
-                <span className="font-semibold text-neutral-400">@</span>
-                <span className="font-semibold text-neutral-800">{user.username}</span>
-                <span className="ml-1.5 flex items-center gap-1 rounded-full bg-accent-500/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-accent-600">
-                  <CheckIcon className="h-3 w-3" />
-                  Sa&apos;yo na
-                </span>
-              </div>
-              <Link
-                href={primaryHref}
-                className="btn-primary mt-6 inline-block rounded-full px-7 py-3 text-sm"
-              >
-                Balik sa feed
-              </Link>
-            </>
-          ) : (
-            <HandleClaim />
-          )}
-        </div>
-      </section>
+      <CreatorsSection href={user ? '/creator-hub' : primaryHref} signedIn={!!user} />
 
       {/* How it works */}
-      <section id="how-it-works" className="mx-auto max-w-3xl scroll-mt-24 px-4 pb-16 sm:pb-20">
-        <div className="mx-auto max-w-xl text-center">
-          <p className="text-xs font-semibold uppercase tracking-widest text-accent-600">
-            Mabilisang simula lang
-          </p>
-          <h2 className="mt-2 text-2xl font-bold tracking-tight text-neutral-900 sm:text-3xl">
-            Tatlong steps, tapos ka na
-          </h2>
-        </div>
+      <section id="how-it-works" className="mx-auto max-w-3xl scroll-mt-24 px-4 pb-16 sm:pb-24">
+        <SectionHeader eyebrow="Mabilisang simula lang" title="Tatlong steps, tapos ka na" />
         <InView>
           <ol className="mt-8 grid gap-3 sm:grid-cols-3">
             {STEPS.map((step, i) => (
@@ -1323,40 +1123,71 @@ export default async function LandingPage() {
         </InView>
       </section>
 
-      {/* Closing CTA — solid gradient card so the ask stands out from the glass */}
-      <section className="mx-auto max-w-3xl px-4 pb-20">
-        <div className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-accent-600 via-accent-500 to-accent-600 px-6 py-12 text-center shadow-xl shadow-accent-600/30 sm:px-12">
-          <div
-            className="absolute -top-28 left-1/2 h-64 w-[36rem] -translate-x-1/2 rounded-full bg-white/20 blur-3xl"
+      <LandingFaq />
+
+      {/* Closing CTA — solid gradient card so the ask stands out from the
+          glass. Signed-out visitors get the claim box right here (the
+          sticky mobile bar hides while this is on screen); signed-in ones
+          see the handle they already own. */}
+      <section id="join" className="mx-auto max-w-3xl scroll-mt-24 px-4 pb-20">
+        <div className="relative overflow-hidden rounded-[2rem] bg-neutral-950 px-6 py-12 text-center shadow-2xl shadow-neutral-950/30 ring-1 ring-white/10 sm:px-12 sm:py-16">
+          <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+            <span className="absolute -left-16 -top-24 h-64 w-64 rounded-full bg-rose-500/35 blur-3xl" />
+            <span className="absolute -right-10 -top-16 h-56 w-56 rounded-full bg-sky-500/30 blur-3xl" />
+            <span className="absolute -bottom-28 left-1/2 h-64 w-[28rem] -translate-x-1/2 rounded-full bg-amber-400/25 blur-3xl" />
+          </div>
+          <span
+            className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.06)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.06)_1px,transparent_1px)] bg-[size:26px_26px] [mask-image:radial-gradient(ellipse_at_center,black_10%,transparent_70%)]"
             aria-hidden="true"
           />
-          <h2 className="relative text-3xl font-bold tracking-tight text-white sm:text-4xl">
-            Tara, tambay na!
-          </h2>
-          <p className="relative mx-auto mt-3 max-w-md text-sm leading-relaxed text-accent-50/90">
-            Walang algorithms. Walang persona. Ikaw at ang kwento mo lang — claim mo na ang handle
-            mo sa {settings.appName} ngayon.
-          </p>
-          <Link
-            href={primaryHref}
-            className="relative mt-7 inline-flex items-center gap-1.5 rounded-full bg-white px-8 py-3.5 text-sm font-bold text-accent-700 shadow-lg transition-all hover:scale-[1.03] hover:shadow-xl active:scale-[0.98]"
-          >
-            {user ? 'Balik sa feed' : 'Gumawa ka na — libre lang'}
-            <ChevronRightIcon className="h-4 w-4" />
-          </Link>
-          {!user && (
-            <p className="relative mt-5 text-xs text-accent-100/80">
-              May account ka na?{' '}
-              <Link
-                href="/login"
-                className="font-semibold text-white underline-offset-2 hover:underline"
-              >
-                Log in
-              </Link>
+          <div className="relative">
+            <p className="text-xs font-semibold uppercase tracking-widest text-white/70">
+              Ang corner mo sa internet, nagsisimula sa @
             </p>
-          )}
+            <h2 className="mt-3 text-balance text-4xl font-extrabold tracking-tighter text-white sm:text-6xl">
+              Tara, tambay na!
+            </h2>
+            <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-white/80">
+              Walang algorithms. Walang persona. Ikaw at ang kwento mo lang — kuhanin mo na ang
+              magandang handle sa {settings.appName} bago ka maunahan.
+            </p>
+            {user ? (
+              <>
+                <div className="mx-auto mt-7 flex w-fit items-center gap-1.5 rounded-full bg-white py-2.5 pl-5 pr-2.5 text-sm shadow-lg">
+                  <span className="font-semibold text-neutral-400">@</span>
+                  <span className="font-semibold text-neutral-800">{user.username}</span>
+                  <span className="ml-1.5 flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-emerald-700">
+                    <CheckIcon className="h-3 w-3" />
+                    Sa&apos;yo na
+                  </span>
+                </div>
+                <Link
+                  href="/home"
+                  className="mt-6 inline-flex items-center gap-1.5 rounded-full bg-white px-8 py-3.5 text-sm font-bold text-accent-700 shadow-lg transition-all hover:scale-[1.03] hover:shadow-xl active:scale-[0.98]"
+                >
+                  Balik sa feed
+                  <ChevronRightIcon className="h-4 w-4" />
+                </Link>
+              </>
+            ) : (
+              <>
+                <HandleClaim tone="dark" className="mt-7" />
+                <p className="mt-6 text-xs text-white/70">
+                  May account ka na?{' '}
+                  <Link
+                    href="/login"
+                    className="font-semibold text-white underline-offset-2 hover:underline"
+                  >
+                    Log in
+                  </Link>
+                </p>
+              </>
+            )}
+          </div>
         </div>
       </section>
+
+      {!user && <StickySignupBar heroId="hero-claim" closingId="join" />}
 
       {/* Footer — legal links above the centered brand mark */}
       <footer className="mx-auto w-full max-w-3xl px-4 pb-10">

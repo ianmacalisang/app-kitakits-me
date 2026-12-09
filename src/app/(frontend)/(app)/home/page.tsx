@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { cache, Suspense } from 'react'
 
-import { ActivitiesView, LazyActivities } from '@/components/ActivitiesView'
+import { LazyActivities } from '@/components/ActivitiesView'
 import { ActivityListSkeleton } from '@/components/ActivityListSkeleton'
 import { Feed } from '@/components/Feed'
 import { HomeTabs } from '@/components/HomeTabs'
@@ -156,16 +156,22 @@ async function HomeFeed({
         </Suspense>
       }
       // The activities query only runs when the tab is opened: direct
-      // ?tab=activities loads SSR the panel, every other initial load defers
-      // to a client-side fetch on first activation.
+      // ?tab=activities loads stream the page as a promise into the same
+      // LazyActivities every other load defers to a client-side fetch on
+      // first activation. Keeping one component identity matters — a
+      // router.refresh() while the tab is open must not swap in a fresh SSR
+      // panel, or the mounted list (and scroll position) resets to page 1.
       activitiesPanel={
-        initialTab === 'activities' ? (
-          <Suspense fallback={<ActivityListSkeleton />}>
-            <ActivitiesPanel />
-          </Suspense>
-        ) : (
-          <LazyActivities viewerId={user.id} />
-        )
+        <Suspense fallback={<ActivityListSkeleton />}>
+          <LazyActivities
+            viewerId={user.id}
+            initialData={
+              initialTab === 'activities'
+                ? getGraph(user).then((graph) => getFollowingActivities(user, graph, 1))
+                : undefined
+            }
+          />
+        </Suspense>
       }
       savedPanel={
         <Suspense fallback={<PostListSkeleton />}>
@@ -279,21 +285,6 @@ async function FeedPanel({
           Explore people
         </Link>
       }
-    />
-  )
-}
-
-async function ActivitiesPanel() {
-  const user = await getCurrentUser()
-  if (!user) return null
-  const graph = await getGraph(user)
-  const activities = await getFollowingActivities(user, graph, 1)
-  return (
-    <ActivitiesView
-      activities={activities.items}
-      initialHasMore={activities.hasMore}
-      initialFingerprint={activities.fingerprint}
-      cacheViewerId={user.id}
     />
   )
 }

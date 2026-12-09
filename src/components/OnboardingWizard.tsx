@@ -10,6 +10,7 @@ import {
   updateProfileDesign,
   updateTheme,
 } from '@/actions/users'
+import { formatCount } from '@/lib/format'
 import type {
   ProfileAccent,
   ProfileCardStyle,
@@ -604,7 +605,7 @@ export function OnboardingWizard({
                               {person.followerCount !== undefined && (
                                 <>
                                   {' '}
-                                  · {person.followerCount}{' '}
+                                  · {formatCount(person.followerCount)}{' '}
                                   {person.followerCount === 1 ? 'follower' : 'followers'}
                                 </>
                               )}

@@ -5,6 +5,7 @@ import { memo, type ReactNode, useCallback, useState } from 'react'
 
 import { CATEGORY_TINTS, postCategory } from '@/lib/categories'
 import { toCdnUrl } from '@/lib/cdn'
+import { formatCount } from '@/lib/format'
 import type { PostCardData } from '@/lib/serialize'
 
 import { Avatar } from './Avatar'
@@ -190,11 +191,11 @@ export const RailPostCard = memo(function RailPostCard({
         >
           <span className="flex items-center gap-1">
             <HeartIcon className="h-3.5 w-3.5" />
-            {post.likeCount}
+            {formatCount(post.likeCount)}
           </span>
           <span className="flex items-center gap-1">
             <CommentIcon className="h-3.5 w-3.5" />
-            {post.commentCount}
+            {formatCount(post.commentCount)}
           </span>
         </div>
       </div>

@@ -65,6 +65,12 @@ export function OnlineMutuals({ mutuals }: { mutuals: MutualsPage }) {
   const online = new Set(
     chat?.enabled && chat.status === 'online' ? chat.online.map((u) => u.id) : [],
   )
+  // Peers we already have an accepted room with — their tile opens the
+  // existing conversation instead of sending another invite (same rule as
+  // the mutual roster in ChatClient).
+  const roomPeerIds = new Set(
+    chat ? [...chat.rooms.values()].map((r) => r.peer?.id).filter(Boolean) : [],
+  )
   const sorted = [...items].sort((a, b) => Number(online.has(b.id)) - Number(online.has(a.id)))
   const remaining = Math.max(total - items.length, 0)
 
@@ -94,6 +100,8 @@ export function OnlineMutuals({ mutuals }: { mutuals: MutualsPage }) {
             const isOnline = online.has(user.id)
             const waiting =
               isOnline && chat != null && chat.outgoing.has(pairKey(chat.self?.id ?? 0, user.id))
+            const hasRoom = roomPeerIds.has(user.id)
+            const roomKey = hasRoom ? pairKey(chat?.self?.id ?? 0, user.id) : null
             const coverSrc = user.coverUrl ? (toCdnUrl(user.coverUrl) ?? user.coverUrl) : null
             // Mini profile card — the mutual's cover photo fills the tile
             // with a bottom scrim, avatar centered on a white disc, name and
@@ -144,9 +152,21 @@ export function OnlineMutuals({ mutuals }: { mutuals: MutualsPage }) {
                         type="button"
                         disabled={waiting}
                         title={
-                          waiting ? 'Waiting for them to accept…' : `Ask ${user.name} to chat`
+                          waiting
+                            ? 'Waiting for them to accept…'
+                            : hasRoom
+                              ? `Open chat with ${user.name}`
+                              : `Ask ${user.name} to chat`
                         }
-                        onClick={() => chat.invite(user.id)}
+                        onClick={() => {
+                          if (roomKey) {
+                            chat.join(roomKey)
+                            chat.openRoom(roomKey)
+                            chat.setMenuOpen(true)
+                          } else {
+                            chat.invite(user.id)
+                          }
+                        }}
                         className="mt-1.5 w-full rounded-lg bg-emerald-500 py-1.5 text-xs font-semibold text-white shadow-sm transition-all hover:bg-emerald-600 active:scale-95 disabled:opacity-60"
                       >
                         {waiting ? 'Waiting…' : 'Chat'}

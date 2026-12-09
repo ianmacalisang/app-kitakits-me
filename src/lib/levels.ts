@@ -1,7 +1,7 @@
 // Progressive level table — `min` is total lifetime points. Kept in a pure
 // module (no payload/db imports) so serialize.ts and client-rendered
 // components can compute levels without pulling server-only deps.
-const LEVELS = [
+export const LEVELS = [
   { level: 1, name: 'Baguhan', min: 0 },
   { level: 2, name: 'Suki', min: 100 },
   { level: 3, name: 'Aktibo', min: 300 },

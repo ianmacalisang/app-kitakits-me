@@ -22,6 +22,7 @@ import {
   emitPostSaveRequested,
   type PostSaveToggledDetail,
 } from '@/lib/events'
+import { formatCount } from '@/lib/format'
 import { impactTick } from '@/lib/haptics'
 import type { PostCardData } from '@/lib/serialize'
 
@@ -262,7 +263,7 @@ export const PostCard = memo(function PostCard({
   const actionItems: ActionSheetItem[] = [
     {
       key: 'comments',
-      label: post.commentCount > 0 ? `Comments (${post.commentCount})` : 'Comments',
+      label: post.commentCount > 0 ? `Comments (${formatCount(post.commentCount)})` : 'Comments',
       icon: <CommentIcon className="h-5 w-5" />,
       onSelect: openComments,
     },
@@ -632,7 +633,7 @@ export const PostCard = memo(function PostCard({
           className="-m-2 flex items-center gap-1.5 p-2 text-sm text-neutral-500 transition-colors hover:text-neutral-900"
         >
           <CommentIcon className="h-5 w-5" />
-          <span>{post.commentCount}</span>
+          <span>{formatCount(post.commentCount)}</span>
         </button>
         {post.canShare || post.canEdit || !post.viewerAuthenticated ? (
           <ShareButton
@@ -645,7 +646,7 @@ export const PostCard = memo(function PostCard({
         ) : (
           post.visibility === 'public' && (
             <span className="text-sm text-neutral-500">
-              {post.shareCount} {post.shareCount === 1 ? 'Share' : 'Shares'}
+              {formatCount(post.shareCount)} {post.shareCount === 1 ? 'Share' : 'Shares'}
             </span>
           )
         )}
@@ -661,7 +662,7 @@ export const PostCard = memo(function PostCard({
             row instead. */}
         {post.canEdit && post.saveCount > 0 && (
           <span className="text-sm text-neutral-500">
-            {post.saveCount} {post.saveCount === 1 ? 'Save' : 'Saves'}
+            {formatCount(post.saveCount)} {post.saveCount === 1 ? 'Save' : 'Saves'}
           </span>
         )}
 

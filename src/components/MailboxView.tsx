@@ -12,6 +12,7 @@ import {
   searchMailThreads,
 } from '@/actions/mail'
 import { getNavBadgeCounts } from '@/actions/nav'
+import { formatCount } from '@/lib/format'
 import type { DraftData, ThreadData } from '@/lib/serialize'
 import { MAILBOX_TABS, type MailboxTab } from '@/lib/tabs'
 
@@ -522,7 +523,7 @@ const MailRow = memo(function MailRow({
                   title={`${thread.messageCount} messages`}
                   className="rounded-full bg-black/5 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-neutral-500"
                 >
-                  {thread.messageCount}
+                  {formatCount(thread.messageCount)}
                 </span>
               )}
               <span

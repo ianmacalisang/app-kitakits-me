@@ -69,10 +69,16 @@ export function BadgeSheet({
       if (e.key === 'Escape') close()
     }
     document.addEventListener('keydown', onKey)
+    // overflow:hidden on <body> resets the page's scroll offset on some
+    // mobile browsers — pin it back while locked so the page can't jump to
+    // the top, and restore on unlock for browsers that reset on removal.
+    const scrollY = window.scrollY
     document.body.style.overflow = 'hidden'
+    if (window.scrollY !== scrollY) window.scrollTo(0, scrollY)
     return () => {
       document.removeEventListener('keydown', onKey)
       document.body.style.overflow = ''
+      if (window.scrollY !== scrollY) window.scrollTo(0, scrollY)
     }
   }, [activity, close])
 

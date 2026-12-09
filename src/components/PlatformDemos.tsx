@@ -9,9 +9,9 @@ import {
   HandIcon,
   HeartIcon,
   LockIcon,
-  MailIcon,
   MoonIcon,
   QuoteIcon,
+  SearchIcon,
   ShareIcon,
   SunIcon,
   UsersIcon,
@@ -122,7 +122,7 @@ const TOGGLES = [
     label: 'Approve testimonials first',
     defaultOn: true,
   },
-  { id: 'mailAnyone', icon: MailIcon, label: 'Anyone can mail me', defaultOn: true },
+  { id: 'discoverable', icon: SearchIcon, label: 'Lumabas sa search', defaultOn: true },
 ] as const
 
 // Working switches for the Privacy page — flip them to see the controls
@@ -252,7 +252,9 @@ export function ThemeDemo() {
           dark ? 'border-neutral-700 bg-neutral-800' : 'border-neutral-200/60 bg-white/90'
         }`}
       >
-        <span className={`block h-1.5 w-5 rounded-full ${dark ? 'bg-neutral-500' : 'bg-neutral-300'}`} />
+        <span
+          className={`block h-1.5 w-5 rounded-full ${dark ? 'bg-neutral-500' : 'bg-neutral-300'}`}
+        />
         <span
           className={`mt-1 block h-1.5 w-8 rounded-full ${dark ? 'bg-neutral-600' : 'bg-neutral-200'}`}
         />

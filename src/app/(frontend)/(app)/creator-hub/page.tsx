@@ -36,6 +36,7 @@ import {
   payoutDestination,
   recentSubscribers,
 } from '@/lib/creatorSubs'
+import { formatCount } from '@/lib/format'
 import { getPayloadClient } from '@/lib/payload'
 import { creatorCoverUrl } from '@/lib/serialize'
 import {
@@ -62,8 +63,6 @@ const shortDate = (iso: string) =>
 const longDate = (d: Date) =>
   d.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })
 
-const compact = (n: number) =>
-  n >= 1000 ? `${(n / 1000).toFixed(n >= 10_000 ? 0 : 1)}k` : String(n)
 
 const maskAccount = (n: string) => (n.length > 4 ? `•••• ${n.slice(-4)}` : n)
 
@@ -329,7 +328,7 @@ const GrowthChart = ({ data, labels }: { data: number[]; labels: string[] }) => 
           <p className="mt-0.5 text-xs text-neutral-500">New subscribers per week</p>
         </div>
         <p className="text-sm font-semibold tabular-nums text-neutral-900">
-          {total} <span className="text-xs font-normal text-neutral-500">in 12 weeks</span>
+          {formatCount(total)} <span className="text-xs font-normal text-neutral-500">in 12 weeks</span>
         </p>
       </div>
       <div className="mt-4 flex h-28 items-end gap-1.5">
@@ -340,7 +339,7 @@ const GrowthChart = ({ data, labels }: { data: number[]; labels: string[] }) => 
               style={{ height: `${Math.max((count / max) * 100, 3)}%` }}
             />
             <span className="pointer-events-none absolute -top-6 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md bg-neutral-900 px-1.5 py-0.5 text-[10px] font-semibold text-white opacity-0 transition-opacity group-hover:opacity-100 group-active:opacity-100 dark:bg-white dark:text-neutral-900">
-              {count} · {labels[i]}
+              {formatCount(count)} · {labels[i]}
             </span>
           </div>
         ))}
@@ -601,10 +600,10 @@ export default async function CreatorHubPage({
                   <KpiTile
                     icon={UsersIcon}
                     label="Subscribers"
-                    value={String(earnings!.activeSubscribers)}
+                    value={formatCount(earnings!.activeSubscribers)}
                     sub={
                       analytics!.newSubscribers30d > 0
-                        ? `+${analytics!.newSubscribers30d} · 30d`
+                        ? `+${formatCount(analytics!.newSubscribers30d)} · 30d`
                         : undefined
                     }
                     className="w-40 shrink-0 snap-start sm:w-auto"
@@ -624,19 +623,19 @@ export default async function CreatorHubPage({
                   <KpiTile
                     icon={LockIcon}
                     label="Locked posts"
-                    value={String(lockedCount)}
+                    value={formatCount(lockedCount)}
                     className="w-40 shrink-0 snap-start sm:w-auto"
                   />
                   <KpiTile
                     icon={UsersIcon}
                     label="Followers"
-                    value={compact(analytics!.audience.followers)}
+                    value={formatCount(analytics!.audience.followers)}
                     className="w-40 shrink-0 snap-start sm:w-auto"
                   />
                   <KpiTile
                     icon={EyeIcon}
                     label="Profile views"
-                    value={compact(analytics!.audience.profileViews)}
+                    value={formatCount(analytics!.audience.profileViews)}
                     className="w-40 shrink-0 snap-start sm:w-auto"
                   />
                 </div>
@@ -654,38 +653,38 @@ export default async function CreatorHubPage({
                         {
                           icon: HeartIcon,
                           label: 'Likes',
-                          value: analytics!.engagement.likes,
+                          value: formatCount(analytics!.engagement.likes),
                           chip: 'bg-rose-500/10 text-rose-600 ring-rose-500/20 dark:text-rose-400',
                         },
                         {
                           icon: CommentIcon,
                           label: 'Comments',
-                          value: analytics!.engagement.comments,
+                          value: formatCount(analytics!.engagement.comments),
                           chip: 'bg-sky-500/10 text-sky-600 ring-sky-500/20 dark:text-sky-400',
                         },
                         {
                           icon: BookmarkIcon,
                           label: 'Saves',
-                          value: analytics!.engagement.saves,
+                          value: formatCount(analytics!.engagement.saves),
                           chip: 'bg-amber-500/10 text-amber-600 ring-amber-500/20 dark:text-amber-400',
                         },
                         {
                           icon: ShareIcon,
                           label: 'Shares',
-                          value: analytics!.engagement.shares,
+                          value: formatCount(analytics!.engagement.shares),
                           chip: 'bg-emerald-500/10 text-emerald-600 ring-emerald-500/20 dark:text-emerald-400',
                         },
                         {
                           icon: TrendingUpIcon,
                           label: 'New · 30 days',
-                          value: `+${analytics!.newSubscribers30d}`,
+                          value: `+${formatCount(analytics!.newSubscribers30d)}`,
                           chip: 'bg-emerald-500/10 text-emerald-600 ring-emerald-500/20 dark:text-emerald-400',
                           valueClass: 'text-emerald-700 dark:text-emerald-400',
                         },
                         {
                           icon: ArrowDownRightIcon,
                           label: 'Churned · 30 days',
-                          value: String(analytics!.churned30d),
+                          value: formatCount(analytics!.churned30d),
                           chip: 'bg-red-500/10 text-red-500 ring-red-500/20 dark:text-red-400',
                         },
                       ].map(({ icon: Icon, label, value, chip, valueClass }) => (

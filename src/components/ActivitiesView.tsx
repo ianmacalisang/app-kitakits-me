@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation'
 import {
   memo,
+  use,
   useCallback,
   useContext,
   useEffect,
@@ -13,6 +14,7 @@ import {
 } from 'react'
 
 import { getActivitiesFingerprint, loadMoreActivities } from '@/actions/activities'
+import type { ActivitiesPage } from '@/lib/activities'
 import type { ActivityData, Paged } from '@/lib/serialize'
 
 import { ActivityListSkeleton } from './ActivityListSkeleton'
@@ -582,12 +584,26 @@ const writeActivitiesCache = (viewerId: number, data: CachedActivities) => {
 // the fingerprint probe on activation. Once mounted it stays mounted (panels
 // hide rather than unmount). Direct ?tab=activities loads get the SSR panel
 // from the page instead of this.
-export function LazyActivities({ viewerId }: { viewerId: number }) {
+export function LazyActivities({
+  viewerId,
+  initialData,
+}: {
+  viewerId: number
+  // SSR'd page-1 promise for direct ?tab=activities loads. Feeding it into
+  // the same LazyActivities that lazy-loads on activation keeps this
+  // component mounted across router.refresh(): without it the URL's
+  // ?tab=activities makes the server swap in a fresh SSR panel, unmounting
+  // the list and resetting it (and the scroll position) to page 1.
+  initialData?: Promise<ActivitiesPage>
+}) {
   const active = useContext(HomeTabContext) === 'activities'
+  // use() unwraps the streamed promise — it's only read by the state
+  // initializer, so post-mount refreshes of the prop can't reset the list.
+  const ssrData = initialData ? use(initialData) : null
   // Memory-only in the initializer — identical on server and client so SSR
   // hydration stays consistent; localStorage seeds in the effect below.
-  const [data, setData] = useState<CachedActivities | null>(() =>
-    typeof window === 'undefined' ? null : (memoryCache.get(viewerId) ?? null),
+  const [data, setData] = useState<CachedActivities | null>(
+    () => ssrData ?? (typeof window === 'undefined' ? null : (memoryCache.get(viewerId) ?? null)),
   )
   // Set only after the auto-retries below are exhausted — a persistent
   // failure swaps the skeleton for an error card with a manual retry.

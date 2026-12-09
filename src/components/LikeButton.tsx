@@ -7,6 +7,7 @@ import {
   POST_LIKE_REQUESTED,
   type PostActionRequestedDetail,
 } from '@/lib/events'
+import { formatCount } from '@/lib/format'
 import { impactTick } from '@/lib/haptics'
 
 import { AuthPrompt } from './AuthPrompt'
@@ -23,7 +24,8 @@ export function LikeButton({
   initialLiked: boolean
   initialCount: number
   authenticated?: boolean
-  // Renders legibly over dark media (reels overlay rail).
+  // Renders legibly over dark media (reels overlay rail) — the count
+  // stacks under the icon to match the rail's vertical layout.
   onDark?: boolean
 }) {
   const [liked, setLiked] = useState(initialLiked)
@@ -68,7 +70,9 @@ export function LikeButton({
       <button
         onClick={handleClick}
         disabled={pending}
-        className={`-m-2 flex items-center gap-1.5 p-2 text-sm transition-colors ${
+        className={`-m-2 flex p-2 text-sm transition-colors ${
+          onDark ? 'flex-col items-center gap-0.5' : 'items-center gap-1.5'
+        } ${
           liked
             ? 'text-rose-500'
             : onDark
@@ -79,7 +83,7 @@ export function LikeButton({
         aria-pressed={liked}
       >
         <HeartIcon className="h-5 w-5" filled={liked} />
-        <span>{count}</span>
+        <span>{formatCount(count)}</span>
       </button>
       <AuthPrompt open={authPromptOpen} onCloseAction={() => setAuthPromptOpen(false)} />
     </>

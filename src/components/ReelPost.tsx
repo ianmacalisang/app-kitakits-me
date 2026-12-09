@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useCallback, useState } from 'react'
 
+import { formatCount } from '@/lib/format'
 import type { PostCardData } from '@/lib/serialize'
 
 import { Avatar } from './Avatar'
@@ -60,10 +61,10 @@ export function ReelPost({ post }: { post: PostCardData }) {
           type="button"
           onClick={() => setCommentsOpen(true)}
           aria-label="View comments"
-          className="flex items-center gap-1.5 text-sm text-white/85 transition-colors hover:text-white"
+          className="flex flex-col items-center gap-0.5 text-sm text-white/85 transition-colors hover:text-white"
         >
           <CommentIcon className="h-5 w-5" />
-          <span>{post.commentCount}</span>
+          <span>{formatCount(post.commentCount)}</span>
         </button>
         {(post.canShare || post.canEdit || !post.viewerAuthenticated) && (
           <ShareButton

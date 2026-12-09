@@ -5,6 +5,7 @@ import { memo, useCallback, useRef, useState } from 'react'
 
 import { CATEGORY_TINTS, isPlaceCategory, postCategory } from '@/lib/categories'
 import { toCdnUrl } from '@/lib/cdn'
+import { formatCount } from '@/lib/format'
 import type { PostCardData } from '@/lib/serialize'
 
 import { Avatar } from './Avatar'
@@ -77,12 +78,14 @@ function ActionRail({
           type="button"
           onClick={() => setCommentsOpen(true)}
           aria-label="View comments"
-          className={`flex items-center gap-1.5 text-sm transition-colors ${
+          className={`flex text-sm transition-colors ${
+            vertical ? 'flex-col items-center gap-0.5' : 'items-center gap-1.5'
+          } ${
             onDark ? 'text-white/85 hover:text-white' : 'text-neutral-500 hover:text-accent-500'
           }`}
         >
           <CommentIcon className="h-5 w-5" />
-          <span>{post.commentCount}</span>
+          <span>{formatCount(post.commentCount)}</span>
         </button>
         {(post.canShare || post.canEdit || !authenticated) && (
           <ShareButton

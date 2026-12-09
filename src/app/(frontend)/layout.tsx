@@ -113,11 +113,13 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
         ))}
         {/* Flags installed-PWA launches before paint so the launch screen
             (hidden by default) can show. matchMedia covers Android/desktop;
-            navigator.standalone covers iOS home-screen apps. */}
+            navigator.standalone covers iOS home-screen apps. The Capacitor
+            shell gets its own flag so web-only chrome (e.g. the auth
+            screens' "back to home" link) can hide inside the native app. */}
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "try{if(window.matchMedia('(display-mode: standalone)').matches||window.matchMedia('(display-mode: fullscreen)').matches||window.navigator.standalone===true)document.documentElement.classList.add('is-pwa')}catch(e){}",
+              "try{if(window.matchMedia('(display-mode: standalone)').matches||window.matchMedia('(display-mode: fullscreen)').matches||window.navigator.standalone===true)document.documentElement.classList.add('is-pwa');if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())document.documentElement.classList.add('is-native')}catch(e){}",
           }}
         />
         {theme === 'system' && (

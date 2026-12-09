@@ -4,6 +4,8 @@ import {
   ActivityIcon,
   ArrowUpRightIcon,
   BookmarkIcon,
+  CheckIcon,
+  ChevronDownIcon,
   CommentIcon,
   CompassIcon,
   HeartIcon,
@@ -12,23 +14,48 @@ import {
   MedalIcon,
   MicIcon,
   MoonIcon,
+  QrCodeIcon,
   QuoteIcon,
+  ScanIcon,
   SearchIcon,
+  StarIcon,
   TrophyIcon,
   UserIcon,
 } from '@/components/icons'
 import { ThemeDemo } from '@/components/PlatformDemos'
 import type { PlatformNavItem } from '@/components/PlatformNav'
 
-// One entry per /platform sub-page — drives the side nav in the layout.
+// One entry per /platform sub-page — drives the side nav and the
+// previous/next pager. `icon` is a key the client nav resolves, since
+// component references can't cross the server→client boundary.
 export const SECTIONS: PlatformNavItem[] = [
-  { href: '/platform', label: 'Overview', description: 'What the platform is' },
-  { href: '/platform/features', label: 'Features', description: 'Everything you can do' },
-  { href: '/platform/hangouts', label: 'Hangouts', description: 'Live rooms for mutuals' },
-  { href: '/platform/principles', label: 'Principles', description: 'What we left behind' },
-  { href: '/platform/privacy', label: 'Privacy', description: 'Your controls' },
-  { href: '/platform/pricing', label: 'Pricing', description: 'Free + supporter tiers' },
-  { href: '/platform/team', label: 'Team', description: 'The people behind it' },
+  { href: '/platform', label: 'Overview', description: 'What the platform is', icon: 'home' },
+  {
+    href: '/platform/features',
+    label: 'Features',
+    description: 'Everything you can do',
+    icon: 'sparkles',
+  },
+  {
+    href: '/platform/hangouts',
+    label: 'Hangouts',
+    description: 'Live rooms for mutuals',
+    icon: 'mic',
+  },
+  {
+    href: '/platform/principles',
+    label: 'Principles',
+    description: 'What we left behind',
+    icon: 'flag',
+  },
+  { href: '/platform/privacy', label: 'Privacy', description: 'Your controls', icon: 'lock' },
+  {
+    href: '/platform/pricing',
+    label: 'Pricing',
+    description: 'Free + supporter tiers',
+    icon: 'wallet',
+  },
+  { href: '/platform/team', label: 'Team', description: 'The people behind it', icon: 'users' },
 ]
 
 // Wireframe building blocks shared by the feature previews — the same
@@ -67,7 +94,7 @@ export const FEATURES = [
             <Bar className="w-2/3 bg-neutral-200" />
           </div>
           <div className="mt-1.5 flex items-center gap-2 text-neutral-300">
-            <HeartIcon filled className="h-2.5 w-2.5 text-accent-500" />
+            <HeartIcon filled className="h-2.5 w-2.5 text-rose-500" />
             <CommentIcon className="h-2.5 w-2.5" />
             <BookmarkIcon className="h-2.5 w-2.5" />
           </div>
@@ -94,7 +121,7 @@ export const FEATURES = [
             <Bar className="w-12 bg-neutral-300" />
             <Bar className="mt-1 w-20 bg-neutral-200" />
           </span>
-          <Disc className="h-1.5 w-1.5 bg-accent-500" />
+          <Disc className="h-1.5 w-1.5 bg-sky-500" />
         </MiniRow>
         <MiniRow>
           <Disc className="h-4 w-4 bg-gradient-to-br from-accent-400 to-accent-500" />
@@ -102,7 +129,7 @@ export const FEATURES = [
             <Bar className="w-14 bg-neutral-300" />
             <Bar className="mt-1 w-16 bg-neutral-200" />
           </span>
-          <Disc className="h-1.5 w-1.5 bg-accent-500" />
+          <Disc className="h-1.5 w-1.5 bg-sky-500" />
         </MiniRow>
         <MiniRow>
           <Disc className="h-4 w-4 bg-neutral-300" />
@@ -117,7 +144,8 @@ export const FEATURES = [
   {
     icon: CompassIcon,
     title: 'Discover',
-    description: 'Search at explore ng totoong posts at profiles — walang promoted, walang boosted.',
+    description:
+      'Search at explore ng totoong posts at profiles — walang promoted, walang boosted.',
     href: '/discover',
     linkLabel: 'Explore Discover',
     preview: (
@@ -129,12 +157,12 @@ export const FEATURES = [
         <MiniRow>
           <Disc className="h-4 w-4 bg-gradient-to-br from-accent-400 to-accent-500" />
           <Bar className="w-16 bg-neutral-300" />
-          <span className="ml-auto h-3 w-8 rounded-full bg-accent-500/15" />
+          <span className="ml-auto h-3 w-8 rounded-full bg-neutral-900/10" />
         </MiniRow>
         <MiniRow>
           <Disc className="h-4 w-4 bg-gradient-to-br from-accent-400 to-accent-500" />
           <Bar className="w-12 bg-neutral-300" />
-          <span className="ml-auto h-3 w-8 rounded-full bg-accent-500/15" />
+          <span className="ml-auto h-3 w-8 rounded-full bg-neutral-900/10" />
         </MiniRow>
       </div>
     ),
@@ -142,7 +170,8 @@ export const FEATURES = [
   {
     icon: ActivityIcon,
     title: 'Activities',
-    description: 'Likes, comments, follows, at hangouts ng circle mo — journal ng tropa, hindi spam.',
+    description:
+      'Likes, comments, follows, at hangouts ng circle mo — journal ng tropa, hindi spam.',
     preview: (
       <div className="flex flex-col gap-1.5">
         <MiniRow>
@@ -155,8 +184,8 @@ export const FEATURES = [
           </span>
         </MiniRow>
         <MiniRow>
-          <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-md bg-accent-500/15">
-            <CommentIcon className="h-2.5 w-2.5 text-accent-600" />
+          <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-md bg-sky-500/15">
+            <CommentIcon className="h-2.5 w-2.5 text-sky-600" />
           </span>
           <span className="min-w-0 flex-1">
             <Bar className="w-14 bg-neutral-300" />
@@ -178,16 +207,17 @@ export const FEATURES = [
   {
     icon: UserIcon,
     title: 'Your @handle page',
-    description: 'Avatar, cover, bio, at links sa isang shareable na public page.',
+    description:
+      'Avatar, cover, bio, links — plus layouts, accent colors, at fonts para sa public page mo.',
     preview: (
       <div className="overflow-hidden rounded-lg border border-neutral-200/60 bg-white/70">
-        <div className="h-9 bg-gradient-to-r from-accent-400/70 via-accent-400/60 to-accent-400/60" />
+        <div className="h-9 bg-gradient-to-r from-rose-300/70 via-amber-200/70 to-sky-300/70" />
         <div className="px-2.5 pb-2.5">
           <Disc className="-mt-2.5 h-6 w-6 border-2 border-white bg-gradient-to-br from-accent-400 to-accent-600" />
           <Bar className="mt-1.5 w-16 bg-neutral-300" />
           <Bar className="mt-1 w-10 bg-neutral-200" />
           <div className="mt-2 flex gap-1">
-            <span className="h-2.5 w-9 rounded-full bg-accent-500/15" />
+            <span className="h-2.5 w-9 rounded-full bg-neutral-900/10" />
             <span className="h-2.5 w-12 rounded-full bg-neutral-200" />
             <span className="h-2.5 w-8 rounded-full bg-neutral-200" />
           </div>
@@ -198,11 +228,12 @@ export const FEATURES = [
   {
     icon: QuoteIcon,
     title: 'Testimonials',
-    description: 'Friends writing on your profile, tulad ng dati — lalabas lang kapag in-approve mo.',
+    description:
+      'Friends writing on your profile, tulad ng dati — lalabas lang kapag in-approve mo.',
     preview: (
       <div className="flex flex-col gap-1.5">
         <div className="rounded-lg border border-neutral-200/60 bg-white/70 p-2">
-          <QuoteIcon className="h-2.5 w-2.5 text-accent-400" />
+          <QuoteIcon className="h-2.5 w-2.5 text-neutral-400" />
           <div className="mt-1 flex flex-col gap-1">
             <Bar className="w-full bg-neutral-200" />
             <Bar className="w-3/4 bg-neutral-200" />
@@ -214,7 +245,7 @@ export const FEATURES = [
         </div>
         <div className="flex items-center justify-between rounded-lg border border-dashed border-neutral-300/70 bg-white/50 px-2 py-1.5">
           <Bar className="w-16 bg-neutral-200" />
-          <span className="rounded-full bg-accent-500/15 px-2 py-0.5 text-[8px] font-semibold uppercase tracking-wide text-accent-600">
+          <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[8px] font-semibold uppercase tracking-wide text-emerald-700">
             Approve
           </span>
         </div>
@@ -223,12 +254,13 @@ export const FEATURES = [
   },
   {
     icon: TrophyIcon,
-    title: 'Badges & streaks',
-    description: 'Milestones at streaks na kino-celebrate ang community, hindi clout.',
+    title: 'Levels & badges',
+    description:
+      'Points sa bawat kwento, comment, at panalo sa hangouts — umakyat mula Baguhan hanggang Alamat.',
     preview: (
       <div className="flex flex-col gap-1.5">
         <div className="flex gap-1.5">
-          {[TrophyIcon, MedalIcon, HeartIcon, MicIcon].map((Icon, i) => (
+          {[TrophyIcon, MedalIcon, HeartIcon, StarIcon].map((Icon, i) => (
             <span
               key={i}
               className="flex h-7 w-7 items-center justify-center rounded-lg border border-amber-500/30 bg-amber-500/10 text-amber-600"
@@ -241,14 +273,49 @@ export const FEATURES = [
           </span>
         </div>
         <MiniRow>
-          <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-md bg-orange-500/15 text-[8px] font-bold text-orange-600">
-            7
+          <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-md bg-amber-400 text-[8px] font-bold text-amber-950">
+            3
           </span>
-          <Bar className="w-20 bg-neutral-300" />
-          <span className="ml-auto rounded-full bg-orange-500/15 px-1.5 py-0.5 text-[8px] font-semibold uppercase tracking-wide text-orange-600">
-            Streak
+          <span className="min-w-0 flex-1">
+            <span className="block h-1.5 overflow-hidden rounded-full bg-neutral-200">
+              <span className="block h-full w-3/5 rounded-full bg-amber-400" />
+            </span>
+          </span>
+          <span className="ml-auto rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[8px] font-semibold uppercase tracking-wide text-amber-700">
+            Aktibo
           </span>
         </MiniRow>
+      </div>
+    ),
+  },
+  {
+    icon: QrCodeIcon,
+    title: 'Kitakits IRL',
+    description: 'Nagkakilala sa personal? I-scan ang QR ng isa’t isa — connected na agad.',
+    preview: (
+      <div className="flex h-full items-center justify-center gap-3">
+        <span className="grid grid-cols-5 gap-0.5 rounded-lg border border-neutral-200/60 bg-white p-1.5 shadow-sm">
+          {Array.from({ length: 25 }, (_, i) => (
+            <span
+              key={i}
+              className={`h-2.5 w-2.5 rounded-[2px] ${
+                [0, 4, 7, 11, 13, 17, 18, 20, 22, 24].includes(i)
+                  ? 'bg-neutral-800'
+                  : 'bg-neutral-200'
+              }`}
+            />
+          ))}
+        </span>
+        <span className="flex flex-col items-start gap-1.5">
+          <span className="flex items-center gap-1 rounded-full bg-neutral-900/10 px-2 py-0.5 text-[8px] font-semibold uppercase tracking-wide text-neutral-700">
+            <ScanIcon className="h-2.5 w-2.5" />
+            Scan
+          </span>
+          <span className="flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[8px] font-semibold uppercase tracking-wide text-emerald-700">
+            <CheckIcon className="h-2.5 w-2.5" />
+            Connected
+          </span>
+        </span>
       </div>
     ),
   },
@@ -304,33 +371,136 @@ export const YOU_GET = [
   'Totoong mail at totoong conversations, hindi engagement bait',
   'Profile na sa’yo — public lang kung gusto mo',
   'Testimonials mula sa tropa — lalabas lang kapag in-approve mo',
-  'Privacy controls sa bawat post at message',
+  'Privacy controls sa bawat post at sa buong account',
 ]
 
+// Page title block — pill eyebrow, heavy title, muted lede.
 export function SectionHeading({
+  eyebrow,
   title,
   children,
 }: {
+  eyebrow?: string
   title: string
   children?: React.ReactNode
 }) {
   return (
     <div>
-      <h2 className="text-lg font-bold tracking-tight text-neutral-900">{title}</h2>
-      {children && <p className="mt-1.5 text-sm leading-relaxed text-neutral-500">{children}</p>}
+      {eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}
+      <h2
+        className={`text-balance text-2xl font-extrabold leading-tight tracking-tighter text-neutral-950 sm:text-3xl ${
+          eyebrow ? 'mt-3' : ''
+        }`}
+      >
+        {title}
+      </h2>
+      {children && (
+        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-neutral-500 sm:text-[15px]">
+          {children}
+        </p>
+      )}
+    </div>
+  )
+}
+
+// Small uppercase pill used above titles and sub-sections.
+export function Eyebrow({ children }: { children: React.ReactNode }) {
+  return (
+    <p className="inline-flex items-center gap-2 rounded-full border border-black/5 bg-white/80 px-3 py-1 text-[11px] font-semibold uppercase tracking-widest text-neutral-600 shadow-sm backdrop-blur">
+      {children}
+    </p>
+  )
+}
+
+// Sub-section title inside a page — the eyebrow plus an optional title.
+export function SubHeading({ eyebrow, title }: { eyebrow: string; title?: string }) {
+  return (
+    <div className="mt-12">
+      <p className="text-[11px] font-bold uppercase tracking-widest text-neutral-400">{eyebrow}</p>
+      {title && <h3 className="mt-1 text-lg font-bold tracking-tight text-neutral-900">{title}</h3>}
+    </div>
+  )
+}
+
+export function CheckList({ items, className = '' }: { items: string[]; className?: string }) {
+  return (
+    <ul className={`grid gap-2 text-sm text-neutral-600 ${className}`}>
+      {items.map((item) => (
+        <li key={item} className="flex items-start gap-2.5">
+          <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-700">
+            <CheckIcon className="h-2.5 w-2.5" />
+          </span>
+          {item}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+// "At a glance" grid — a short value plus a one-line explanation.
+export function FactGrid({ facts }: { facts: { label: string; value: string; note: string }[] }) {
+  return (
+    <dl className="mt-4 grid grid-cols-2 gap-2 xl:grid-cols-3">
+      {facts.map((fact) => (
+        <div key={fact.label} className="glass rounded-2xl p-3.5 sm:p-4">
+          <dt className="text-[11px] font-semibold uppercase tracking-widest text-neutral-400">
+            {fact.label}
+          </dt>
+          <dd className="mt-1 text-lg font-extrabold leading-tight tracking-tight text-neutral-950 sm:text-xl">
+            {fact.value}
+          </dd>
+          <dd className="mt-0.5 text-xs leading-relaxed text-neutral-500">{fact.note}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+// Numbered how-to steps joined by a hairline.
+export function Steps({ steps }: { steps: { title: string; description: string }[] }) {
+  return (
+    <ol className="mt-4 grid grid-cols-2 gap-2 xl:grid-cols-4">
+      {steps.map((step, i) => (
+        <li key={step.title} className="glass relative rounded-2xl p-4">
+          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-neutral-900 text-xs font-bold text-white shadow-md shadow-neutral-900/20">
+            {i + 1}
+          </span>
+          <p className="mt-3 text-sm font-bold tracking-tight text-neutral-900">{step.title}</p>
+          <p className="mt-1 text-xs leading-relaxed text-neutral-500">{step.description}</p>
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+export function Faq({ items }: { items: { q: string; a: string }[] }) {
+  return (
+    <div className="mt-4 flex flex-col gap-2">
+      {items.map(({ q, a }) => (
+        <details
+          key={q}
+          className="glass group rounded-2xl px-4 py-3.5 transition-shadow open:shadow-lg [&_summary::-webkit-details-marker]:hidden"
+        >
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-semibold text-neutral-800">
+            {q}
+            <ChevronDownIcon className="h-4 w-4 shrink-0 text-neutral-400 transition-transform group-open:rotate-180" />
+          </summary>
+          <p className="mt-2 text-sm leading-relaxed text-neutral-500">{a}</p>
+        </details>
+      ))}
     </div>
   )
 }
 
 export function SectionLink({ href, children }: { href: string; children: React.ReactNode }) {
   return (
-    <p className="mt-4 text-sm">
+    <p className="mt-8">
       <Link
         href={href}
-        className="inline-flex items-center gap-1 font-semibold text-accent-700 hover:underline"
+        className="group inline-flex items-center gap-1.5 rounded-full border border-black/10 bg-white/80 px-4 py-2 text-sm font-semibold text-neutral-800 shadow-sm backdrop-blur transition-all hover:border-black/20 hover:shadow-md"
       >
         {children}
-        <ArrowUpRightIcon className="h-3.5 w-3.5" />
+        <ArrowUpRightIcon className="h-3.5 w-3.5 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
       </Link>
     </p>
   )

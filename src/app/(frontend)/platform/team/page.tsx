@@ -15,21 +15,19 @@ export default async function PlatformTeamPage() {
 
   return (
     <>
-      <SectionHeading title="Ang team">Ang mga tao sa likod ng {settings.appName}.</SectionHeading>
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+      <SectionHeading eyebrow="Team" title="Ang team">
+        Ang mga tao sa likod ng {settings.appName} — maliit na team na gumagawa ng social media na
+        gusto rin naming gamitin.
+      </SectionHeading>
+      <div className="mt-6 grid gap-3 sm:grid-cols-2">
         {team.map((member) => (
           <div
             key={member.id}
-            className="glass group relative overflow-hidden rounded-3xl px-5 pb-5 pt-8 text-center transition-all duration-200 hover:-translate-y-1 hover:border-accent-300/60 hover:shadow-xl hover:shadow-accent-600/10"
+            className="glass group relative overflow-hidden rounded-[1.75rem] px-5 pb-5 pt-10 text-center transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl hover:shadow-neutral-900/10"
           >
-            {/* Soft accent wash behind the avatar + the FeatureCard-style
-                glow that fades in on hover. */}
+            {/* Banner in the category hues behind the avatar */}
             <span
-              className="absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-accent-400/15 to-transparent"
-              aria-hidden="true"
-            />
-            <span
-              className="absolute -right-8 -top-8 h-24 w-24 rounded-full bg-accent-400/0 blur-2xl transition-colors duration-300 group-hover:bg-accent-400/20"
+              className="absolute inset-x-2 top-2 h-20 rounded-[1.25rem] bg-gradient-to-r from-rose-300/50 via-amber-200/50 to-sky-300/50"
               aria-hidden="true"
             />
 
@@ -41,7 +39,7 @@ export default async function PlatformTeamPage() {
             </p>
             {member.role && (
               <p className="relative mt-2">
-                <span className="inline-flex items-center rounded-full bg-accent-500/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-widest text-accent-700 ring-1 ring-inset ring-accent-500/20">
+                <span className="inline-flex items-center rounded-full bg-neutral-900 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-widest text-white">
                   {member.role}
                 </span>
               </p>
@@ -55,7 +53,7 @@ export default async function PlatformTeamPage() {
                   <li key={link.url}>
                     <ExternalLink
                       href={link.url}
-                      className="inline-flex items-center gap-1 rounded-full border border-black/10 bg-black/5 px-2.5 py-1 text-[11px] font-semibold text-neutral-600 transition-colors hover:border-accent-500/30 hover:bg-accent-500/10 hover:text-accent-700"
+                      className="inline-flex items-center gap-1 rounded-full border border-black/10 bg-black/5 px-2.5 py-1 text-[11px] font-semibold text-neutral-600 transition-colors hover:border-black/20 hover:bg-white hover:text-neutral-900"
                     >
                       {link.label}
                       <ArrowUpRightIcon className="h-3 w-3" />

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, useTransition } from 'react'
 import { createPortal } from 'react-dom'
 
 import { getFollowList } from '@/actions/follows'
+import { formatCount } from '@/lib/format'
 import type { UserCardData } from '@/lib/serialize'
 
 import { EmptyState } from './EmptyState'
@@ -100,11 +101,11 @@ export function FollowListModal({
       >
         {badge ? (
           <>
-            {count} <span className="font-normal text-white/75">{label}</span>
+            {formatCount(count)} <span className="font-normal text-white/75">{label}</span>
           </>
         ) : (
           <>
-            <span className={`font-semibold ${onDark ? 'text-white' : ''}`}>{count}</span>{' '}
+            <span className={`font-semibold ${onDark ? 'text-white' : ''}`}>{formatCount(count)}</span>{' '}
             <span className={onDark ? 'text-white/75' : 'text-neutral-500'}>{label}</span>
           </>
         )}

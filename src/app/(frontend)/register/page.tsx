@@ -1,8 +1,7 @@
 import { redirect } from 'next/navigation'
 
-import { BrandMark } from '@/components/Branding'
+import { AuthShell } from '@/components/AuthShell'
 import { RegisterForm } from '@/components/forms'
-import { ProductionCredit } from '@/components/ProductionCredit'
 import { getCurrentUser } from '@/lib/auth'
 import { safeConnectPath } from '@/lib/connect-path'
 
@@ -22,21 +21,23 @@ export default async function RegisterPage({
   if (user) redirect(safeNext ?? '/home')
 
   return (
-    <main className="auth-screen flex min-h-dvh flex-col px-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-[max(2rem,env(safe-area-inset-top))] sm:py-8">
-      <div className="flex flex-1 items-center justify-center">
-        <div className="animate-page-in auth-card w-full max-w-sm">
-          <div className="mx-auto mb-1.5 w-fit">
-            <BrandMark size="lg" />
-          </div>
-          <h1 className="mt-4 text-center text-base font-semibold text-neutral-900">
-            Create your account
-          </h1>
-          <div className="mt-4">
-            <RegisterForm next={safeNext ?? undefined} initialUsername={initialUsername} />
-          </div>
-        </div>
-      </div>
-      <ProductionCredit className="mt-8" />
-    </main>
+    <AuthShell
+      title={initialUsername ? `Claim mo na si @${initialUsername}` : 'Gumawa ng account'}
+      subtitle="Libre forever · Walang ads · Isang minuto lang"
+      aside={{
+        eyebrow: 'Sumali sa tropa',
+        title: (
+          <>
+            Ang corner mo sa internet,{' '}
+            <span className="bg-gradient-to-r from-rose-400 via-amber-300 to-sky-400 bg-clip-text text-transparent">
+              nagsisimula sa @
+            </span>
+          </>
+        ),
+        body: 'Social media na para sa’yo ulit — walang algorithm, walang persona. Ikaw at ang kwento mo lang.',
+      }}
+    >
+      <RegisterForm next={safeNext ?? undefined} initialUsername={initialUsername} />
+    </AuthShell>
   )
 }

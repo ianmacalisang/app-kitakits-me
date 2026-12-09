@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { memo } from 'react'
 
+import { formatCount } from '@/lib/format'
 import type { UserCardData } from '@/lib/serialize'
 
 import { Avatar } from './Avatar'
@@ -25,7 +26,7 @@ export const UserCard = memo(function UserCard({ user }: { user: UserCardData })
             {user.followerCount !== undefined && (
               <>
                 {' '}
-                · {user.followerCount} {user.followerCount === 1 ? 'follower' : 'followers'}
+                · {formatCount(user.followerCount)} {user.followerCount === 1 ? 'follower' : 'followers'}
               </>
             )}
           </span>

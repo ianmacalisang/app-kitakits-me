@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { memo, useCallback, useRef, useState } from 'react'
 
 import { toCdnUrl } from '@/lib/cdn'
+import { formatCount } from '@/lib/format'
 import type { PostCardData } from '@/lib/serialize'
 
 import { CATEGORY_TINTS, postCategory } from '@/lib/categories'
@@ -221,7 +222,7 @@ export const PhotoPost = memo(function PhotoPost({ post }: { post: PostCardData 
           className="flex items-center gap-1.5 text-sm text-neutral-500 transition-colors hover:text-neutral-900"
         >
           <CommentIcon className="h-5 w-5" />
-          <span>{post.commentCount}</span>
+          <span>{formatCount(post.commentCount)}</span>
         </button>
         {(post.canShare || post.canEdit || !post.viewerAuthenticated) && (
           <ShareButton
@@ -263,7 +264,7 @@ export const PhotoPost = memo(function PhotoPost({ post }: { post: PostCardData 
             onClick={() => setCommentsOpen(true)}
             className="mt-1.5 text-sm text-neutral-500 transition-colors hover:text-neutral-700"
           >
-            View all {post.commentCount} {post.commentCount === 1 ? 'comment' : 'comments'}
+            View all {formatCount(post.commentCount)} {post.commentCount === 1 ? 'comment' : 'comments'}
           </button>
         )}
         <p className="mt-1.5 text-[11px] font-medium uppercase tracking-wide text-neutral-400">

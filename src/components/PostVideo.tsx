@@ -5,6 +5,7 @@ import { memo, useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { getVideoStatus, recordVideoPlay } from '@/actions/videos'
 import { LIVE_EVENT, type LiveEventDetail } from '@/lib/events'
+import { formatCount } from '@/lib/format'
 import type { PostVideoData } from '@/lib/serialize'
 
 import {
@@ -751,7 +752,7 @@ export const PostVideo = memo(function PostVideo({
             className={`pointer-events-none absolute right-3 top-3 flex items-center gap-1.5 rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-sm ${reel && appChrome ? 'max-sm:right-[calc(0.75rem+env(safe-area-inset-right))] max-sm:top-[calc(var(--chrome-clearance)+1.125rem)]' : ''}`}
           >
             <PlayIcon className="h-3 w-3" />
-            {data.playCount}
+            {formatCount(data.playCount)}
           </span>
         )}
       </div>

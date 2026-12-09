@@ -6,6 +6,7 @@ import { useState, useTransition } from 'react'
 
 import { sharePost } from '@/actions/posts'
 import { toast } from '@/lib/events'
+import { formatCount } from '@/lib/format'
 
 import { ActionSheet, type ActionSheetItem } from './ActionSheet'
 import { AuthPrompt } from './AuthPrompt'
@@ -26,7 +27,8 @@ export function ShareButton({
   // Hides the repost option — own posts can't be reposted, but their link
   // can still be shared, so the button calls shareLink() directly.
   canRepost?: boolean
-  // Renders legibly over dark media (reels overlay rail).
+  // Renders legibly over dark media (reels overlay rail) — the count
+  // stacks under the icon to match the rail's vertical layout.
   onDark?: boolean
 }) {
   const router = useRouter()
@@ -107,7 +109,9 @@ export function ShareButton({
       <button
         onClick={() => (items.length === 1 ? void shareLink() : setMenuOpen(true))}
         disabled={pending}
-        className={`-m-2 flex items-center gap-1.5 p-2 text-sm transition-colors ${
+        className={`-m-2 flex p-2 text-sm transition-colors ${
+          onDark ? 'flex-col items-center gap-0.5' : 'items-center gap-1.5'
+        } ${
           shared
             ? onDark
               ? 'text-accent-400'
@@ -120,7 +124,7 @@ export function ShareButton({
         aria-pressed={shared}
       >
         <ShareIcon className="h-5 w-5" />
-        <span>{count}</span>
+        <span>{formatCount(count)}</span>
       </button>
       {menuOpen && <ActionSheet items={items} onCloseAction={() => setMenuOpen(false)} />}
       <AuthPrompt open={authPromptOpen} onCloseAction={() => setAuthPromptOpen(false)} />

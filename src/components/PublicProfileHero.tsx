@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 
+import { formatCount } from '@/lib/format'
 import type { ProfileLayout } from '@/lib/profileDesign'
 
 import { Avatar } from './Avatar'
@@ -49,11 +50,11 @@ function MetaChips({
         Joined {joinedLabel}
       </span>
       <span className={chip}>
-        <strong className={count}>{followers}</strong>
+        <strong className={count}>{formatCount(followers)}</strong>
         Followers
       </span>
       <span className={chip}>
-        <strong className={count}>{following}</strong>
+        <strong className={count}>{formatCount(following)}</strong>
         Following
       </span>
     </>
