@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next'
-import { Poppins } from 'next/font/google'
+import localFont from 'next/font/local'
 import React from 'react'
 
 import { BrandingProvider, BrandMark } from '@/components/Branding'
@@ -10,9 +10,14 @@ import { getSiteSettings } from '@/lib/settings'
 
 import './globals.css'
 
-const poppins = Poppins({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
+// Self-hosted under src/lib/fonts — no Google Fonts fetch at build time.
+const poppins = localFont({
+  src: [
+    { path: '../../lib/fonts/poppins-400.woff2', weight: '400' },
+    { path: '../../lib/fonts/poppins-500.woff2', weight: '500' },
+    { path: '../../lib/fonts/poppins-600.woff2', weight: '600' },
+    { path: '../../lib/fonts/poppins-700.woff2', weight: '700' },
+  ],
   variable: '--font-poppins',
   display: 'swap',
 })

@@ -439,14 +439,24 @@ export function Feed({
     // state in the effect above.
     const nextPending = pendingNew.filter((p) => !freshIds.has(p.id))
     if (nextPending.length !== pendingNew.length) setPendingNew(nextPending)
-    // A refresh re-baselines the seen-set (new `seenBefore`) — adopt the
-    // fresh seen page, or clear the pool when unseen recovered; the sentinel
-    // refills it either way.
+    // A refresh re-baselines the seen-set (new `seenBefore`) — merge the
+    // fresh seen page instead of collapsing the pool back to page 1
+    // mid-scroll: displayed cards patch in place, fresh entries append,
+    // and cards still shown in the unseen list are never duplicated in.
     if (poolsEnabled) {
-      setSeenPosts(initialSeenPosts ?? [])
-      setSeenStarted(initialSeenPosts !== undefined)
-      setSeenPage(initialSeenPosts !== undefined ? 1 : 0)
-      setSeenHasMore(initialSeenHasMore)
+      const unseenIds = new Set(posts.map((p) => p.id))
+      const freshSeen = (initialSeenPosts ?? []).filter((p) => !unseenIds.has(p.id))
+      const freshSeenById = new Map(freshSeen.map((p) => [p.id, p]))
+      setSeenPosts((prev) => {
+        const have = new Set(prev.map((p) => p.id))
+        return [
+          ...prev.map((p) => freshSeenById.get(p.id) ?? p),
+          ...freshSeen.filter((p) => !have.has(p.id)),
+        ]
+      })
+      setSeenStarted((s) => s || initialSeenPosts !== undefined)
+      setSeenPage((p) => (p === 0 && initialSeenPosts !== undefined ? 1 : p))
+      setSeenHasMore((m) => m || initialSeenHasMore)
     }
     const sameHead =
       initialPosts.length > 0 &&
@@ -454,6 +464,25 @@ export function Feed({
       initialPosts.every((p, i) => posts[i].id === p.id)
     if (sameHead) {
       setPosts([...initialPosts, ...posts.slice(initialPosts.length)])
+    } else if (poolsEnabled && posts.length > 0) {
+      // Scored order re-ranks on every fetch — adopting the fresh page's
+      // order reshuffles cards mid-session (e.g. right after interacting
+      // with one). Keep displayed cards pinned: patch matching ones with
+      // fresh data in place and queue fresh-but-undisplayed posts behind
+      // the "new posts" pill instead (prepend when the feed isn't live).
+      const freshById = new Map(initialPosts.map((p) => [p.id, p]))
+      const displayedIds = new Set(posts.map((p) => p.id))
+      const queuedNew = initialPosts.filter((p) => !displayedIds.has(p.id))
+      const patched = posts.map((p) => freshById.get(p.id) ?? p)
+      if (live) {
+        // pendingNewRef re-syncs from state in the effect above.
+        setPendingNew([...queuedNew, ...nextPending])
+        setPosts(patched)
+      } else {
+        setPosts([...queuedNew, ...patched])
+      }
+      // URL filters outliving the refresh still re-apply — same as below.
+      setResetNonce((n) => n + 1)
     } else {
       let kept: PostCardData[]
       if (feed === 'saved') {
@@ -465,9 +494,9 @@ export function Feed({
             ? posts.slice(lastFreshIdx + 1).filter((p) => !freshIds.has(p.id))
             : []
       } else if (poolsEnabled) {
-        // Scored order isn't chronological — keep any loaded post the fresh
-        // page doesn't cover, in its existing order.
-        kept = posts.filter((p) => !freshIds.has(p.id))
+        // Unreachable with loaded posts (handled above) — an empty list
+        // just adopts the fresh page below.
+        kept = []
       } else {
         const tail = initialPosts[initialPosts.length - 1]
         const sortOrder = currentFilters().sort
@@ -585,6 +614,27 @@ export function Feed({
       ...(poolsEnabled ? { seenBefore, pool: 'unseen' as const } : {}),
     })
     const freshIds = new Set(result.posts.map((p) => p.id))
+    if (poolsEnabled && postsRef.current.length > 0) {
+      // Same stability merge as the initialPosts reconcile above — the
+      // scored head re-ranks on every fetch, so displayed cards keep their
+      // positions (fresh data patches in place) and only
+      // fresh-but-undisplayed posts queue behind the "new posts" pill.
+      const freshById = new Map(result.posts.map((p) => [p.id, p]))
+      const displayedIds = new Set(postsRef.current.map((p) => p.id))
+      const queuedNew = result.posts.filter((p) => !displayedIds.has(p.id))
+      const patched = postsRef.current.map((p) => freshById.get(p.id) ?? p)
+      if (live) {
+        pendingNewRef.current = [
+          ...queuedNew,
+          ...pendingNewRef.current.filter((p) => !freshIds.has(p.id)),
+        ]
+        setPendingNew(pendingNewRef.current)
+        setPosts(patched)
+      } else {
+        setPosts([...queuedNew, ...patched])
+      }
+      return
+    }
     let kept: PostCardData[]
     if (feed === 'saved') {
       const lastFreshIdx = postsRef.current.reduce(
@@ -596,9 +646,9 @@ export function Feed({
           ? []
           : postsRef.current.slice(lastFreshIdx + 1).filter((p) => !freshIds.has(p.id))
     } else if (poolsEnabled) {
-      // Scored order isn't chronological — keep any loaded post the fresh
-      // page doesn't cover, in its existing order.
-      kept = postsRef.current.filter((p) => !freshIds.has(p.id))
+      // Unreachable with loaded posts (handled above) — an empty list
+      // just adopts the fresh page below.
+      kept = []
     } else {
       const tail = result.posts[result.posts.length - 1]
       kept = tail
@@ -621,7 +671,7 @@ export function Feed({
     pendingNewRef.current = pendingNewRef.current.filter((p) => !freshIds.has(p.id))
     setPendingNew(pendingNewRef.current)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- currentFilters reads the URL (source of truth); flags and fallback state are the deps
-  }, [authorId, feed, mediaFilter, category, sort, dateFrom, dateTo, filterable, poolsEnabled, seenBefore])
+  }, [authorId, feed, live, mediaFilter, category, sort, dateFrom, dateTo, filterable, poolsEnabled, seenBefore])
 
   // Mount reconcile — SPA back-navigation can remount this feed from the
   // router cache with stale data; one page-1 fetch brings it current. On a
