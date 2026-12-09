@@ -743,7 +743,7 @@ export default async function LandingPage() {
       {/* Hero */}
       {/* Two columns on desktop — the phone mock on the left, the pitch and
           claim box on the right. Mobile stacks pitch first, phone below. */}
-      <section className="relative mx-auto grid w-full max-w-3xl items-center gap-10 px-4 pb-16 pt-8 sm:pt-10 lg:max-w-6xl lg:grid-cols-2 lg:gap-10 lg:pt-12">
+      <section className="relative mx-auto grid w-full max-w-3xl grid-cols-1 items-center gap-10 px-4 pb-16 pt-8 sm:pt-10 lg:max-w-6xl lg:grid-cols-2 lg:gap-10 lg:pt-12">
         {/* Backdrop — faint grid + soft accent glow, masked so it dissolves
             into the page. Painted first so content stacks above it. */}
         <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
@@ -828,7 +828,7 @@ export default async function LandingPage() {
           Kinuha namin ang maganda sa social media at tinanggal ang nakakapagod.
         </SectionHeader>
 
-        <InView className="relative mt-8 grid gap-3 md:grid-cols-2">
+        <InView className="relative mt-8 grid grid-cols-1 gap-3 md:grid-cols-2">
           <div className="glass rounded-3xl p-5 motion-safe:animate-post-rise sm:p-6">
             <div className="flex items-center gap-2.5">
               <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-neutral-500/10 text-neutral-400">
@@ -986,7 +986,7 @@ export default async function LandingPage() {
         {/* Two columns — the featured tiles span both; the narrower
             max-w-3xl container (matching Discover) leaves no room for a
             third column. */}
-        <InView className="mt-8 grid gap-3 sm:grid-cols-2">
+        <InView className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2">
           {FEATURES.map((feature, i) => (
             <FeatureCard key={feature.title} {...feature} delay={i * 0.06} />
           ))}
@@ -1011,7 +1011,7 @@ export default async function LandingPage() {
           ang lahat. Walang random na papasok; knock ka lang at si host na ang bahala.
         </SectionHeader>
 
-        <InView className="mt-8 grid gap-3 sm:grid-cols-2">
+        <InView className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2">
           {HANGOUT_APPS.map(({ icon: Icon, title, tag, tagClass, blurb, cover, decor }, i) => (
             <div
               key={title}
@@ -1094,7 +1094,7 @@ export default async function LandingPage() {
       <section id="how-it-works" className="mx-auto max-w-3xl scroll-mt-24 px-4 pb-16 sm:pb-24">
         <SectionHeader eyebrow="Mabilisang simula lang" title="Tatlong steps, tapos ka na" />
         <InView>
-          <ol className="mt-8 grid gap-3 sm:grid-cols-3">
+          <ol className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-3">
             {STEPS.map((step, i) => (
               <li
                 key={step.title}

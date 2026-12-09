@@ -41,22 +41,26 @@ export const PostImages = memo(function PostImages({
   )
 
   if (urls.length === 1) {
+    // The overlay sits beside the zoom button, not inside it — it can
+    // carry its own tappable chrome (e.g. the place check-in chip).
     return (
       <>
-        <button
-          type="button"
-          onClick={() => setOpenIdx(0)}
-          className={`relative mt-3 block cursor-zoom-in overflow-hidden ${
-            bleed ? '-mx-4 w-[calc(100%+2rem)]' : 'w-full rounded-2xl border border-black/5'
-          }`}
-        >
-          <BlurImage
-            src={toCdnUrl(urls[0])}
-            alt=""
-            className="max-h-105 w-full bg-neutral-200/70 object-cover transition-transform duration-300 hover:scale-[1.02]"
-          />
+        <div className={`relative mt-3 ${bleed ? '-mx-4 w-[calc(100%+2rem)]' : ''}`}>
+          <button
+            type="button"
+            onClick={() => setOpenIdx(0)}
+            className={`block w-full cursor-zoom-in overflow-hidden ${
+              bleed ? '' : 'rounded-2xl border border-black/5'
+            }`}
+          >
+            <BlurImage
+              src={toCdnUrl(urls[0])}
+              alt=""
+              className="max-h-105 w-full bg-neutral-200/70 object-cover transition-transform duration-300 hover:scale-[1.02]"
+            />
+          </button>
           {overlay}
-        </button>
+        </div>
         {lightbox}
       </>
     )

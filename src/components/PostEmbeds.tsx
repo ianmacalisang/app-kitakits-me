@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 
 import { trackArtistInfo, trackPreviewUrl, type ArtistInfo } from '@/actions/music'
 import {
@@ -28,7 +29,10 @@ import { PollBlock } from './PollBlock'
 import { PlaceMapThumb, PostPlaceMap } from './PostPlaceMap'
 import { VerdictBlock } from './VerdictBlock'
 import { Spinner } from './Spinner'
+import { useSheetDragClose } from './useSheetDrag'
 import { EqBars } from './videoke/EqBars'
+
+const CLOSE_MS = 300
 
 // Per-mood glyph on the "feeling…" line — falls back to the heart if the
 // stored mood predates a list change.
@@ -183,9 +187,11 @@ export function PlaceEmbed({
 // place card riding inside the image/video container instead of the
 // directions map: a map thumbnail flush at the left edge, then the
 // check-in eyebrow and venue name. Dark glass chrome like the video
-// play-count chip so it reads on any image. `className` overrides the
-// anchor for overlay layouts whose top-left is already taken (e.g. the
-// Discover reel player).
+// play-count chip so it reads on any image. Tapping it opens the full
+// directions map in a sheet; places without coordinates stay an inert
+// chip since there's no map to show. `className` overrides the anchor
+// for overlay layouts whose top-left is already taken (e.g. the Discover
+// reel player).
 export function PlaceMediaBadge({
   place,
   category,
@@ -195,22 +201,22 @@ export function PlaceMediaBadge({
   category: string | null | undefined
   className?: string
 }) {
+  const [mapOpen, setMapOpen] = useState(false)
   const Icon = category === 'food' ? UtensilsIcon : MapPinIcon
   const hasMap = place.lat != null && place.lon != null
-  return (
-    <span
-      className={`pointer-events-none flex max-w-[calc(100%-1.5rem)] items-center gap-2.5 rounded-full bg-black/50 py-1 pr-4 text-white shadow-lg ring-1 ring-white/15 backdrop-blur-md ${
-        hasMap ? 'pl-1' : 'pl-3'
-      } ${className ?? 'absolute left-3 top-3 z-10'}`}
-    >
+  const chrome = `flex max-w-[calc(100%-1.5rem)] items-center gap-2 rounded-full bg-black/50 py-0.5 pr-3 text-white shadow-lg ring-1 ring-white/15 backdrop-blur-md ${
+    hasMap ? 'pl-0.5' : 'pl-2.5'
+  } ${className ?? 'absolute left-3 top-3 z-10'}`
+  const chip = (
+    <>
       {hasMap && (
         <PlaceMapThumb
           place={place}
-          size={48}
+          size={32}
           className="rounded-full ring-1 ring-white/40"
           marker={
             <Icon
-              className={`h-4 w-4 ${
+              className={`h-3 w-3 ${
                 category === 'food' ? 'text-orange-500' : 'text-emerald-600'
               }`}
             />
@@ -218,14 +224,138 @@ export function PlaceMediaBadge({
         />
       )}
       <span className="min-w-0 text-left">
-        <span className="block text-[10px] font-semibold uppercase tracking-widest text-white/55">
+        <span className="block text-[9px] font-semibold uppercase tracking-wider text-white/55">
           {category === 'food' ? 'Foodtrip sa' : 'Checked in at'}
         </span>
-        <span className="block truncate text-sm font-semibold leading-tight">
+        <span className="block truncate text-xs font-semibold leading-tight">
           {place.name}
         </span>
       </span>
-    </span>
+    </>
+  )
+  if (!hasMap) {
+    return <span className={`pointer-events-none ${chrome}`}>{chip}</span>
+  }
+  return (
+    <>
+      <button
+        type="button"
+        onClick={(e) => {
+          // The chip floats over tappable media (lightbox, video) — keep
+          // the tap from reaching the layer underneath.
+          e.stopPropagation()
+          setMapOpen(true)
+        }}
+        className={`${chrome} transition-transform active:scale-95`}
+      >
+        {chip}
+      </button>
+      <PlaceMapSheet
+        place={place}
+        category={category}
+        open={mapOpen}
+        onCloseAction={() => setMapOpen(false)}
+      />
+    </>
+  )
+}
+
+// Bottom sheet opened from the media check-in chip — the directions map
+// the post would have embedded without media (same PlaceEmbed: venue card
+// over the map's bottom scrim). Standard sheet chrome: drag-down,
+// backdrop tap, or Escape to dismiss.
+export function PlaceMapSheet({
+  place,
+  category,
+  open,
+  onCloseAction,
+}: {
+  place: PlaceData
+  category: string | null | undefined
+  open: boolean
+  onCloseAction: () => void
+}) {
+  const [closing, setClosing] = useState(false)
+
+  const close = useCallback(() => {
+    if (closing) return
+    setClosing(true)
+    setTimeout(() => {
+      onCloseAction()
+      setClosing(false)
+    }, CLOSE_MS)
+  }, [closing, onCloseAction])
+
+  const sheetDrag = useSheetDragClose(close)
+
+  // Lock scroll and support Escape while the sheet is open.
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') close()
+    }
+    document.addEventListener('keydown', onKey)
+    // overflow:hidden on <body> resets the page's scroll offset on some
+    // mobile browsers — pin it back while locked so the page can't jump to
+    // the top, and restore on unlock for browsers that reset on removal.
+    const scrollY = window.scrollY
+    document.body.style.overflow = 'hidden'
+    if (window.scrollY !== scrollY) window.scrollTo(0, scrollY)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.body.style.overflow = ''
+      if (window.scrollY !== scrollY) window.scrollTo(0, scrollY)
+    }
+  }, [open, close])
+
+  if (!open) return null
+
+  return createPortal(
+    <div className="fixed inset-0 z-40 flex items-end justify-center max-sm:pt-[env(safe-area-inset-top)] sm:items-center sm:p-4">
+      <div
+        className={`absolute inset-0 bg-accent-950/40 backdrop-blur-sm ${
+          closing ? 'motion-safe:animate-fade-out' : 'motion-safe:animate-fade-in'
+        }`}
+        onClick={close}
+      />
+      <div
+        {...sheetDrag}
+        role="dialog"
+        aria-label={place.name}
+        className={`glass relative flex w-full max-w-lg flex-col overflow-hidden rounded-t-[28px] sm:rounded-[28px] ${
+          closing
+            ? 'motion-safe:animate-sheet-down sm:motion-safe:animate-dialog-out'
+            : 'motion-safe:animate-sheet-up sm:motion-safe:animate-dialog-in'
+        }`}
+      >
+        <div
+          data-sheet-handle
+          className="mx-auto mb-1 mt-2 h-1.5 w-10 shrink-0 rounded-full bg-neutral-300/80 sm:hidden"
+        />
+        <div
+          data-sheet-handle
+          className="flex shrink-0 items-center justify-between border-b border-black/5 px-5 pb-3 pt-1 sm:pt-3"
+        >
+          <button
+            type="button"
+            onClick={close}
+            className="w-14 shrink-0 text-left text-[15px] text-neutral-500 transition-colors hover:text-neutral-800"
+          >
+            Close
+          </button>
+          <h2 className="truncate px-2 text-[15px] font-semibold">{place.name}</h2>
+          <span className="w-14 shrink-0" />
+        </div>
+        <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <PlaceEmbed
+            place={place}
+            tint={postCategory(category)?.tint ?? 'orange'}
+            category={category}
+          />
+        </div>
+      </div>
+    </div>,
+    document.body,
   )
 }
 

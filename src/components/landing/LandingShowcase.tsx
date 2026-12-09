@@ -254,7 +254,7 @@ export function HeroDevice() {
     <div className="relative mx-auto w-full max-w-sm">
       <span aria-hidden className="pointer-events-none absolute inset-0 -z-10">
         <span className="absolute -left-6 top-8 h-56 w-56 rounded-full bg-rose-400/30 blur-3xl" />
-        <span className="absolute -right-8 top-40 h-60 w-60 rounded-full bg-sky-400/30 blur-3xl" />
+        <span className="absolute -right-2 top-40 h-60 w-60 rounded-full bg-sky-400/30 blur-3xl sm:-right-8" />
         <span className="absolute bottom-6 left-1/4 h-52 w-52 rounded-full bg-amber-300/30 blur-3xl" />
       </span>
       <FloatChip className="-left-16 top-16 hidden lg:flex" rotate="-3deg" delay="0.6s">
@@ -429,7 +429,7 @@ export function CategoryShowcase({ children }: { children?: React.ReactNode }) {
         Hindi lang text box. Pumili ng category at may special na feature ang post mo — mood, poll,
         mapa, kanta, at iba pa.
       </SectionHeader>
-      <InView className="mt-10 grid gap-3 sm:grid-cols-2">
+      <InView className="mt-10 grid grid-cols-1 gap-3 sm:grid-cols-2">
         {SPECIALTY_TILES.map(({ category, title, blurb, preview }, i) => {
           const entry = postCategory(category)!
           const Icon = CATEGORY_ICONS[entry.icon]
@@ -500,7 +500,7 @@ export function LevelUpSection({ children }: { children?: React.ReactNode }) {
         Bawat kwento, comment, at panalo sa hangouts ay may points. Hindi para sa clout — para lang
         masaya.
       </SectionHeader>
-      <InView className="mt-10 grid gap-3 md:grid-cols-5">
+      <InView className="mt-10 grid grid-cols-1 gap-3 md:grid-cols-5">
         <div className="glass rounded-3xl p-5 motion-safe:animate-post-rise md:col-span-3 sm:p-6">
           <div className="flex items-center gap-3">
             <Avatar name="Andres B." size="md" />
