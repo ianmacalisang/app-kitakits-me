@@ -51,6 +51,9 @@ export const ExplorePostCard = memo(function ExplorePostCard({ post }: { post: P
   const video = post.sharedPost ? post.sharedPost.video : post.video
   const linkPreview = post.sharedPost ? post.sharedPost.linkPreview : post.linkPreview
   const snippet = post.sharedPost ? post.sharedPost.content : post.content
+  // Embeds carry their own content (mood card, rant card), so the plain
+  // snippet is skipped for them — the same check PostCard does inline.
+  const embedPost = post.sharedPost ?? post
   // Share cards stay untinted — the embedded original carries the category.
   const categoryEntry = post.sharedPost ? undefined : postCategory(post.category)
   const sharedEntry = postCategory(post.sharedPost?.category)
@@ -93,7 +96,7 @@ export const ExplorePostCard = memo(function ExplorePostCard({ post }: { post: P
         )}
       </div>
 
-      {snippet && (
+      {snippet && !embedPost.mood && !embedPost.heat && (
         // A role=button div rather than <button> so the hashtag links inside
         // stay valid HTML — tag clicks stop propagation and navigate to
         // Explore instead of opening the sheet.
@@ -193,7 +196,7 @@ export const ExplorePostCard = memo(function ExplorePostCard({ post }: { post: P
       {/* Category specialties — reposts show the original's embeds, matching
           how the tile already flattens the share's content and media. */}
       <SpecialtyEmbeds
-        post={post.sharedPost ?? post}
+        post={embedPost}
         compact
         authenticated={post.viewerAuthenticated}
       />

@@ -740,6 +740,10 @@ export interface NotificationData {
   actorIsCreator?: boolean
   postId?: number
   postSnippet?: string
+  // First visual attached to the post (image upload, video still, meme,
+  // track cover, or link OG image) — rendered as the row's right-side thumb.
+  postThumbnailUrl?: string
+  postHasVideo?: boolean
   // Set when the notification points at a comment — 'tag' rows use it to
   // tell a comment mention ("mentioned you in a comment") from a post tag.
   commentId?: number
@@ -774,6 +778,35 @@ export const snippet = (value: unknown): string | undefined => {
   return text.length > 80 ? `${text.slice(0, 80)}…` : text
 }
 
+// First visual attached to a post, for the notification row's right-side
+// thumbnail — image upload → ready video still → meme → track cover → link
+// OG image, matching the tile precedence in RailPostCard plus the specialty
+// attachments. Shares fall through to the embedded original's media (share
+// cards display the original, and shares serialize only one level deep).
+const postThumbnail = (post: Post, fromShared = false): { url?: string; hasVideo: boolean } => {
+  const image = (Array.isArray(post.image) ? post.image : []).find(isObj) as Media | undefined
+  const imageUrl = image ? mediaUrl(image) : undefined
+  if (imageUrl) return { url: imageUrl, hasVideo: false }
+
+  const video = isObj(post.video) ? (post.video as Video) : null
+  if (video?.status === 'ready') {
+    const { thumbnailUrl } = toVideoData(video)
+    if (thumbnailUrl) return { url: thumbnailUrl, hasVideo: true }
+  }
+
+  const memeUrl = toMemeData(post.meme)?.imageUrl
+  if (memeUrl) return { url: memeUrl, hasVideo: false }
+
+  const trackUrl = toTrackData(post.track)?.coverUrl
+  if (trackUrl) return { url: trackUrl, hasVideo: false }
+
+  const linkUrl = toLinkPreview(post.link)?.image
+  if (linkUrl) return { url: linkUrl, hasVideo: false }
+
+  const shared = !fromShared && isObj(post.sharedPost) ? (post.sharedPost as Post) : null
+  return shared ? postThumbnail(shared, true) : { hasVideo: false }
+}
+
 export function toNotificationData(notification: Notification): NotificationData | null {
   const actor = notification.actor
   if (!isObj(actor)) return null
@@ -788,6 +821,10 @@ export function toNotificationData(notification: Notification): NotificationData
     : undefined
 
   const badge = isObj(notification.badge) ? (notification.badge as Badge) : null
+
+  const thumbnail = isObj(notification.post)
+    ? postThumbnail(notification.post as Post)
+    : null
 
   const videokeRoom = isObj(notification.videokeRoom)
     ? (notification.videokeRoom as VideokeRoom)
@@ -826,6 +863,8 @@ export function toNotificationData(notification: Notification): NotificationData
     actorIsCreator: isActiveSupporter(actor as User),
     postId: relId(notification.post) ?? undefined,
     postSnippet: snippet(notification.post),
+    postThumbnailUrl: thumbnail?.url,
+    postHasVideo: thumbnail?.hasVideo || undefined,
     commentId: relId(notification.comment) ?? undefined,
     commentSnippet: snippet(notification.comment),
     testimonialSnippet: snippet(notification.testimonial),

@@ -12,6 +12,7 @@ import type { NotificationData } from '@/lib/serialize'
 
 import { Avatar } from './Avatar'
 import { CreatorMark } from './CreatorMark'
+import { BlurImage } from './BlurImage'
 import { CommentsSheet } from './CommentsSheet'
 import { CountBadge } from './CountBadge'
 import { EmptyState } from './EmptyState'
@@ -24,6 +25,7 @@ import {
   HeartIcon,
   MedalIcon,
   MicIcon,
+  PlayIcon,
   QuoteIcon,
   ReplyIcon,
   TagIcon,
@@ -462,6 +464,37 @@ export function NotificationsView({
   )
 }
 
+// Post media thumbnail on the right of a notification row — the first
+// visual attached to the post (image upload, video still, meme, track
+// cover, or link OG image), serialized into postThumbnailUrl. Video
+// thumbs get a small centered play badge so they read as videos.
+const PostThumb = ({
+  url,
+  video,
+  size = 'md',
+}: {
+  url: string
+  video?: boolean
+  size?: 'sm' | 'md'
+}) => (
+  <span
+    className={`relative shrink-0 overflow-hidden bg-neutral-100 dark:bg-white/10 ${
+      size === 'sm' ? 'h-8 w-8 rounded-md' : 'h-14 w-14 rounded-xl'
+    }`}
+  >
+    <BlurImage src={url} alt="" className="h-full w-full object-cover" />
+    {video && (
+      <span className="absolute inset-0 flex items-center justify-center bg-black/25 text-white">
+        <PlayIcon
+          className={`ml-px ${size === 'sm' ? 'h-3 w-3' : 'h-4 w-4'}`}
+          fill="currentColor"
+          stroke="none"
+        />
+      </span>
+    )}
+  </span>
+)
+
 const NotificationItem = memo(function NotificationItem({
   notification,
   onOpenAction,
@@ -512,6 +545,9 @@ const NotificationItem = memo(function NotificationItem({
             @{notification.actorUsername} · <RelativeTime iso={notification.createdAt} />
           </span>
         </span>
+        {notification.postThumbnailUrl && (
+          <PostThumb url={notification.postThumbnailUrl} video={notification.postHasVideo} />
+        )}
         {!notification.read && <span className="h-2 w-2 shrink-0 rounded-full bg-accent-500" />}
       </button>
     </li>
@@ -585,6 +621,9 @@ const NotificationStack = memo(function NotificationStack({
             @{newest.actorUsername} · <RelativeTime iso={newest.createdAt} />
           </span>
         </span>
+        {newest.postThumbnailUrl && (
+          <PostThumb url={newest.postThumbnailUrl} video={newest.postHasVideo} />
+        )}
         {hasUnread && <span className="h-2 w-2 shrink-0 rounded-full bg-accent-500" />}
         <ChevronDownIcon
           className={`h-4 w-4 shrink-0 text-neutral-400 transition-transform ${
@@ -593,52 +632,62 @@ const NotificationStack = memo(function NotificationStack({
         />
       </button>
       {expanded && (
-        <div className="mx-3 mb-2.5 mt-0.5 flex flex-col border-t border-neutral-200/60 dark:border-white/10">
-          {items.map((notification) => {
-            const isQuote = Boolean(notification.commentSnippet ?? notification.testimonialSnippet)
-            const lineSnippet =
-              notification.commentSnippet ??
-              notification.testimonialSnippet ??
-              notification.postSnippet
-            const action = notificationText(notification)
-            return (
-              <button
-                key={notification.id}
-                onClick={() => onOpenAction(notification, items)}
-                className="group flex w-full items-center gap-2 rounded-lg px-1.5 py-2.5 text-left transition-colors hover:bg-white/60 active:bg-white/80"
-              >
-                {/* Timeline icon — the rail runs the full row height so
-                    consecutive rows connect into one line under the avatar. */}
-                <span className="relative flex w-7 shrink-0 justify-center self-stretch">
-                  <span className="absolute inset-y-0 w-px bg-neutral-200/80 dark:bg-white/10" />
+        <div className="mx-3 mb-2.5 mt-1 overflow-hidden rounded-xl border border-neutral-200/70 bg-black/[0.02] dark:border-white/10 dark:bg-white/5">
+          <div className="flex flex-col divide-y divide-neutral-200/70 dark:divide-white/10">
+            {items.map((notification) => {
+              const isQuote = Boolean(
+                notification.commentSnippet ?? notification.testimonialSnippet,
+              )
+              const lineSnippet =
+                notification.commentSnippet ??
+                notification.testimonialSnippet ??
+                notification.postSnippet
+              const action = notificationText(notification)
+              return (
+                <button
+                  key={notification.id}
+                  onClick={() => onOpenAction(notification, items)}
+                  className="group flex w-full items-center gap-2.5 px-2.5 py-2.5 text-left transition-colors hover:bg-white/60 active:bg-white/80"
+                >
+                  {/* Type icon — one colored dot per line, matching the
+                      header's avatar badge */}
                   <span
-                    className={`relative z-10 my-auto flex h-6 w-6 items-center justify-center rounded-full ring-2 ring-white/80 ${typeColor[notification.type]}`}
+                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${typeColor[notification.type]}`}
                   >
                     {typeIconLg[notification.type]}
                   </span>
-                </span>
-                <span className="flex min-w-0 flex-1 items-baseline gap-1.5">
-                  <span className="shrink-0 text-xs font-semibold text-neutral-800 dark:text-neutral-200">
-                    {action.charAt(0).toUpperCase() + action.slice(1)}
-                  </span>
-                  {lineSnippet && (
-                    <span
-                      className={`min-w-0 truncate text-[11px] ${
-                        isQuote
-                          ? 'italic text-neutral-600 dark:text-neutral-300'
-                          : 'text-neutral-500 dark:text-neutral-400'
-                      }`}
-                    >
-                      {isQuote ? `“${lineSnippet}”` : lineSnippet}
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-baseline gap-2">
+                      <span className="min-w-0 flex-1 truncate text-xs font-semibold text-neutral-800 dark:text-neutral-200">
+                        {action.charAt(0).toUpperCase() + action.slice(1)}
+                      </span>
+                      <span className="shrink-0 text-[10px] tabular-nums text-neutral-400">
+                        <RelativeTime iso={notification.createdAt} />
+                      </span>
                     </span>
+                    {lineSnippet && (
+                      <span
+                        className={`mt-px block truncate text-[11px] leading-snug ${
+                          isQuote
+                            ? 'italic text-neutral-600 dark:text-neutral-300'
+                            : 'text-neutral-500 dark:text-neutral-400'
+                        }`}
+                      >
+                        {isQuote ? `“${lineSnippet}”` : lineSnippet}
+                      </span>
+                    )}
+                  </span>
+                  {notification.postThumbnailUrl && (
+                    <PostThumb
+                      url={notification.postThumbnailUrl}
+                      video={notification.postHasVideo}
+                      size="sm"
+                    />
                   )}
-                </span>
-                <span className="shrink-0 text-[10px] tabular-nums text-neutral-400">
-                  <RelativeTime iso={notification.createdAt} />
-                </span>
-              </button>
-            )
-          })}
+                </button>
+              )
+            })}
+          </div>
         </div>
       )}
     </li>

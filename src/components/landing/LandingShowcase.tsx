@@ -26,12 +26,14 @@ import {
   WalletIcon,
 } from '@/components/icons'
 import { InView } from '@/components/InView'
-import { HeatMeter, MoodEmbed, PlaceEmbed } from '@/components/PostEmbeds'
+import { MoodEmbed, PlaceEmbed, RantEmbed } from '@/components/PostEmbeds'
+import { VerdictView } from '@/components/VerdictBlock'
 import { EqBars } from '@/components/videoke/EqBars'
 import { CATEGORY_TINTS, POST_CATEGORIES, type PostCategory, postCategory } from '@/lib/categories'
 import { PLATFORM_FEE_PERCENT } from '@/lib/creatorSubs'
 import { POINT_VALUES } from '@/lib/gamification'
 import { LEVELS } from '@/lib/levels'
+import type { PollData } from '@/lib/serialize'
 import { CREATOR_PRICE_POINTS } from '@/lib/subscription'
 
 // Marketing sections for the landing page. Everything here is decorative —
@@ -337,6 +339,17 @@ export function HeroDevice() {
 }
 
 // One tile per category specialty, rendered with the real embeds.
+// Static stand-in verdict for the rant tile — the real fixed two-option
+// poll, pre-voted, rendered through VerdictView so it can't drift.
+const RANT_VERDICT: PollData = {
+  options: [
+    { key: 'point', text: 'May point', votes: 33 },
+    { key: 'oa', text: 'OA lang', votes: 9 },
+  ],
+  totalVotes: 42,
+  myVote: 'point',
+}
+
 const SPECIALTY_TILES: {
   category: PostCategory
   title: string
@@ -359,17 +372,11 @@ const SPECIALTY_TILES: {
     title: 'Rant na may thermometer',
     blurb: 'Sabihin kung gaano kainit ang ulo mo — tapos hayaan ang tropa mag-hatol.',
     preview: (
-      <>
-        <HeatMeter heat="heated" />
-        <MockPoll
-          tint="red"
-          mine={0}
-          options={[
-            { text: 'May point', pct: 78 },
-            { text: 'OA lang', pct: 22 },
-          ]}
-        />
-      </>
+      <RantEmbed
+        heat="heated"
+        content="Dalawang oras sa EDSA para sa 30-minutong byahe. Araw-araw na lang ganito."
+        verdict={<VerdictView poll={RANT_VERDICT} onVote={() => {}} />}
+      />
     ),
   },
   {

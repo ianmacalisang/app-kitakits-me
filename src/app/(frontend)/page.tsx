@@ -600,7 +600,7 @@ function MarqueePostCard({ post }: { post: PostCardData }) {
       </div>
       {image ? (
         <>
-          {post.content && !post.mood && (
+          {post.content && !post.mood && !post.heat && (
             <p className="mt-3 line-clamp-2 text-sm leading-snug text-neutral-700">
               {post.content}
             </p>
@@ -616,7 +616,7 @@ function MarqueePostCard({ post }: { post: PostCardData }) {
         </>
       ) : post.video ? (
         <>
-          {post.content && !post.mood && (
+          {post.content && !post.mood && !post.heat && (
             <p className="mt-3 line-clamp-2 text-sm leading-snug text-neutral-700">
               {post.content}
             </p>
@@ -639,7 +639,7 @@ function MarqueePostCard({ post }: { post: PostCardData }) {
         </>
       ) : (
         <>
-          {post.content && !post.mood && (
+          {post.content && !post.mood && !post.heat && (
             <p
               className={`mt-3 whitespace-pre-wrap text-sm leading-relaxed text-neutral-700 ${
                 hasSpecialty ? 'line-clamp-3' : 'line-clamp-6'

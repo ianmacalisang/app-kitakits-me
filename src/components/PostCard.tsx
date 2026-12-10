@@ -63,11 +63,11 @@ import { ReportPostButton } from './ReportPostButton'
 import { useSheetDragClose } from './useSheetDrag'
 import { useVisualViewportSheet } from './useVisualViewportSheet'
 import {
-  HeatMeter,
   MemeEmbed,
   MoodEmbed,
   PlaceEmbed,
   PlaceMediaBadge,
+  RantEmbed,
   TrackEmbed,
 } from './PostEmbeds'
 
@@ -484,7 +484,7 @@ export const PostCard = memo(function PostCard({
             </Link>
             <CategoryChip category={post.sharedPost.category} className="shrink-0" />
           </div>
-          {post.sharedPost.content && !post.sharedPost.mood && (
+          {post.sharedPost.content && !post.sharedPost.mood && !post.sharedPost.heat && (
             <ExpandableText content={post.sharedPost.content} className="mt-2 text-sm" />
           )}
           {post.sharedPost.imageUrls.length > 0 && (
@@ -534,26 +534,35 @@ export const PostCard = memo(function PostCard({
           )}
           {post.sharedPost.meme && <MemeEmbed meme={post.sharedPost.meme} />}
           {post.sharedPost.track && <TrackEmbed track={post.sharedPost.track} />}
-          {post.sharedPost.heat && <HeatMeter heat={post.sharedPost.heat} />}
-          {post.sharedPost.poll &&
-            (post.sharedPost.category === 'rant' ? (
-              <VerdictBlock
-                postId={post.sharedPost.id}
-                poll={post.sharedPost.poll}
-                authenticated={post.viewerAuthenticated}
-              />
-            ) : (
-              <PollBlock
-                postId={post.sharedPost.id}
-                poll={post.sharedPost.poll}
-                authenticated={post.viewerAuthenticated}
-                tint={sharedEntry?.tint ?? 'sky'}
-              />
-            ))}
+          {post.sharedPost.heat ? (
+            <RantEmbed
+              heat={post.sharedPost.heat}
+              content={post.sharedPost.content}
+              postId={post.sharedPost.id}
+              poll={post.sharedPost.poll}
+              authenticated={post.viewerAuthenticated}
+            />
+          ) : (
+            post.sharedPost.poll &&
+              (post.sharedPost.category === 'rant' ? (
+                <VerdictBlock
+                  postId={post.sharedPost.id}
+                  poll={post.sharedPost.poll}
+                  authenticated={post.viewerAuthenticated}
+                />
+              ) : (
+                <PollBlock
+                  postId={post.sharedPost.id}
+                  poll={post.sharedPost.poll}
+                  authenticated={post.viewerAuthenticated}
+                  tint={sharedEntry?.tint ?? 'sky'}
+                />
+              ))
+          )}
         </div>
       ) : (
         <>
-          {post.content && !post.mood && (
+          {post.content && !post.mood && !post.heat && (
             <ExpandableText content={post.content} className="mt-3 text-sm" />
           )}
 
@@ -598,24 +607,34 @@ export const PostCard = memo(function PostCard({
           )}
           {post.meme && <MemeEmbed meme={post.meme} bleed />}
           {post.track && <TrackEmbed track={post.track} bleed />}
-          {post.heat && <HeatMeter heat={post.heat} bleed />}
-          {post.poll &&
-            (post.category === 'rant' ? (
-              <VerdictBlock
-                postId={post.id}
-                poll={post.poll}
-                authenticated={post.viewerAuthenticated}
-                bleed
-              />
-            ) : (
-              <PollBlock
-                postId={post.id}
-                poll={post.poll}
-                authenticated={post.viewerAuthenticated}
-                tint={categoryEntry?.tint ?? 'sky'}
-                bleed
-              />
-            ))}
+          {post.heat ? (
+            <RantEmbed
+              heat={post.heat}
+              content={post.content}
+              postId={post.id}
+              poll={post.poll}
+              authenticated={post.viewerAuthenticated}
+              bleed
+            />
+          ) : (
+            post.poll &&
+              (post.category === 'rant' ? (
+                <VerdictBlock
+                  postId={post.id}
+                  poll={post.poll}
+                  authenticated={post.viewerAuthenticated}
+                  bleed
+                />
+              ) : (
+                <PollBlock
+                  postId={post.id}
+                  poll={post.poll}
+                  authenticated={post.viewerAuthenticated}
+                  tint={categoryEntry?.tint ?? 'sky'}
+                  bleed
+                />
+              ))
+          )}
         </>
       )}
 

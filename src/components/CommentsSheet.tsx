@@ -21,11 +21,11 @@ import { LoadSentinel } from './LoadSentinel'
 import { NsfwGate } from './NsfwGate'
 import { PollBlock } from './PollBlock'
 import {
-  HeatMeter,
   MemeEmbed,
   MoodEmbed,
   PlaceEmbed,
   PlaceMediaBadge,
+  RantEmbed,
   TrackEmbed,
 } from './PostEmbeds'
 import { PostImages } from './PostImages'
@@ -428,7 +428,7 @@ const SheetPost = memo(function SheetPost({ post }: { post: PostCardData }) {
             </Link>
             <CategoryChip category={post.sharedPost.category} className="shrink-0" />
           </div>
-          {post.sharedPost.content && !post.sharedPost.mood && (
+          {post.sharedPost.content && !post.sharedPost.mood && !post.sharedPost.heat && (
             <ExpandableText content={post.sharedPost.content} className="mt-2 text-sm" />
           )}
           {post.sharedPost.imageUrls.length > 0 && (
@@ -476,26 +476,35 @@ const SheetPost = memo(function SheetPost({ post }: { post: PostCardData }) {
           )}
           {post.sharedPost.meme && <MemeEmbed meme={post.sharedPost.meme} />}
           {post.sharedPost.track && <TrackEmbed track={post.sharedPost.track} />}
-          {post.sharedPost.heat && <HeatMeter heat={post.sharedPost.heat} />}
-          {post.sharedPost.poll &&
-            (post.sharedPost.category === 'rant' ? (
-              <VerdictBlock
-                postId={post.sharedPost.id}
-                poll={post.sharedPost.poll}
-                authenticated={post.viewerAuthenticated}
-              />
-            ) : (
-              <PollBlock
-                postId={post.sharedPost.id}
-                poll={post.sharedPost.poll}
-                authenticated={post.viewerAuthenticated}
-                tint={sharedEntry?.tint ?? 'sky'}
-              />
-            ))}
+          {post.sharedPost.heat ? (
+            <RantEmbed
+              heat={post.sharedPost.heat}
+              content={post.sharedPost.content}
+              postId={post.sharedPost.id}
+              poll={post.sharedPost.poll}
+              authenticated={post.viewerAuthenticated}
+            />
+          ) : (
+            post.sharedPost.poll &&
+              (post.sharedPost.category === 'rant' ? (
+                <VerdictBlock
+                  postId={post.sharedPost.id}
+                  poll={post.sharedPost.poll}
+                  authenticated={post.viewerAuthenticated}
+                />
+              ) : (
+                <PollBlock
+                  postId={post.sharedPost.id}
+                  poll={post.sharedPost.poll}
+                  authenticated={post.viewerAuthenticated}
+                  tint={sharedEntry?.tint ?? 'sky'}
+                />
+              ))
+          )}
         </div>
       ) : (
         <>
-          {post.content && !post.mood && (
+          {post.content && !post.mood && !post.heat && (
             <ExpandableText content={post.content} className="mt-2.5 text-sm" />
           )}
           {post.linkPreview && !compactPromoLink && (
@@ -532,22 +541,31 @@ const SheetPost = memo(function SheetPost({ post }: { post: PostCardData }) {
           )}
           {post.meme && <MemeEmbed meme={post.meme} />}
           {post.track && <TrackEmbed track={post.track} />}
-          {post.heat && <HeatMeter heat={post.heat} />}
-          {post.poll &&
-            (post.category === 'rant' ? (
-              <VerdictBlock
-                postId={post.id}
-                poll={post.poll}
-                authenticated={post.viewerAuthenticated}
-              />
-            ) : (
-              <PollBlock
-                postId={post.id}
-                poll={post.poll}
-                authenticated={post.viewerAuthenticated}
-                tint={categoryEntry?.tint ?? 'sky'}
-              />
-            ))}
+          {post.heat ? (
+            <RantEmbed
+              heat={post.heat}
+              content={post.content}
+              postId={post.id}
+              poll={post.poll}
+              authenticated={post.viewerAuthenticated}
+            />
+          ) : (
+            post.poll &&
+              (post.category === 'rant' ? (
+                <VerdictBlock
+                  postId={post.id}
+                  poll={post.poll}
+                  authenticated={post.viewerAuthenticated}
+                />
+              ) : (
+                <PollBlock
+                  postId={post.id}
+                  poll={post.poll}
+                  authenticated={post.viewerAuthenticated}
+                  tint={categoryEntry?.tint ?? 'sky'}
+                />
+              ))
+          )}
         </>
       )}
 

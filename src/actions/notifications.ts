@@ -18,7 +18,9 @@ export async function getNotifications(page = 1): Promise<Paged<NotificationData
     sort: '-createdAt',
     page,
     limit: 20,
-    depth: 2,
+    // Depth 3 reaches post.sharedPost's image/video so shared-post rows can
+    // resolve a thumbnail (post media itself sits at depth 2).
+    depth: 3,
     user,
     overrideAccess: false,
   })

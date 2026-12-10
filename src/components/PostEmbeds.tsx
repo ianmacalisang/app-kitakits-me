@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 
 import { trackArtistInfo, trackPreviewUrl, type ArtistInfo } from '@/actions/music'
@@ -417,56 +417,96 @@ const HEAT_BADGES = [
   'from-red-600 to-red-800 shadow-red-700/40',
 ]
 
-// A heat pick — the Rant specialty: a red-tinted card matching MoodEmbed's
-// shape — level-scaled flame badge, ghost flame watermark, the heat label
-// as headline, and the five-flame meter underneath (unfilled slots stay
-// neutral).
-export function HeatMeter({ heat, bleed = false }: { heat: string; bleed?: boolean }) {
+// Surface tint per heat level — same gradient-overlay trick as
+// CATEGORY_TINTS cards so it reads over glass in both modes. The wash
+// deepens with the heat: faint orange at "medyo inis", deep red at
+// "nagliliyab na".
+const RANT_TINTS = [
+  'border-orange-500/15 bg-[linear-gradient(rgb(249_115_22/0.05),rgb(249_115_22/0.05))]',
+  'border-orange-500/20 bg-[linear-gradient(rgb(249_115_22/0.09),rgb(249_115_22/0.09))]',
+  'border-red-500/20 bg-[linear-gradient(rgb(239_68_68/0.10),rgb(239_68_68/0.10))]',
+  'border-red-500/25 bg-[linear-gradient(rgb(239_68_68/0.14),rgb(239_68_68/0.14))]',
+  'border-red-500/30 bg-[linear-gradient(rgb(239_68_68/0.18),rgb(239_68_68/0.18))]',
+]
+
+// A Rant post's whole specialty surface in one card — the "Init ng ulo"
+// header with the level-scaled badge and flame meter up top, the rant text
+// inside, and the "May point ba?" verdict as a bottom section when the
+// author enabled it. Mirrors MoodEmbed: callers skip the standalone content
+// when heat is set since the card renders it.
+export function RantEmbed({
+  heat,
+  content,
+  postId,
+  poll,
+  authenticated = true,
+  bleed = false,
+  verdict,
+}: {
+  heat: string
+  content?: string | null
+  postId?: number
+  poll?: PollData
+  authenticated?: boolean
+  bleed?: boolean
+  // Static stand-in for the verdict section (landing previews); renders in
+  // place of the interactive VerdictBlock.
+  verdict?: ReactNode
+}) {
   const level = postHeatLevel(heat)
-  const tints = CATEGORY_TINTS.red
   const badge = HEAT_BADGES[Math.min(Math.max(level, 1), HEAT_BADGES.length) - 1]
+  const tint = RANT_TINTS[Math.min(Math.max(level, 1), RANT_TINTS.length) - 1]
+  const pad = bleed ? 'px-4' : 'px-3'
+  const verdictBlock =
+    verdict ??
+    (poll != null && postId != null ? (
+      <VerdictBlock embedded postId={postId} poll={poll} authenticated={authenticated} />
+    ) : null)
   return (
-    <div
-      className={`relative mt-2 overflow-hidden py-2.5 ${
-        bleed
-          ? `-mx-4 w-[calc(100%+2rem)] border-y px-4 ${tints.card}`
-          : `rounded-2xl border px-3 ${tints.card}`
-      }`}
-    >
-      <span
-        aria-hidden
-        className="pointer-events-none absolute -bottom-5 -right-3 rotate-12 text-red-500/10 dark:text-red-400/10"
+    <div className={`mt-2 ${bleed ? '-mx-4 w-[calc(100%+2rem)]' : ''}`}>
+      <div
+        className={`relative overflow-hidden ${tint} ${bleed ? 'border-y' : 'rounded-2xl border'}`}
       >
-        <FlameIcon filled className="h-24 w-24" />
-      </span>
-      <div className="relative flex items-center gap-2.5">
         <span
-          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br text-white shadow-md ${badge}`}
+          aria-hidden
+          className="pointer-events-none absolute -bottom-5 -right-3 rotate-12 text-red-500/10 dark:text-red-400/10"
         >
-          <FlameIcon filled className="h-5 w-5 motion-safe:animate-heart-pop" />
+          <FlameIcon filled className="h-24 w-24" />
         </span>
-        <div className="min-w-0 flex-1">
-          <p className="text-[10px] font-medium uppercase tracking-wide text-red-600/70 dark:text-red-300/60">
-            Init ng ulo
-          </p>
-          <p className="truncate text-base font-bold leading-tight text-red-950 dark:text-red-50">
-            {postHeatLabel(heat) ?? heat}
-          </p>
-          <span
-            className="mt-1 flex items-center gap-1"
-            aria-label={`${level} out of 5`}
-          >
-            {Array.from({ length: 5 }, (_, i) => (
-              <FlameIcon
-                key={i}
-                filled={i < level}
-                className={`h-3.5 w-3.5 ${
-                  i < level ? 'text-red-500' : 'text-neutral-300 dark:text-neutral-600'
-                }`}
-              />
-            ))}
-          </span>
+        <div className={`relative ${pad} py-2.5`}>
+          <div className="flex items-center gap-2.5">
+            <span
+              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br text-white shadow-md ${badge}`}
+            >
+              <FlameIcon filled className="h-5 w-5 motion-safe:animate-heart-pop" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-[10px] font-medium uppercase tracking-wide text-red-600/70 dark:text-red-300/60">
+                Init ng ulo
+              </p>
+              <p className="truncate text-base font-bold leading-tight text-red-950 dark:text-red-50">
+                {postHeatLabel(heat) ?? heat}
+              </p>
+              <span className="mt-1 flex items-center gap-1" aria-label={`${level} out of 5`}>
+                {Array.from({ length: 5 }, (_, i) => (
+                  <FlameIcon
+                    key={i}
+                    filled={i < level}
+                    className={`h-3.5 w-3.5 ${
+                      i < level ? 'text-red-500' : 'text-neutral-300 dark:text-neutral-600'
+                    }`}
+                  />
+                ))}
+              </span>
+            </div>
+          </div>
+          {content && <ExpandableText content={content} className="mt-2 text-sm" />}
         </div>
+        {verdictBlock && (
+          <div className={`relative border-t border-red-500/15 ${pad} py-2.5`}>
+            {verdictBlock}
+          </div>
+        )}
       </div>
     </div>
   )
@@ -682,18 +722,27 @@ export function SpecialtyEmbeds({
       )}
       {post.meme && <MemeEmbed meme={post.meme} compact={compact} />}
       {post.track && <TrackEmbed track={post.track} compact={compact} />}
-      {post.heat && <HeatMeter heat={post.heat} />}
-      {post.poll &&
-        (post.category === 'rant' ? (
-          <VerdictBlock postId={post.id} poll={post.poll} authenticated={authed} />
-        ) : (
-          <PollBlock
-            postId={post.id}
-            poll={post.poll}
-            authenticated={authed}
-            tint={entry?.tint ?? 'sky'}
-          />
-        ))}
+      {post.heat ? (
+        <RantEmbed
+          heat={post.heat}
+          content={post.content}
+          postId={post.id}
+          poll={post.poll}
+          authenticated={authed}
+        />
+      ) : (
+        post.poll &&
+          (post.category === 'rant' ? (
+            <VerdictBlock postId={post.id} poll={post.poll} authenticated={authed} />
+          ) : (
+            <PollBlock
+              postId={post.id}
+              poll={post.poll}
+              authenticated={authed}
+              tint={entry?.tint ?? 'sky'}
+            />
+          ))
+      )}
     </>
   )
 }
