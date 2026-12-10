@@ -36,6 +36,11 @@ let activeVideo: HTMLVideoElement | null = null
 // Only one mini-player floats at a time — a new floater dismisses the old.
 let dismissFloater: (() => void) | null = null
 
+// Reels share one sound preference for the session — once the viewer
+// unmutes (or mutes) a reel, the next ones autoplay the same way instead
+// of resetting per card. null = no explicit choice yet.
+let reelMutedPref: boolean | null = null
+
 // The corner dock a floated player is reparented into — bottom-left on
 // mobile above the nav dock (drops to the safe-area edge when the chrome
 // auto-hides, like the FABs), bottom-right at sm+.
@@ -104,6 +109,12 @@ export const PostVideo = memo(function PostVideo({
   const slotRef = useRef<HTMLDivElement>(null)
   const dockRef = useRef<HTMLDivElement | null>(null)
   const reel = variant === 'reel'
+  // Reels lazy-load: only cards within about a screen of the viewport
+  // fetch segments — every reel in the list is mounted, and letting them
+  // all buffer at once starves the one actually playing.
+  const hlsRef = useRef<import('hls.js').default | null>(null)
+  const nearRef = useRef(!reel)
+  const pendingSrcRef = useRef<string | null>(null)
 
   // Pick up a refreshed video prop (e.g. after router.refresh()).
   useEffect(() => setData(video), [video])
@@ -184,7 +195,13 @@ export const PostVideo = memo(function PostVideo({
       // itself and behaves identically across browsers. Native HLS is
       // only the fallback for environments without MSE (iOS/WKWebView).
       if (Hls.isSupported()) {
-        hls = new Hls()
+        // Reels start idle (the proximity observer kicks off loading) and
+        // keep a short forward buffer so swiping on doesn't drag a long
+        // download tail behind it.
+        hls = new Hls(
+          reel ? { autoStartLoad: false, maxBufferLength: 12, maxMaxBufferLength: 30 } : undefined,
+        )
+        hlsRef.current = hls
         hls.on(Hls.Events.ERROR, (_event, details) => {
           // hls.js emits non-fatal errors as part of normal recovery
           // (seek holes, retryable network hiccups) — keep them at debug
@@ -203,8 +220,11 @@ export const PostVideo = memo(function PostVideo({
         })
         hls.loadSource(src)
         hls.attachMedia(el)
+        if (reel && nearRef.current) hls.startLoad()
       } else if (el.canPlayType('application/vnd.apple.mpegurl')) {
-        el.src = src
+        // Native HLS (iOS) — far-off reels hold their source until near.
+        if (reel && !nearRef.current) pendingSrcRef.current = src
+        else el.src = src
       } else {
         console.error('[PostVideo] no HLS support in this browser')
         setData((d) => ({ ...d, status: 'failed' }))
@@ -213,8 +233,36 @@ export const PostVideo = memo(function PostVideo({
     return () => {
       cancelled = true
       hls?.destroy()
+      hlsRef.current = null
+      pendingSrcRef.current = null
     }
-  }, [data.status, data.hlsUrl])
+  }, [data.status, data.hlsUrl, reel])
+
+  // Reel proximity — start loading when the card comes within one screen
+  // of the viewport, stop when it drifts further away.
+  useEffect(() => {
+    if (!reel) return
+    const container = containerRef.current
+    if (!container) return
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        nearRef.current = entry.isIntersecting
+        const el = videoRef.current
+        if (entry.isIntersecting) {
+          hlsRef.current?.startLoad()
+          if (el && pendingSrcRef.current) {
+            el.src = pendingSrcRef.current
+            pendingSrcRef.current = null
+          }
+        } else {
+          hlsRef.current?.stopLoad()
+        }
+      },
+      { rootMargin: '100% 0px' },
+    )
+    io.observe(container)
+    return () => io.disconnect()
+  }, [reel, data.status])
 
   // Release the active-video slot, stop playback (a detached <video> can
   // keep playing audio), and drop the corner dock when unmounting while
@@ -323,6 +371,7 @@ export const PostVideo = memo(function PostVideo({
         if (!el || fullscreen) return
         if (entry.intersectionRatio >= 0.5) {
           if (!el.paused) return
+          if (reelMutedPref !== null) el.muted = reelMutedPref
           void el.play().catch(() => {
             el.muted = true
             void el.play().catch(() => {})
@@ -434,7 +483,9 @@ export const PostVideo = memo(function PostVideo({
 
   const toggleMute = () => {
     const el = videoRef.current
-    if (el) el.muted = !el.muted
+    if (!el) return
+    el.muted = !el.muted
+    if (reel) reelMutedPref = el.muted
   }
 
   const toggleFullscreen = () => {
@@ -617,6 +668,11 @@ export const PostVideo = memo(function PostVideo({
                 transport controls live in the card player only. */}
             {reel ? (
               <>
+                {/* Top scrim — keeps the exit / mute / play-count controls
+                    legible over bright footage on phones. */}
+                {appChrome && (
+                  <div className="pointer-events-none absolute inset-x-0 top-0 h-[calc(var(--chrome-clearance)+4.5rem)] bg-gradient-to-b from-black/45 to-transparent sm:hidden" />
+                )}
                 <div
                   className={`absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 to-transparent px-3 pb-1.5 pt-6 ${
                     appChrome

@@ -197,6 +197,9 @@ export function Feed({
   const dateRef = useRef<HTMLDivElement>(null)
   const fabRef = useRef<HTMLDivElement>(null)
   const filterRestoredRef = useRef(false)
+  // Bumped by every filter refetch — a loadMore that resolves after the
+  // filters changed drops its (now stale) page instead of appending it.
+  const filterGenRef = useRef(0)
   const [resetNonce, setResetNonce] = useState(0)
 
   // Reels mode is only "live" while the feed panel is the active home tab —
@@ -204,6 +207,9 @@ export function Feed({
   // state would leak into the Activities/Saved tabs.
   const homeTab = useContext(HomeTabContext)
   const reelsMode = !timeline && mediaFilter === 'videos' && homeTab === 'feed'
+  // Reel cards are actually mounted (from either pool) — drives the exit
+  // control and the first-card alignment.
+  const hasReelCards = reelsMode && (posts.length > 0 || seenPosts.length > 0)
 
   // Pull-to-refresh — the native gesture on window-scrolled feeds; engages
   // only at the top of the page and triggers router.refresh(). In reels
@@ -339,6 +345,8 @@ export function Feed({
 
   const refetchPageOne = useCallback(
     (next: ActiveFilters) => {
+      // Invalidates any loadMore still in flight for the old filters.
+      filterGenRef.current += 1
       pendingNewRef.current = []
       setPendingNew([])
       // The seen pool re-derives under the new filters — the sentinel
@@ -525,6 +533,7 @@ export function Feed({
 
   const loadMore = useCallback(() => {
     if (pending) return
+    const gen = filterGenRef.current
     startTransition(async () => {
       if (canHaveSeen && !hasMore) {
         // Unseen pool exhausted — page the seen pool below the divider.
@@ -541,6 +550,7 @@ export function Feed({
           seenBefore,
           pool: 'seen',
         })
+        if (gen !== filterGenRef.current) return
         setSeenStarted(true)
         setSeenPosts((prev) => {
           const ids = new Set([...prev, ...postsRef.current].map((p) => p.id))
@@ -561,6 +571,7 @@ export function Feed({
         ...isoRange(dateFrom, dateTo),
         ...(poolsEnabled ? { seenBefore, pool: 'unseen' as const } : {}),
       })
+      if (gen !== filterGenRef.current) return
       setPosts((prev) => {
         const seen = new Set([...prev, ...seenPosts].map((p) => p.id))
         return [...prev, ...result.posts.filter((p) => !seen.has(p.id))]
@@ -777,8 +788,10 @@ export function Feed({
 
   // Switching filters refetches page 1 with the new media constraint and
   // resets infinite-scroll state.
-  const applyMediaFilter = (next: MediaFilter) => {
-    if (next === mediaFilter || pending) return
+  // `force` lets the reels exit control work mid-pagination — the filter
+  // generation guard discards the in-flight page.
+  const applyMediaFilter = (next: MediaFilter, force = false) => {
+    if (next === mediaFilter || (pending && !force)) return
     setMediaFilter(next)
     setParam(mediaParam, next === 'all' ? null : next)
     setPosts([]) // clear the view — a loader shows while the refetch runs
@@ -1145,14 +1158,14 @@ export function Feed({
   const filterFab = filtersEnabled ? (
     // Only once reel cards are actually mounted — the empty/loading branch
     // keeps the normal FAB since no .reel-snap is up yet.
-    reelsMode && posts.length > 0 ? (
+    hasReelCards ? (
       <div className="fixed left-[calc(1rem+env(safe-area-inset-left))] top-[calc(var(--chrome-clearance)+0.5rem)] z-30 sm:hidden">
         <button
           type="button"
           aria-label="Exit reels"
           title="Exit reels"
           onClick={() => {
-            applyMediaFilter('all')
+            applyMediaFilter('all', true)
             window.scrollTo({ top: 0 })
           }}
           className="flex h-11 w-11 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-sm transition-colors hover:bg-black/70 active:scale-95"
@@ -1356,7 +1369,9 @@ export function Feed({
         ])
         const incoming = result.posts.filter((p) => !seen.has(p.id))
         if (incoming.length === 0) return
-        if (window.scrollY <= AT_TOP_PX) {
+        // Reels never auto-prepend — inserting a card above the one being
+        // watched would yank the snap position mid-video.
+        if (window.scrollY <= AT_TOP_PX && !reelsMode) {
           // Flush any queued (older) posts first so the head stays newest-first.
           flushNew()
           setPosts((prev) => {
@@ -1400,7 +1415,19 @@ export function Feed({
       window.removeEventListener(LIVE_EVENT, onLive)
       document.removeEventListener('visibilitychange', onVisible)
     }
-  }, [live, authorId, feed, mediaFilter, category, sort, dateFrom, dateTo, flushNew, reconcileHead])
+  }, [
+    live,
+    authorId,
+    feed,
+    mediaFilter,
+    category,
+    sort,
+    dateFrom,
+    dateTo,
+    flushNew,
+    reconcileHead,
+    reelsMode,
+  ])
 
   // Scrolling back to the top flushes the queued posts — the pill is only
   // meant for while the head of the feed is out of view.
@@ -1413,21 +1440,51 @@ export function Feed({
     return () => window.removeEventListener('scroll', onScroll)
   }, [live, pendingNew.length, flushNew])
 
+  // Document offset of the reel list's first card on phones, or null.
+  const reelListTop = () => {
+    const list = listRef.current
+    if (!list || !window.matchMedia('(max-width: 639px)').matches) return null
+    return list.getBoundingClientRect().top + window.scrollY
+  }
+
+  // Entering reels lands exactly on the first card — the hidden tab pill
+  // and rail spacing above it would otherwise leave the opening reel
+  // pushed down with its caption and controls off-screen until the
+  // browser decides to re-snap.
+  const reelsAlignedRef = useRef(false)
+  useEffect(() => {
+    if (!hasReelCards) {
+      reelsAlignedRef.current = false
+      return
+    }
+    if (reelsAlignedRef.current) return
+    reelsAlignedRef.current = true
+    const top = reelListTop()
+    if (top !== null && window.scrollY < top) window.scrollTo({ top })
+  }, [hasReelCards])
+
   const showNewPosts = () => {
     flushNew()
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+    window.scrollTo({ top: (reelsMode && reelListTop()) || 0, behavior: 'smooth' })
   }
 
   const newPostsPill =
     live && pendingNew.length > 0 ? (
       <div
         role="status"
-        className="pointer-events-none fixed inset-x-0 top-20 z-40 flex justify-center px-4"
+        className={`pointer-events-none fixed inset-x-0 z-40 flex justify-center px-4 ${
+          // Reels hide the header — sit level with the reel's top controls.
+          reelsMode ? 'top-20 max-sm:top-[calc(var(--chrome-clearance)+0.5rem)]' : 'top-20'
+        }`}
       >
         <button
           type="button"
           onClick={showNewPosts}
-          className="btn-primary motion-safe:animate-toast-in pointer-events-auto flex items-center gap-1.5 rounded-full px-4 py-2 text-sm"
+          className={`motion-safe:animate-toast-in pointer-events-auto flex items-center gap-1.5 rounded-full text-sm ${
+            reelsMode
+              ? 'h-11 bg-black/55 px-4 font-semibold text-white backdrop-blur-sm'
+              : 'btn-primary px-4 py-2'
+          }`}
         >
           <ChevronDownIcon className="h-4 w-4 rotate-180" />
           {pendingNew.length === 1 ? '1 new post' : `${pendingNew.length} new posts`}

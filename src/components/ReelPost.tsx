@@ -49,7 +49,7 @@ export function ReelPost({ post }: { post: PostCardData }) {
 
       {/* Right-side action rail — like / comment / share / save. Cleared
           above the seek bar's container (~2.9rem tall) on mobile. */}
-      <div className="absolute bottom-16 right-2.5 flex flex-col items-center gap-4 text-sm max-sm:bottom-[calc(var(--dock-clearance)+3.25rem)] max-sm:right-[calc(0.625rem+env(safe-area-inset-right))]">
+      <div className="absolute bottom-16 right-2.5 flex flex-col items-center gap-4 text-sm drop-shadow-[0_1px_3px_rgba(0,0,0,0.55)] max-sm:bottom-[calc(var(--dock-clearance)+3.25rem)] max-sm:right-[calc(0.625rem+env(safe-area-inset-right))] max-sm:gap-5">
         <LikeButton
           postId={post.id}
           initialLiked={post.likedByMe}
@@ -92,7 +92,7 @@ export function ReelPost({ post }: { post: PostCardData }) {
 
       {/* Bottom-left author + caption overlay — cleared above the seek
           bar's container (~2.9rem) so they don't overlap. */}
-      <div className="absolute inset-x-3 bottom-14 right-16 flex flex-col gap-2 max-sm:bottom-[calc(var(--dock-clearance)+3.25rem)] max-sm:left-[calc(0.75rem+env(safe-area-inset-left))] max-sm:right-[calc(4rem+env(safe-area-inset-right))]">
+      <div className="absolute inset-x-3 bottom-14 right-16 flex flex-col gap-2 drop-shadow-[0_1px_2px_rgba(0,0,0,0.45)] max-sm:bottom-[calc(var(--dock-clearance)+3.25rem)] max-sm:left-[calc(0.75rem+env(safe-area-inset-left))] max-sm:right-[calc(4rem+env(safe-area-inset-right))]">
         {post.category && (
           <CategoryChip category={post.category} solid className="w-fit sm:hidden" />
         )}
