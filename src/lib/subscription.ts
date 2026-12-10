@@ -38,6 +38,10 @@ export type CreatorPricePoint = (typeof CREATOR_PRICE_POINTS)[number]
 // the next period, which is what the readiness checklist on the hub reports.
 export const PAYOUT_MINIMUM_PHP = 500
 
+// Set when a creator hides the Creator Hub setup guide — read server-side so
+// the dismissed card never flashes on load.
+export const CREATOR_SETUP_DISMISSED_COOKIE = 'kk_creator_setup_dismissed'
+
 // PH bank choices for creator.payoutBankName — values mirror the select in
 // Users.ts so the form, page, and admin render the same labels. Kept here
 // (not creatorSubs.ts) because client components import this module.

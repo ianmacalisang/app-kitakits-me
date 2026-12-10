@@ -1,14 +1,16 @@
 import { sql } from '@payloadcms/db-postgres'
-import type { Payload } from 'payload'
+import { unstable_cache } from 'next/cache'
+import type { Payload, Where } from 'payload'
 
 import type { CreatorSubscription, User } from '@/payload-types'
 
 import { drizzleOf } from './db'
+import { getPayloadClient } from './payload'
 
 // Platform's share of each creator-subscription payment, applied to the
 // amount left after app-store fees — surfaced on the Creator Hub so the
 // split is transparent rather than implied.
-export const PLATFORM_FEE_PERCENT = 5
+export const PLATFORM_FEE_PERCENT = 1.5
 
 // Monthly payout cadence — estimate lands on the 1st of the following month
 // (or next month's 1st when called near period end). Used for the "next
@@ -171,6 +173,41 @@ export const lockedPostCount = async (payload: Payload, creatorId: number): Prom
   return posts.totalDocs
 }
 
+// Posting cadence of subscriber-only posts — feeds the dashboard's insights
+// ("you haven't posted for subscribers in a while").
+export const lockedPostActivity = async (
+  payload: Payload,
+  creatorId: number,
+): Promise<{ last30d: number; lastAt: string | null }> => {
+  const base: Where[] = [
+    { author: { equals: creatorId } },
+    { visibility: { equals: 'subscribers' } },
+  ]
+  const [recent, latest] = await Promise.all([
+    payload.count({
+      collection: 'posts',
+      where: {
+        and: [
+          ...base,
+          { createdAt: { greater_than: new Date(Date.now() - 30 * DAY_MS).toISOString() } },
+        ],
+      },
+      overrideAccess: true,
+    }),
+    payload.find({
+      collection: 'posts',
+      where: { and: base },
+      sort: '-createdAt',
+      limit: 1,
+      depth: 0,
+      pagination: false,
+      select: { createdAt: true },
+      overrideAccess: true,
+    }),
+  ])
+  return { last30d: recent.totalDocs, lastAt: latest.docs[0]?.createdAt ?? null }
+}
+
 // Recent subscribers for the creator dashboard — id + username only.
 export const recentSubscribers = async (payload: Payload, creatorId: number, limit = 10) => {
   const subs = await payload.find({
@@ -243,6 +280,8 @@ export interface CreatorAnalytics {
   churned30d: number
   /** New-sub counts per week, oldest → newest, for the growth chart. */
   weeklyNewSubs: number[]
+  /** Subs whose access window closed in each week bucket (same buckets). */
+  weeklyChurned: number[]
   /** Labels for the chart buckets — "Nov 3" style week starts. */
   weeklyLabels: string[]
   engagement: {
@@ -300,6 +339,7 @@ export const creatorAnalytics = async (
   // into GROWTH_WEEKS weekly windows ending this week.
   const weekStart = now - (GROWTH_WEEKS - 1) * WEEK_MS
   const weeklyNewSubs = new Array<number>(GROWTH_WEEKS).fill(0)
+  const weeklyChurned = new Array<number>(GROWTH_WEEKS).fill(0)
   const weeklyLabels = new Array<string>(GROWTH_WEEKS).fill('')
   for (let i = 0; i < GROWTH_WEEKS; i++) {
     weeklyLabels[i] = new Date(weekStart + i * WEEK_MS).toLocaleDateString('en-US', {
@@ -318,6 +358,9 @@ export const creatorAnalytics = async (
     if (created >= thirtyDaysAgo) newSubscribers30d += 1
     const expires = new Date(sub.expiresAt).getTime()
     if (expires < now && expires >= thirtyDaysAgo) churned30d += 1
+    if (expires < now && expires >= weekStart) {
+      weeklyChurned[Math.floor((expires - weekStart) / WEEK_MS)] += 1
+    }
   }
 
   let lifetimePaid = 0
@@ -334,6 +377,7 @@ export const creatorAnalytics = async (
     newSubscribers30d,
     churned30d,
     weeklyNewSubs,
+    weeklyChurned,
     weeklyLabels,
     engagement,
     audience,
@@ -342,9 +386,65 @@ export const creatorAnalytics = async (
   }
 }
 
+export interface CreatorProgramStats {
+  creators: number
+  supporters: number
+  totalPaidOut: number
+}
+
+// Platform-wide aggregates for the Creator Hub upsell's social-proof strip —
+// counts only, no identities. Cached for an hour since it's marketing copy,
+// not a live dashboard.
+export const creatorProgramStats = unstable_cache(
+  async (): Promise<CreatorProgramStats> => {
+    const payload = await getPayloadClient()
+    const nowIso = new Date().toISOString()
+    const supporterWhere: Where[] = [
+      { 'subscription.status': { in: ['active', 'canceled', 'past_due'] } },
+      { 'subscription.expiresAt': { greater_than: nowIso } },
+    ]
+    const db = drizzleOf(payload)
+
+    const [creators, supporters, totalPaidOut] = await Promise.all([
+      payload.count({
+        collection: 'users',
+        where: { and: [...supporterWhere, { 'creator.enabled': { equals: true } }] },
+        overrideAccess: true,
+      }),
+      payload.count({
+        collection: 'users',
+        where: { and: supporterWhere },
+        overrideAccess: true,
+      }),
+      db
+        ? (
+            db.execute(sql`
+              SELECT COALESCE(SUM(amount), 0)::float AS total
+              FROM creator_payouts
+              WHERE status = 'paid'
+            `) as Promise<{ rows: { total: number }[] }>
+          ).then((r) => r.rows[0]?.total ?? 0)
+        : payload
+            .find({
+              collection: 'creator-payouts',
+              where: { status: { equals: 'paid' } },
+              limit: 5000,
+              depth: 0,
+              pagination: false,
+              overrideAccess: true,
+            })
+            .then((r) => r.docs.reduce((sum, p) => sum + (p.amount ?? 0), 0)),
+    ])
+
+    return { creators: creators.totalDocs, supporters: supporters.totalDocs, totalPaidOut }
+  },
+  ['creator-program-stats'],
+  { revalidate: 3600 },
+)
+
 // Total engagement across the creator's posts — denormalized counters summed
 // in SQL so the dashboard doesn't hydrate hundreds of post docs.
-const creatorEngagement = async (
+export const creatorEngagement = async (
   payload: Payload,
   creatorId: number,
 ): Promise<CreatorAnalytics['engagement']> => {
@@ -386,7 +486,7 @@ const creatorEngagement = async (
 // Follower count + profile-view totals — profile_views rows are per
 // (viewer, viewed) pair, so row count is unique viewers and view_count the
 // total; individual viewers are never exposed here, only aggregates.
-const creatorAudience = async (
+export const creatorAudience = async (
   payload: Payload,
   creatorId: number,
 ): Promise<CreatorAnalytics['audience']> => {

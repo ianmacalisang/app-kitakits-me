@@ -24,12 +24,15 @@ export function CreatorHubTabs({
   billing,
   settings,
   initialTab,
+  badges,
 }: {
   overview: ReactNode
   payouts: ReactNode
   billing: ReactNode
   settings: ReactNode
   initialTab?: Tab
+  /** Per-tab count pill and/or attention dot. */
+  badges?: Partial<Record<Tab, { count?: number; alert?: boolean }>>
 }) {
   const [tab, setTab] = useUrlTab(CREATOR_HUB_TABS, 'overview', initialTab)
   const panels: Record<Tab, ReactNode> = { overview, payouts, billing, settings }
@@ -53,22 +56,47 @@ export function CreatorHubTabs({
               transform: `translateX(${activeIndex * 100}%)`,
             }}
           />
-          {TABS.map(({ id, label, icon: Icon }) => (
-            <button
-              key={id}
-              role="tab"
-              id={`creator-hub-tab-${id}`}
-              aria-selected={tab === id}
-              aria-controls={`creator-hub-panel-${id}`}
-              onClick={() => setTab(id)}
-              className={`relative z-10 flex flex-1 items-center justify-center gap-1.5 rounded-full py-2 text-sm font-semibold transition-colors duration-300 ${
-                tab === id ? 'text-white' : 'text-neutral-500 hover:text-neutral-700'
-              }`}
-            >
-              <Icon className="h-4 w-4" />
-              <span className="hidden min-[400px]:inline sm:inline">{label}</span>
-            </button>
-          ))}
+          {TABS.map(({ id, label, icon: Icon }) => {
+            const badge = badges?.[id]
+            const selected = tab === id
+            return (
+              <button
+                key={id}
+                role="tab"
+                id={`creator-hub-tab-${id}`}
+                aria-selected={selected}
+                aria-controls={`creator-hub-panel-${id}`}
+                onClick={() => setTab(id)}
+                className={`relative z-10 flex min-h-9 min-w-0 flex-1 touch-manipulation items-center justify-center gap-1.5 rounded-full px-1 py-2 text-xs font-semibold transition-colors duration-300 sm:text-sm ${
+                  selected ? 'text-white' : 'text-neutral-500 hover:text-neutral-700'
+                }`}
+              >
+                {/* Labels always show — on the narrowest phones the icon
+                    drops instead, since icon-only tabs are hard to read. */}
+                <span className="relative hidden min-[400px]:inline">
+                  <Icon className="h-4 w-4" />
+                </span>
+                <span className="relative min-w-0">
+                  <span className="block truncate">{label}</span>
+                  {badge?.alert && (
+                    <span
+                      className="absolute -right-2 -top-0.5 h-1.5 w-1.5 rounded-full bg-amber-500"
+                      aria-label="Needs attention"
+                    />
+                  )}
+                </span>
+                {badge?.count ? (
+                  <span
+                    className={`hidden rounded-full px-1.5 text-[10px] font-bold tabular-nums sm:inline ${
+                      selected ? 'bg-white/20 text-white' : 'bg-black/[0.06] text-neutral-500 dark:bg-white/10'
+                    }`}
+                  >
+                    {badge.count}
+                  </span>
+                ) : null}
+              </button>
+            )
+          })}
         </div>
       </div>
 
@@ -80,7 +108,7 @@ export function CreatorHubTabs({
           id={`creator-hub-panel-${id}`}
           aria-labelledby={`creator-hub-tab-${id}`}
           hidden={tab !== id}
-          className="mt-5 flex flex-col gap-5"
+          className="mt-4 flex flex-col gap-4"
         >
           {panels[id]}
         </div>
