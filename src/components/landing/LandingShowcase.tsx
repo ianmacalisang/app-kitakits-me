@@ -375,7 +375,7 @@ const SPECIALTY_TILES: {
       <RantEmbed
         heat="heated"
         content="Dalawang oras sa EDSA para sa 30-minutong byahe. Araw-araw na lang ganito."
-        verdict={<VerdictView poll={RANT_VERDICT} onVote={() => {}} />}
+        verdict={<VerdictView poll={RANT_VERDICT} />}
       />
     ),
   },

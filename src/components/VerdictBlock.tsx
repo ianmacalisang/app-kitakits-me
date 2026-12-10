@@ -18,7 +18,9 @@ export function VerdictView({
   pending = false,
 }: {
   poll: PollData
-  onVote: (key: string) => void
+  // Optional so Server Components (the landing showcase) can render a
+  // static verdict — clicks on the buttons simply do nothing.
+  onVote?: (key: string) => void
   pending?: boolean
 }) {
   const voted = poll.myVote !== null
@@ -65,7 +67,7 @@ export function VerdictView({
             <button
               key={option.key}
               type="button"
-              onClick={() => onVote(option.key)}
+              onClick={() => onVote?.(option.key)}
               disabled={pending}
               aria-pressed={mine}
               className={`flex flex-1 items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left text-sm transition-colors active:scale-[0.99] disabled:opacity-70 ${
