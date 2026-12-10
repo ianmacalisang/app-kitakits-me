@@ -62,7 +62,8 @@ export function LinkPreviewCard({
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
             sandbox="allow-scripts allow-same-origin allow-popups allow-presentation"
             referrerPolicy="no-referrer-when-downgrade"
-            className={`block w-full border-0 bg-black/5 ${embed.frameClass} ${
+            style={embed.background ? { background: embed.background } : undefined}
+            className={`block w-full border-0 ${embed.background ? '' : 'bg-black/5'} ${embed.frameClass} ${
               bleed ? '' : 'rounded-2xl shadow-sm ring-1 ring-black/5'
             }`}
           />

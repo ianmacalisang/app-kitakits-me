@@ -3,6 +3,10 @@ export interface EmbedInfo {
   embedUrl: string
   // Tailwind sizing class for the iframe — vertical providers get tall frames.
   frameClass: string
+  // Painted on the iframe element — providers that bake a border-radius
+  // into their widget card (SoundCloud's 4px) leave transparent slivers at
+  // the corners; filling them with the widget's own background hides them.
+  background?: string
 }
 
 // Recognizes common providers and returns a safe iframe URL. Only whitelisted
@@ -40,13 +44,22 @@ export function getEmbed(url: string): EmbedInfo | null {
       if (!isSet && !isTrack) return null
       return {
         provider: 'SoundCloud',
+        // Classic player — the share dialog's second style tile for both
+        // tracks and playlists — with every overlay toggle off: no
+        // comments, uploader name, branding buttons, play counts, reposts,
+        // or related/teaser panels.
         embedUrl:
           `https://w.soundcloud.com/player/?url=${encodeURIComponent(`${u.origin}${u.pathname}`)}` +
-          `&color=%23ff5500&auto_play=false&hide_related=false&show_comments=true` +
-          `&show_user=true&show_reposts=false&show_teaser=true&visual=${isSet}`,
-        // Official widget heights — compact player for tracks, the tall
-        // visual player for playlists.
+          `&color=%23ff5500&auto_play=false&visual=false&show_artwork=true` +
+          `&show_comments=false&show_user=false&show_reposts=false&show_teaser=false` +
+          `&show_playcount=false&show_bpm=false&hide_related=true` +
+          `&liking=false&following=false&sharing=false&buying=false&download=false`,
+        // SoundCloud's own generated heights for this style — compact bar
+        // for tracks, tall artwork + track list for playlists.
         frameClass: isSet ? 'h-[450px]' : 'h-[166px]',
+        // The widget card's g-background-default — painted behind it so its
+        // baked 4px corner radius doesn't show the page through the slivers.
+        background: 'rgb(245, 245, 245)',
       }
     }
     if (host === 'tiktok.com') {

@@ -440,7 +440,8 @@ const AboutBlock = ({
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
             sandbox="allow-scripts allow-same-origin allow-popups allow-presentation"
             referrerPolicy="no-referrer-when-downgrade"
-            className={`w-full rounded-2xl border-0 bg-black/5 shadow-sm ring-1 ring-black/5 ${embed.frameClass}`}
+            style={embed.background ? { background: embed.background } : undefined}
+            className={`w-full rounded-2xl border-0 ${embed.background ? '' : 'bg-black/5'} shadow-sm ring-1 ring-black/5 ${embed.frameClass}`}
           />
           {block.caption && (
             <figcaption className="text-center text-xs text-neutral-500">{block.caption}</figcaption>
