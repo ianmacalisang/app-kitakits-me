@@ -31,6 +31,24 @@ export function getEmbed(url: string): EmbedInfo | null {
           frameClass: 'h-[152px]',
         }
     }
+    if (host === 'soundcloud.com') {
+      // Content URLs are /<artist>/<track> or /<artist>/sets/<set> — the
+      // widget API takes the page URL verbatim (tracking params dropped).
+      const segments = u.pathname.split('/').filter(Boolean)
+      const isSet = segments.length === 3 && segments[1] === 'sets'
+      const isTrack = segments.length === 2 && segments[1] !== 'sets'
+      if (!isSet && !isTrack) return null
+      return {
+        provider: 'SoundCloud',
+        embedUrl:
+          `https://w.soundcloud.com/player/?url=${encodeURIComponent(`${u.origin}${u.pathname}`)}` +
+          `&color=%23ff5500&auto_play=false&hide_related=false&show_comments=true` +
+          `&show_user=true&show_reposts=false&show_teaser=true&visual=${isSet}`,
+        // Official widget heights — compact player for tracks, the tall
+        // visual player for playlists.
+        frameClass: isSet ? 'h-[450px]' : 'h-[166px]',
+      }
+    }
     if (host === 'tiktok.com') {
       const id = u.pathname.match(/\/video\/(\d+)/)?.[1]
       if (id)
