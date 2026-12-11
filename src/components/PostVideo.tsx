@@ -1,7 +1,7 @@
 'use client'
 
 import { Capacitor } from '@capacitor/core'
-import { memo, useEffect, useRef, useState, type ReactNode } from 'react'
+import { memo, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 
 import { getVideoStatus, recordVideoPlay } from '@/actions/videos'
 import { LIVE_EVENT, type LiveEventDetail } from '@/lib/events'
@@ -67,6 +67,7 @@ export const PostVideo = memo(function PostVideo({
   appChrome = false,
   bleed = false,
   overlay,
+  observeTarget,
 }: {
   video: PostVideoData
   // 'reel' fills its parent edge-to-edge (object-cover, minimal chrome) for
@@ -84,6 +85,12 @@ export const PostVideo = memo(function PostVideo({
   // check-in chip that replaces the map on media posts). Lives in the slot
   // so it stays on the card while the player floats in the corner dock.
   overlay?: ReactNode
+  // Reels inside content-visibility:auto cards (post-card-cv) pass the card
+  // boundary element here — the skipped subtree is "never intersecting" to
+  // an IntersectionObserver, so observing a node inside it means off-screen
+  // reels never start loading. The boundary element itself always has real
+  // geometry (same rect as the inset-0 slot).
+  observeTarget?: RefObject<HTMLElement | null>
 }) {
   const [data, setData] = useState(video)
   const videoRef = useRef<HTMLVideoElement>(null)
@@ -242,7 +249,7 @@ export const PostVideo = memo(function PostVideo({
   // of the viewport, stop when it drifts further away.
   useEffect(() => {
     if (!reel) return
-    const container = containerRef.current
+    const container = observeTarget?.current ?? containerRef.current
     if (!container) return
     const io = new IntersectionObserver(
       ([entry]) => {
@@ -262,7 +269,7 @@ export const PostVideo = memo(function PostVideo({
     )
     io.observe(container)
     return () => io.disconnect()
-  }, [reel, data.status])
+  }, [reel, data.status, observeTarget])
 
   // Release the active-video slot, stop playback (a detached <video> can
   // keep playing audio), and drop the corner dock when unmounting while
@@ -363,7 +370,7 @@ export const PostVideo = memo(function PostVideo({
   // the corner button unmutes).
   useEffect(() => {
     if (!reel) return
-    const container = containerRef.current
+    const container = observeTarget?.current ?? containerRef.current
     if (!container) return
     const io = new IntersectionObserver(
       ([entry]) => {
@@ -384,7 +391,7 @@ export const PostVideo = memo(function PostVideo({
     )
     io.observe(container)
     return () => io.disconnect()
-  }, [reel, fullscreen, data.status])
+  }, [reel, fullscreen, data.status, observeTarget])
 
   // Keep the screen awake while a video plays — the OS would otherwise
   // dim/sleep mid-watch (most visible in reels, which plays hands-free).

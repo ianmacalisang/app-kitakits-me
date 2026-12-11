@@ -129,11 +129,15 @@ function ReelCard({ post, cardTint }: { post: PostCardData; cardTint: string }) 
   // Gala/Foodtrip videos carry the check-in as a chip on the player — the
   // card is the media container, so there's no map embed to displace.
   const mediaPlace = isPlaceCategory(post.category) ? post.place : null
+  // The player's viewport observers watch the card boundary — keeps them
+  // reliable if this card ever gains content-visibility (see ReelPost).
+  const cardRef = useRef<HTMLElement | null>(null)
   return (
     <article
+      ref={cardRef}
       className={`relative aspect-[3/4] max-h-[75dvh] w-full overflow-hidden rounded-xl border bg-neutral-950 ${cardTint}`}
     >
-      {post.video && <PostVideo video={post.video} variant="reel" />}
+      {post.video && <PostVideo video={post.video} variant="reel" observeTarget={cardRef} />}
 
       {/* Legibility scrim behind the caption */}
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-black/70 via-black/30 to-transparent" />

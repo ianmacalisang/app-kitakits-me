@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 
 import { formatCount } from '@/lib/format'
 import type { PostCardData } from '@/lib/serialize'
@@ -26,12 +26,21 @@ import { TagText } from './TagText'
 export function ReelPost({ post }: { post: PostCardData }) {
   const [commentsOpen, setCommentsOpen] = useState(false)
   const closeComments = useCallback(() => setCommentsOpen(false), [])
+  // The player's viewport observers watch this card — post-card-cv's
+  // content-visibility skips the subtree while off-screen, which makes
+  // inner elements "never intersecting" to IntersectionObserver.
+  const cardRef = useRef<HTMLElement | null>(null)
   // Stale router-cache payloads can predate the field — default to untagged.
   const tagged = post.taggedUsers ?? []
 
   return (
-    <article className="post-card-cv bleed-x relative h-[75dvh] w-full overflow-hidden rounded-xl bg-neutral-950 max-sm:h-dvh">
-      {post.video && <PostVideo video={post.video} variant="reel" appChrome />}
+    <article
+      ref={cardRef}
+      className="post-card-cv bleed-x relative h-[75dvh] w-full overflow-hidden rounded-xl bg-neutral-950 max-sm:h-dvh"
+    >
+      {post.video && (
+        <PostVideo video={post.video} variant="reel" appChrome observeTarget={cardRef} />
+      )}
 
       {/* Legibility scrim behind the caption + rail */}
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-black/70 via-black/30 to-transparent" />
